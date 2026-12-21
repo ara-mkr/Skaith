@@ -1,23 +1,24 @@
 # Helix Quant Build Progress
 
-- **Current phase:** Phase 1 — Data layer
-- **Branch:** `phase-1-data-layer` (stacked on `phase-0-scaffolding` PR #2)
+- **Current phase:** Phase 2 — Backtesting engine
+- **Branch:** `phase-2-backtest-engine` (stacked on `phase-1-data-layer` PR #3)
 
 ## Done
 - **Phase 0 — Scaffolding** (PR #2 — all 4 CI checks green)
-  - Exact repo layout, `core/` FastAPI/worker/CLI/config, `web/` Next.js 15 dark shell (7 routes), Docker Compose, devcontainer, CI (`core`, `web`, `security`/gitleaks, `docker`), Dependabot, baseline docs.
-- **Phase 1 — Data layer**
-  - `helix/domain/types.py`: immutable Pydantic models (`Bar`, `CorporateAction`, `OrderBookSnapshot`, `NewsItem`, `FilingRecord`, `MacroObservation`, `UniverseMember`, `Timeframe`, `AssetClass`, UTC enforcement, SHA-256 content hashes).
-  - `helix/data/store.py`: DuckDB + Parquet point-in-time store with atomic writes, mandatory timezone-aware `as_of` filtering (`known_time <= as_of`), revision preservation, and dynamic point-in-time corporate-action adjustment (raw prices never overwritten).
-  - `helix/data/quality.py`: checks for missing columns, nulls, duplicates, bad OHLC envelopes/non-finite prices, negative volume, gaps, flatlines, robust MAD outlier jumps (with corporate-action `handled` attribution), and stale feeds.
-  - `helix/data/universe.py`: point-in-time universe storage plus built-in `us_core_20` and `crypto_liquid_major` definitions with explicit survivorship-bias disclosures.
-  - `helix/data/sources/`: `alpaca.py` (`alpaca-py`, raw adjustment, stocks + crypto), `ccxt_src.py` (`ccxt`, public OHLCV pagination dropping still-open candles + order book snapshots), `polygon.py`, `news.py` (Alpaca, Finnhub, Polygon), `sec_edgar.py` (User-Agent enforcement, rate limiter, CIK lookup, acceptance timestamps), `fred.py` (ALFRED vintage `known_time`).
-  - `helix/cli.py`: `helix data pull`, `helix data quality`, `helix data status`, `helix data seed-universe`.
-  - Tests: Hypothesis PIT property test across bars/news/macro, corporate-action adjustment tests, quality-check suite, mock-transport adapter tests, and CLI tests.
+- **Phase 1 — Data layer** (PR #3 — all 4 CI checks green)
+- **Phase 2 — Backtesting engine**
+  - `helix/domain/trading.py`: `LookAheadError`, `OrderSide`, `OrderType`, `TimeInForce`, `OrderStatus`, `Order`, `Fill`, `Position`, `Signal`, `EquityPoint`, `TradeRecord`, `PDTWarning`.
+  - `helix/strategies/base.py`: shared `Strategy`, `Context`, `DataView`, `BarSlice` protocols used by both backtest and live execution.
+  - `helix/backtest/fills.py`: market, limit (strict trade-through), stop, stop-limit, bracket OCO children, partial fills capped at 5% bar volume, DAY/GTC/IOC expiration (100% branch coverage).
+  - `helix/backtest/costs.py`: `zero`, `alpaca_equity`, `ibkr_equity`, `ccxt_crypto` schedules, SEC/FINRA fees, half-spread, square-root impact slippage, short borrow, and perp funding accruals.
+  - `helix/backtest/accounting.py`: cash/margin ledger, short/HTB checks, FIFO round-trip trade records, PDT warnings (< \$25k, >= 4 day trades in 5 business days).
+  - `helix/backtest/engine.py`: fast NumPy `(T, S)` event-driven engine with look-ahead canary, next-bar-only fills, OCO cancellation, and vectorized mark-to-market.
+  - `helix/backtest/metrics.py` & `report.py`: full metrics suite plus JSON and standalone dark-mode HTML reports (inline SVG charts, monthly heatmap, cost breakdown, trade list).
+  - Tests: 100% branch coverage on `fills.py`, cost formula tests, look-ahead canary, buy-and-hold < 0.05%, known trade cost drag, SMA crossover hand-calc < 0.1%, bracket OCO + PDT warning, 10y × 500 symbols `< 60 s` benchmark.
 
 ## Next
-- **Phase 2 — Backtesting engine** (`phase-2-backtest-engine`): order types, next-bar fill models, cost/slippage models, cash/margin accounting, metrics, reports, look-ahead canary, and vectorbt/hand-calc cross-checks.
+- **Phase 3 — Validation and anti-overfitting** (`phase-3-validation`): locked 20% holdout, walk-forward OOS equity curves, purged + embargoed K-fold and CPCV, Deflated Sharpe Ratio, PBO, Monte Carlo bootstrap + ±20% parameter perturbation, regime breakdown.
 
 ## Known Issues / Notes
-- Live 10y daily / 2y 1m Alpaca pull requires `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` (not configured in this environment); public crypto pulls work via `ccxt` where outbound exchange access is allowed.
-- Built-in universes (`us_core_20`, `crypto_liquid_major`) are explicitly marked `survivorship_bias_free=False`.
+- Live 10y daily / 2y 1m Alpaca pull remains pending user `ALPACA_API_KEY` / `ALPACA_SECRET_KEY`.
+- `vectorbt` cross-check was substituted with an independent hand-calculation reference loop to avoid pulling Commons-Clause-licensed `vectorbt` into core dependencies (documented in `docs/DECISIONS.md`).

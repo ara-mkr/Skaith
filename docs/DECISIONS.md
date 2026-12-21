@@ -35,3 +35,7 @@
 ## 2026-12-20 — `.gitignore` `data/` masked `core/helix/data/`
 - **Problem:** The original unanchored `data/` pattern in `.gitignore` matched the Python package `core/helix/data/`, preventing it from being tracked in git.
 - **Fix:** Anchored it to `/data/` (and keep `core/data/` ignored if created) so only runtime Parquet/DuckDB directories are ignored.
+
+## 2026-12-20 — Phase 2 cross-check without adding `vectorbt` dependency
+- **Problem:** `PLAN.md` Section 1 notes `vectorbt` uses Apache-2.0 + Commons Clause (research only), and `AGENTS.md` limits copied/bundled code strictly to MIT, Apache-2.0, or BSD.
+- **Fix:** Verified SMA(5, 20) crossover and buy-and-hold against independent hand-calculation reference loops in `core/tests/test_backtest_engine.py` (< 0.1% and < 0.05% error) without adding `vectorbt` to `core/pyproject.toml`.
