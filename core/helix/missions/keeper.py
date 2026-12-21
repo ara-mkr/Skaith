@@ -123,7 +123,6 @@ class MissionKeeper:
                     self._missions[m.id] = m
                 except (OSError, ValueError):
                     logger.exception("AI space file %s could not be read and was left alone", path)
-        self._drop_orphans()
 
     # Storage and reading -------------------------------------------------------------------
 
@@ -134,6 +133,10 @@ class MissionKeeper:
         if mission_id not in self._missions:
             raise KeyError(f"No such AI space: {mission_id}")
         return self._missions[mission_id]
+
+    def start(self) -> None:
+        """Tidy up after a crash. Only the process that owns the data folder may call this."""
+        self._drop_orphans()
 
     def _drop_orphans(self) -> None:
         """Remove sleeves the pot does not know about: the app died before their money left it.

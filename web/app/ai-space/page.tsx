@@ -73,6 +73,7 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
   const rows = [...cycle.ideas].sort((a, b) => Number(b.winner) - Number(a.winner) || rank(b) - rank(a));
   const mine = rows.filter((i) => isModel(i.author) || i.winner);
   const shown = all || !mine.length ? rows : mine;
+  const decided = new Set(cycle.markets.map((r) => r.market));
   if (!cycle.ideas.length) return null;
   return (
     <div className="space-y-5">
@@ -117,7 +118,7 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
                   ) : i.status === "waiting" ? (
                     <span className={cn("text-muted", live && "working")}>{live ? "Waiting to be tested" : "Not tested"}</span>
                   ) : (
-                    <span className="text-muted">Beaten</span>
+                    <span className="text-muted">{decided.has(i.market) ? "Beaten" : "Tested"}</span>
                   )}
                 </td>
               </tr>
@@ -371,7 +372,7 @@ function Inner() {
           }
         >
           <Round cycle={s.live} live />
-          {!s.live.ideas.length && <Loading label={s.stage || "Thinking"} />}
+          {!s.live.ideas.length && <Loading label="Nothing to show yet. This part can take a minute or two." />}
         </Section>
       )}
 

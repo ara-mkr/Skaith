@@ -79,6 +79,7 @@ class Pot:
     def reboot(self) -> None:
         self.world.desk = self.world.boot()
         self.attach()
+        self.keeper.start()
 
     def open(self, **kw: Any) -> str:
         body = {"name": "Seed", "capital": 1000.0, "markets": ["us_index"], **kw}

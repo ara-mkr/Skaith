@@ -9,11 +9,12 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 
 from helix.ai.copilot import Conversation, market_snapshot
+from helix.ai.providers.subscription import model_label
 from helix.api.passcode import PasscodeError
 from helix.api.services import AIChoice, Services, dump, spend_today
 from helix.data.history import DataUnavailableError
 from helix.execution.live_gate import LiveTradingLockedError
-from helix.missions.authors import label, model_label
+from helix.missions.authors import label
 from helix.missions.models import STYLES, Mission, NewMission, Team
 from helix.notify import NotifyPreferences
 from helix.research.catalog import CATALOG, UNIVERSES, survivorship_warning
@@ -535,6 +536,12 @@ def _mission_row(svc: Services, m: Mission) -> dict[str, Any]:
         "style": m.style,
         "team": _team_names(svc, m.team),
         "strategies": [s.name for s in m.sleeves],
+        "invested": sum(
+            h.quantity * space.prices.get(symbol, h.average_price)
+            for s in m.sleeves
+            for space in [svc.desk.get(s.space_id)]
+            for symbol, h in space.holdings.items()
+        ),
         "spark": [p.equity for p in m.equity[-80:]],
         "created_at": m.created_at.isoformat(),
         "end_reason": m.end_reason,
@@ -589,7 +596,7 @@ def list_missions(request: Request) -> dict[str, Any]:
 def create_mission(body: NewMission, request: Request) -> dict[str, Any]:
     """Give a model, or a pair, a pot of simulated money to grow."""
     svc = services(request)
-    if not svc.is_primary and svc.desk.running:
+    if svc.is_spectator:
         raise HTTPException(status_code=409, detail="Another window is doing the trading")
     return _mission_detail(svc, svc.missions.create(body))
 

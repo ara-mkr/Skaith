@@ -24,6 +24,7 @@ from helix.ai.copilot import (
     unverified_numbers,
 )
 from helix.ai.providers.base import LLMResponse, Message
+from helix.ai.providers.subscription import model_label
 from helix.missions.models import MarketId
 from helix.research.catalog import CATALOG, UNIVERSES, Universe
 from helix.research.spec import StrategySpec
@@ -75,17 +76,6 @@ class Written:
 
 
 Charge = Callable[[LLMResponse], None]
-
-
-_PLAN_NAMES = {"claude_plan": "Claude", "chatgpt_plan": "ChatGPT"}
-
-
-def model_label(provider: str, model: str) -> str:
-    """How a model is named on screen, and how its ideas are signed."""
-    if provider in _PLAN_NAMES:
-        name = "" if model in {"", "plan default"} else f" {model}"
-        return f"{_PLAN_NAMES[provider]}{name} (your plan)"
-    return model or provider
 
 
 def label(choice: ProviderChoice) -> str:

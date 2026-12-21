@@ -378,6 +378,7 @@ export interface AiSpaceRow {
   style: StyleId;
   team: string[];
   strategies: string[];
+  invested: number;
   spark: number[];
   created_at: string;
   end_reason: string;

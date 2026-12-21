@@ -29,7 +29,8 @@ export function statusOf(s: AiSpaceRow): { text: string; cls: string } {
   if (s.status === "cashed_out") return { text: "Cashed out", cls: "text-muted" };
   if (s.status === "paused") return { text: "Paused", cls: "text-muted" };
   if (s.stage) return { text: "Thinking", cls: "text-strategy" };
-  if (s.strategies.length) return { text: "Trading", cls: "text-up" };
+  if (s.invested > 0) return { text: "Trading", cls: "text-up" };
+  if (s.strategies.length) return { text: "Waiting for its moment", cls: "text-soft" };
   return { text: "Waiting in cash", cls: "text-soft" };
 }
 

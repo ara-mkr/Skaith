@@ -76,3 +76,18 @@ def test_its_strategies_cannot_be_moved_from_outside(client: TestClient) -> None
     assert client.delete(f"/api/v1/spaces/{sid}").status_code == 409
     assert client.get(f"/api/v1/spaces/{sid}").json()["mission_id"] == "ms-1"
     assert client.get("/api/v1/spaces").json() == {"spaces": []}
+
+
+def test_a_second_window_touches_nothing(tmp_path: Path) -> None:
+    from helix.spaces.desk import CreateSpace
+    from tests.test_paper_desk import HOLD
+
+    with client_for(tmp_path) as first:
+        desk = first.app.state.services.desk  # type: ignore[attr-defined]
+        # The first window has funded a sleeve but has not yet saved the pot that owns it.
+        sid = desk.create(CreateSpace(name="Sleeve", capital=50), HOLD, mission_id="ms-1").id
+        with client_for(tmp_path) as second:
+            assert second.get(f"/api/v1/spaces/{sid}").status_code == 200
+            assert (tmp_path / "spaces" / f"{sid}.json").exists()
+            refused = second.post("/api/v1/missions", json={"name": "x"})
+            assert refused.status_code == 409 and "window" in refused.json()["detail"]

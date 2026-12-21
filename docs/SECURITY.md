@@ -60,3 +60,11 @@ quAIntitative controls trading workflows and API credentials. Treat any exposed 
 - Rotate broker, LLM, and `HELIX_SECRET_KEY` credentials every 90 days (or immediately after any suspected exposure).
 - Restrict broker API keys to your VPS static IP wherever supported.
 - Never commit `.env` (verified by `gitleaks` CI on every PR).
+
+## AI models
+
+- Models cannot place, size or cancel an order. They return JSON that is validated, and the worst a bad answer can do is be refused.
+- Subscription apps start in an empty temporary folder with their tools switched off. They receive a short list of environment
+  variables, none of which holds a broker key or this app's secret.
+- What is sent to a hosted model: your question or the pot's figures, market prices, strategy rules and test results. Never keys,
+  account numbers or your name.

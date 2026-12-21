@@ -31,7 +31,7 @@ export function LifeLine({ space, labels = true }: { space: Pick<AiSpaceRow, "va
           <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: pos(start) }}>
             Start {money(capital)}
           </span>
-          {top === capital * 2 && <span className="absolute right-0">{money(top)}</span>}
+          {top === capital * 2 && <span className="absolute right-0 hidden sm:inline">{money(top)}</span>}
         </div>
       )}
     </div>

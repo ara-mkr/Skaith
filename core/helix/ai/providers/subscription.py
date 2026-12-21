@@ -131,7 +131,7 @@ class ClaudePlanProvider(SubscriptionProvider):
     default_model = "opus"
     label = "Claude Code"
     binary = "claude"
-    sign_in = "Run `claude` in a terminal and sign in, then try again."
+    sign_in = "Open Terminal, run claude and sign in, then try again."
 
     @classmethod
     def signed_in(cls) -> bool:
@@ -181,7 +181,7 @@ class ChatGPTPlanProvider(SubscriptionProvider):
     default_model = "plan default"
     label = "Codex"
     binary = "codex"
-    sign_in = "Run `codex login` in a terminal, then try again."
+    sign_in = "Open Terminal, run codex login, then try again."
 
     @classmethod
     def signed_in(cls) -> bool:
@@ -240,6 +240,17 @@ def _transcript(chat: list[dict[str, str]]) -> str:
         return chat[0]["content"]
     names = {"user": "USER", "assistant": "YOU"}
     return "\n\n".join(f"{names[m['role']]}: {m['content']}" for m in chat)
+
+
+_PLAN_NAMES = {"claude_plan": "Claude", "chatgpt_plan": "ChatGPT"}
+
+
+def model_label(provider: str, model: str) -> str:
+    """How a model is named on screen, and how its ideas are signed."""
+    if provider in _PLAN_NAMES:
+        name = "" if model in {"", "plan default"} else f" {model}"
+        return f"{_PLAN_NAMES[provider]}{name} (your plan)"
+    return model or provider
 
 
 PLANS: dict[str, type[ClaudePlanProvider] | type[ChatGPTPlanProvider]] = {

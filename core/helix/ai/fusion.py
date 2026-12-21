@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from helix.ai.budget import response_cost
 from helix.ai.providers.base import LLMProvider, LLMResponse, Message
+from helix.ai.providers.subscription import model_label
 
 logger = logging.getLogger(__name__)
 _FREE = {"ollama", "openai_compat", "claude_plan", "chatgpt_plan"}
@@ -38,7 +39,7 @@ class FusedProvider:
         self.lead, self.partner = lead, partner
         free = lead[0].provider_name in _FREE and partner[0].provider_name in _FREE
         self.provider_name = "fused_free" if free else "fused"
-        self.default_model = f"{lead[1]} + {partner[1]}"
+        self.default_model = " + ".join(model_label(p.provider_name, m) for p, m in (lead, partner))
 
     def complete(
         self,

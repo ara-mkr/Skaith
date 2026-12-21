@@ -15,7 +15,7 @@ Yahoo / Kraken  ->  HistoryStore          closed, adjusted, fingerprinted daily 
                        |                    |
                  StrategySearch       LossReviewer        what went wrong, tested fixes, lessons
                        \                    /
-                         Copilot (research actions only)
+             Copilot (research actions only)   MissionKeeper (AI spaces: a pot, rounds, a floor)
                                 |
                      FastAPI  ->  Next.js interface  ->  browser or desktop window
 ```
@@ -35,6 +35,11 @@ Yahoo / Kraken  ->  HistoryStore          closed, adjusted, fingerprinted daily 
 | `core/helix/spaces/desk.py` | Spaces: decisions, fills, loss limits, notifications, reconciliation. |
 | `core/helix/spaces/review.py` | Loss review and lessons. |
 | `core/helix/spaces/live.py`, `venue.py` | Conditions for real money, and the broker connection. |
+| `core/helix/missions/keeper.py` | AI spaces: the pot, rounds of thinking, funding, shutdown. |
+| `core/helix/missions/authors.py` | Prompts and strict parsing: models write strategies and may veto. |
+| `core/helix/missions/odds.py` | Sizes by risk, and the simulated year ahead. |
+| `core/helix/ai/fusion.py` | Two models presented as one. |
+| `core/helix/ai/providers/subscription.py` | Claude and ChatGPT plans through the vendors' own apps. |
 | `core/helix/ai/copilot.py` | The model's action list, validation loop and number checking. |
 | `core/helix/api/` | HTTP routes, services wiring, firewall, passcode, encrypted keys. |
 | `web/` | The interface. A static export of it is served by the desktop app. |
@@ -46,5 +51,5 @@ interface does not use them.
 ## State on disk
 
 Plain files in one data folder, written atomically: `history/` (Parquet prices), `research/` (runs, searches, attempts, seal
-dates and openings), `spaces/`, `copilot/`, `audit.jsonl` (append-only), `lessons.jsonl`, `preferences.json`,
+dates and openings), `spaces/`, `missions/`, `copilot/`, `audit.jsonl` (append-only), `lessons.jsonl`, `preferences.json`,
 `secrets.enc.json`. A lock file lets only one process trade a folder.

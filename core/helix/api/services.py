@@ -33,7 +33,7 @@ from helix.ai.providers.adapters import (
     openrouter_models,
 )
 from helix.ai.providers.base import LLMProvider
-from helix.ai.providers.subscription import PLANS
+from helix.ai.providers.subscription import PLANS, model_label
 from helix.api.passcode import Passcode
 from helix.audit.log import AuditLog
 from helix.config import Settings
@@ -209,6 +209,7 @@ class Services:
         self.desk.after_tick.append(self.missions.tick)
         self.lock = DeskLock(data_dir)
         self.is_primary = False
+        self.is_spectator = False  # another process trades this folder; look, do not touch
         self._local: tuple[float, list[dict[str, Any]]] = (0.0, [])
         self._plans: tuple[float, dict[str, tuple[bool, bool]]] = (0.0, {})
         self._router_models: tuple[float, list[dict[str, str]]] = (0.0, [])
@@ -216,7 +217,9 @@ class Services:
     def start(self) -> None:
         """Begin trading, unless another process already trades this data directory."""
         self.is_primary = self.lock.acquire()
+        self.is_spectator = not self.is_primary
         if self.is_primary:
+            self.missions.start()
             self.desk.start()
         else:
             logger.warning("Another process owns this data directory; the desk stays idle")
@@ -387,7 +390,10 @@ class Services:
         return {
             "preference": self.preferences.current.ai.model_dump(),
             "active": (
-                {"provider": choice[0].provider_name, "model": choice[1]}
+                {
+                    "provider": choice[0].provider_name,
+                    "model": model_label(choice[0].provider_name, choice[1]),
+                }
                 if choice
                 else {"provider": "builtin", "model": "rules"}
             ),

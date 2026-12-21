@@ -1,4 +1,4 @@
-# Helix Quant Build Progress
+# quAIntitative Build Progress
 
 All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (#2 → #11).
 
@@ -20,6 +20,15 @@ All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (
 | Production Hardening — Free Feeds, Firewall, Funding, Playbook, PWA | `feat-production-hardening` | #15 | Done (4/4 CI green) |
 | AI Multi-Model Router — Ensemble, Local Discovery & Subscriptions | `feat-ai-router-ensemble` | — | Done; included in the next row |
 | Real data, evidence engine, copilot, spaces, reviews, broker route, new interface, Mac app | `feat-pro-terminal` | See GitHub | Done; see the open items below |
+| AI spaces, model pairs, subscriptions, OpenRouter, new name | `feat-ai-spaces` | See GitHub | Done; see the open items below |
+
+## Open after `feat-ai-spaces`
+- AI spaces have run real rounds with real models and prices, but no space has yet lived through weeks of trading. The
+  first honest measure of any model is its forward result, and that takes time.
+- The Claude subscription route is tested against recorded answers. The sign-in on the development computer had expired,
+  so no live answer has come through it. The ChatGPT route has answered live.
+- OpenRouter is tested against recorded answers, and its public model list was read live. No key was available.
+- AI spaces use simulated money only.
 
 ## Open after `feat-pro-terminal`
 - The broker route has only been tested against a fake broker. It needs an Alpaca paper key and a few days of running before anyone relies on it.
