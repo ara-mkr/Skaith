@@ -34,6 +34,31 @@ from helix.domain.types import (
 )
 
 _SAFE_TOKEN_RE = re.compile(r"[^A-Za-z0-9._-]+")
+_ALLOWED_SQL_COLS = frozenset(
+    {
+        "source",
+        "symbol",
+        "timeframe",
+        "event_time",
+        "known_time",
+        "action_type",
+        "ex_date",
+        "content_hash",
+        "accession_number",
+        "series_id",
+        "observation_date",
+        "universe",
+        "start_date",
+    }
+)
+
+
+def _validate_col_list(expr: str) -> str:
+    cols = [part.strip() for part in expr.split(",") if part.strip()]
+    for col in cols:
+        if col not in _ALLOWED_SQL_COLS:
+            raise ValueError(f"Disallowed SQL column identifier: {col}")
+    return ", ".join(cols)
 
 
 def _safe_token(value: str) -> str:
@@ -256,16 +281,20 @@ def apply_point_in_time_adjustments(
                         if bdate < ex_date:
                             price_factors[idx] *= div_factor
 
-        enriched = ordered.with_columns(
-            pl.Series("adj_factor", price_factors, dtype=pl.Float64),
-            pl.Series("_vol_factor", vol_factors, dtype=pl.Float64),
-        ).with_columns(
-            (pl.col("open") * pl.col("adj_factor")).alias("adj_open"),
-            (pl.col("high") * pl.col("adj_factor")).alias("adj_high"),
-            (pl.col("low") * pl.col("adj_factor")).alias("adj_low"),
-            (pl.col("close") * pl.col("adj_factor")).alias("adj_close"),
-            (pl.col("volume") * pl.col("_vol_factor")).alias("adj_volume"),
-        ).drop("_vol_factor")
+        enriched = (
+            ordered.with_columns(
+                pl.Series("adj_factor", price_factors, dtype=pl.Float64),
+                pl.Series("_vol_factor", vol_factors, dtype=pl.Float64),
+            )
+            .with_columns(
+                (pl.col("open") * pl.col("adj_factor")).alias("adj_open"),
+                (pl.col("high") * pl.col("adj_factor")).alias("adj_high"),
+                (pl.col("low") * pl.col("adj_factor")).alias("adj_low"),
+                (pl.col("close") * pl.col("adj_factor")).alias("adj_close"),
+                (pl.col("volume") * pl.col("_vol_factor")).alias("adj_volume"),
+            )
+            .drop("_vol_factor")
+        )
         parts.append(enriched)
 
     return pl.concat(parts, how="vertical").sort(["symbol", "event_time"])
@@ -292,10 +321,17 @@ class DataStore:
         )
 
     def _corporate_actions_path(self, source: str, symbol: str) -> Path:
-        return self.data_dir / "corporate_actions" / _safe_lower(source) / f"{_safe_token(symbol)}.parquet"
+        return (
+            self.data_dir
+            / "corporate_actions"
+            / _safe_lower(source)
+            / f"{_safe_token(symbol)}.parquet"
+        )
 
     def _order_books_path(self, source: str, symbol: str) -> Path:
-        return self.data_dir / "order_books" / _safe_lower(source) / f"{_safe_token(symbol)}.parquet"
+        return (
+            self.data_dir / "order_books" / _safe_lower(source) / f"{_safe_token(symbol)}.parquet"
+        )
 
     def _news_path(self, source: str, symbol: str) -> Path:
         return self.data_dir / "news" / _safe_lower(source) / f"{_safe_token(symbol)}.parquet"
@@ -553,21 +589,23 @@ class DataStore:
                 where_clauses.append(extra_where)
                 params.extend(extra_params)
             where_sql = " AND ".join(where_clauses)
+            safe_order_by = _validate_col_list(order_by)
 
             if dedup_partition:
+                safe_partition = _validate_col_list(dedup_partition)
                 sql = (
-                    f"SELECT * EXCLUDE (_rn) FROM ("
-                    f"  SELECT *, ROW_NUMBER() OVER ("
-                    f"    PARTITION BY {dedup_partition} ORDER BY known_time DESC"
-                    f"  ) AS _rn "
-                    f"  FROM read_parquet(?, union_by_name=true) "
+                    "SELECT * EXCLUDE (_rn) FROM ("  # noqa: S608 - identifiers validated above
+                    "  SELECT *, ROW_NUMBER() OVER ("
+                    f"    PARTITION BY {safe_partition} ORDER BY known_time DESC"
+                    "  ) AS _rn "
+                    "  FROM read_parquet(?, union_by_name=true) "
                     f"  WHERE {where_sql}"
-                    f") WHERE _rn = 1 ORDER BY {order_by}"
+                    f") WHERE _rn = 1 ORDER BY {safe_order_by}"
                 )
             else:
                 sql = (
-                    f"SELECT * FROM read_parquet(?, union_by_name=true) "
-                    f"WHERE {where_sql} ORDER BY {order_by}"
+                    "SELECT * FROM read_parquet(?, union_by_name=true) "  # noqa: S608 - validated
+                    f"WHERE {where_sql} ORDER BY {safe_order_by}"
                 )
             frame = con.execute(sql, params).pl()
         finally:
@@ -789,11 +827,17 @@ class DataStore:
                 if "event_time" in df.columns and df.height > 0:
                     min_ev = df["event_time"].min()
                     max_ev = df["event_time"].max()
-                    item["min_event_time"] = min_ev.isoformat() if isinstance(min_ev, datetime) else str(min_ev)
-                    item["max_event_time"] = max_ev.isoformat() if isinstance(max_ev, datetime) else str(max_ev)
+                    item["min_event_time"] = (
+                        min_ev.isoformat() if isinstance(min_ev, datetime) else str(min_ev)
+                    )
+                    item["max_event_time"] = (
+                        max_ev.isoformat() if isinstance(max_ev, datetime) else str(max_ev)
+                    )
                 if "known_time" in df.columns and df.height > 0:
                     max_kn = df["known_time"].max()
-                    item["max_known_time"] = max_kn.isoformat() if isinstance(max_kn, datetime) else str(max_kn)
+                    item["max_known_time"] = (
+                        max_kn.isoformat() if isinstance(max_kn, datetime) else str(max_kn)
+                    )
                 entries.append(item)
             if entries:
                 summary[dataset] = entries

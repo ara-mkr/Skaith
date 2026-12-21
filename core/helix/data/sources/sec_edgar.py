@@ -135,7 +135,9 @@ class SecEdgarSource:
                         known_time = ensure_utc(dt)
                     else:
                         # Conservative end-of-day UTC when exact acceptance time is absent.
-                        known_time = datetime(fdate.year, fdate.month, fdate.day, 23, 59, 59, tzinfo=UTC)
+                        known_time = datetime(
+                            fdate.year, fdate.month, fdate.day, 23, 59, 59, tzinfo=UTC
+                        )
                     event_time = min(
                         datetime(fdate.year, fdate.month, fdate.day, tzinfo=UTC),
                         known_time,
