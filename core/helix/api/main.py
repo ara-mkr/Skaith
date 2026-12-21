@@ -28,7 +28,12 @@ from helix.api.state import (
 )
 from helix.audit import AuditCategory, AuditLog
 from helix.config import HelixMode, Settings, get_settings
-from helix.execution import evaluate_live_gate
+from helix.execution import (
+    PromotionInput,
+    PromotionReport,
+    evaluate_live_gate,
+    evaluate_promotion_gate,
+)
 from helix.risk import KillSwitch, KillSwitchState, RiskLimits
 
 logger = logging.getLogger(__name__)
@@ -385,6 +390,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "allowed": status.allowed,
             "effective_mode": status.effective_mode,
         }
+
+    @app.post("/api/v1/promotion/evaluate", response_model=PromotionReport, tags=["promotion"])
+    def evaluate_promotion(body: PromotionInput, request: Request) -> PromotionReport:
+        cfg: Settings = request.app.state.settings
+        return evaluate_promotion_gate(body, audit_log=_audit(cfg))
 
     @app.post("/api/v1/auth/login", tags=["auth"])
     def auth_login(body: LoginRequest, request: Request) -> dict[str, Any]:

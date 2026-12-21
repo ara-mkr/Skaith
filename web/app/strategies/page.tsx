@@ -3,6 +3,15 @@
 import { useEffect, useState } from "react";
 import { fetchStrategies, toggleStrategy, type StrategyInfo } from "@/lib/api";
 
+const PROMOTION_CHECKS = [
+  "Walk-forward out-of-sample Sharpe ≥ 1.0 after costs",
+  "Deflated Sharpe Ratio ≥ 0.95 and PBO ≤ 0.30",
+  "Locked 20% holdout passed once (logged)",
+  "Monte Carlo 95th-percentile drawdown within tolerance",
+  "≥ 30 trading days of paper trading in expected range",
+  "Explicit user sign-off + exact confirmation phrase (starts at 10% size)",
+] as const;
+
 export default function StrategiesPage() {
   const [strategies, setStrategies] = useState<StrategyInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +38,7 @@ export default function StrategiesPage() {
       <div>
         <h1 className="text-lg font-semibold tracking-tight text-zinc-50">Strategies</h1>
         <p className="mt-1 text-xs text-zinc-400">
-          Pipeline progression: research → validated → paper (≥ 30 trading days) → live.
+          Pipeline progression: research → validated → paper (≥ 30 trading days) → live (10% ramp).
         </p>
       </div>
 
@@ -93,6 +102,25 @@ export default function StrategiesPage() {
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="rounded border border-[#23232a] bg-[#0f0f12] p-4">
+        <div className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+          Phase 9 Promotion Gate (Paper → Live)
+        </div>
+        <p className="mt-1 text-xs text-zinc-500">
+          All checks must pass via <code className="text-zinc-300">POST /api/v1/promotion/evaluate</code>{" "}
+          alongside <code className="text-zinc-300">HELIX_MODE=live</code> and typing{" "}
+          <code className="text-zinc-300">I UNDERSTAND THIS USES REAL MONEY</code>.
+        </p>
+        <ul className="mt-3 space-y-1.5 font-mono text-xs text-zinc-300">
+          {PROMOTION_CHECKS.map((item) => (
+            <li key={item} className="flex items-center gap-2">
+              <span className="inline-block h-3 w-3 rounded border border-zinc-600" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

@@ -17,6 +17,12 @@ from helix.execution.live_gate import (
     evaluate_live_gate,
 )
 from helix.execution.order_manager import OrderManager, make_client_order_id
+from helix.execution.promotion import (
+    PromotionCriteria,
+    PromotionInput,
+    PromotionReport,
+    evaluate_promotion_gate,
+)
 from helix.execution.reconciliation import ReconciliationResult, reconcile_positions
 
 __all__ = [
@@ -31,9 +37,13 @@ __all__ = [
     "LiveTradingLockedError",
     "OrderManager",
     "PaperSimBroker",
+    "PromotionCriteria",
+    "PromotionInput",
+    "PromotionReport",
     "ReconciliationResult",
     "assert_live_allowed",
     "evaluate_live_gate",
+    "evaluate_promotion_gate",
     "make_client_order_id",
     "reconcile_positions",
 ]
