@@ -13,7 +13,7 @@ node_modules/
 .next/
 *.tsbuildinfo
 next-env.d.ts
-data/
+/data/
 *.parquet
 *.duckdb
 .DS_Store
