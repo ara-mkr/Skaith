@@ -586,9 +586,8 @@ def prepare_panel(bars: pl.DataFrame, config: BacktestConfig) -> _MarketMatrix:
     )
 
 
-def latest_view(matrix: _MarketMatrix) -> tuple[BacktestDataView, datetime]:
-    """Data view positioned on the newest closed bar, for live decisions."""
-    t = len(matrix.timestamps) - 1
+def view_at(matrix: _MarketMatrix, t: int) -> tuple[BacktestDataView, datetime]:
+    """Data view positioned on closed bar `t`, for decisions outside a backtest."""
     now = matrix.timestamps[t]
     return BacktestDataView(matrix=matrix, get_now=lambda: now, get_t=lambda: t), now
 

@@ -30,7 +30,8 @@ Array = npt.NDArray[np.float64]
 class FeatureView(Protocol):
     """Point-in-time view. `ago` counts closed bars back from `as_of` and can never be negative."""
 
-    symbols: list[str]
+    @property
+    def symbols(self) -> list[str]: ...
 
     def feature(self, name: str, window: int, *, as_of: datetime, ago: int = 0) -> Array: ...
 

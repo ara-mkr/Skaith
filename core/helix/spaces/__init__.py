@@ -1,25 +1,5 @@
-"""Isolated paper-trading Quant Spaces with auto-cooldown and post-mortem diagnostics."""
+"""Spaces: separately funded paper-trading sleeves, each run by one strategy."""
 
-from helix.spaces.manager import (
-    CreateSpaceRequest,
-    QuantSpace,
-    RiskProfile,
-    SpaceAlert,
-    SpaceManager,
-    SpacePosition,
-    SpacePostMortem,
-    SpaceStatus,
-    SpaceTrade,
-)
+from helix.spaces.desk import DESK_LIMITS, CreateSpace, PaperDesk, Space, SpaceLimits
 
-__all__ = [
-    "CreateSpaceRequest",
-    "QuantSpace",
-    "RiskProfile",
-    "SpaceAlert",
-    "SpaceManager",
-    "SpacePosition",
-    "SpacePostMortem",
-    "SpaceStatus",
-    "SpaceTrade",
-]
+__all__ = ["DESK_LIMITS", "CreateSpace", "PaperDesk", "Space", "SpaceLimits"]

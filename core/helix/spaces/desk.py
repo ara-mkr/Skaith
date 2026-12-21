@@ -1,0 +1,879 @@
+"""Paper desk: runs strategies forward in time on real prices with simulated money.
+
+How a trade happens, and why it is honest:
+1. A session closes. The strategy decides from closed bars only, using the backtest's own code.
+2. The resulting orders wait. They can fill only at a quote struck *after* the decision, while that
+   market is open, and they pay the same fees and spread as the backtest.
+3. Buys must pass the deterministic risk engine. Sells only ever reduce a position, so a loss limit
+   can never trap money in the market.
+
+This module has no route to a real broker.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import math
+import threading
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from helix.audit.log import AuditLog
+from helix.backtest.engine import prepare_panel, view_at
+from helix.data.history import (
+    DataUnavailableError,
+    HistoryStore,
+    Quote,
+    fetch_quote,
+    market_is_open,
+)
+from helix.domain.trading import Order, OrderSide, OrderType
+from helix.execution.alerts import AlertDispatcher
+from helix.fsio import atomic_write_text
+from helix.research.evidence import EvidenceLab, cost_model_for, make_config
+from helix.research.spec import StrategySpec
+from helix.research.strategy import SpecStrategy, StrategyState
+from helix.risk.engine import RiskEngine
+from helix.risk.kill_switch import KillSwitch
+from helix.risk.limits import RiskLimits, RiskState
+
+logger = logging.getLogger(__name__)
+
+# Desk-wide limits on the combined book. Individual spaces have their own, tighter breakers.
+DESK_LIMITS = RiskLimits(
+    max_position_pct=1.0,
+    max_order_notional=250_000.0,
+    max_gross_exposure_pct=1.01,
+    max_net_exposure_pct=1.01,
+    max_leverage=1.01,
+    max_daily_loss_pct=0.04,
+    max_drawdown_pct=0.25,
+    max_orders_per_minute=60,
+    max_data_age_seconds=1200.0,
+)
+_QUOTE_TTL = timedelta(seconds=45)
+_POINT_EVERY = timedelta(minutes=5)
+_MAX_FILLS = 1000
+_MAX_EVENTS = 300
+_RETRYABLE = {"stale_data", "order_rate_limit_exceeded", "max_daily_loss_exceeded"}
+
+
+class SpaceLimits(BaseModel):
+    """Circuit breakers of one space. Tripping either one sells everything and stops the space."""
+
+    max_drawdown: float = Field(default=0.20, gt=0.0, le=0.9)
+    max_daily_loss: float = Field(default=0.06, gt=0.0, le=0.9)
+
+
+class CreateSpace(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    capital: float = Field(default=10_000.0, ge=100.0, le=10_000_000.0)
+    limits: SpaceLimits = Field(default_factory=SpaceLimits)
+
+
+class Holding(BaseModel):
+    quantity: float
+    average_price: float
+    opened_at: datetime
+
+
+class PendingOrder(BaseModel):
+    id: str
+    symbol: str
+    side: Literal["buy", "sell"]
+    quantity: float
+    decided_at: datetime
+    decision_price: float
+    reason: str
+    note: str = "Waiting for the market to open"
+    protective: bool = False
+
+
+class SpaceFill(BaseModel):
+    id: str
+    symbol: str
+    side: Literal["buy", "sell"]
+    quantity: float
+    price: float
+    cost: float
+    filled_at: datetime
+    decided_at: datetime
+    decision_price: float
+    reason: str
+    realized_pnl: float | None = None
+
+
+class Event(BaseModel):
+    at: datetime
+    kind: Literal["info", "decision", "fill", "warning", "halt"]
+    text: str
+
+
+class EquityPoint(BaseModel):
+    at: datetime
+    equity: float
+    benchmark: float
+
+
+class Space(BaseModel):
+    """One funded sleeve and everything needed to resume it after a restart."""
+
+    id: str
+    name: str
+    spec: StrategySpec
+    strategy_id: str | None = None
+    source_run_id: str | None = None
+    grade: str = ""
+    status: Literal["running", "paused", "halted"] = "running"
+    status_reason: str = ""
+    capital: float
+    cash: float
+    limits: SpaceLimits
+    created_at: datetime
+    holdings: dict[str, Holding] = Field(default_factory=dict)
+    orders: list[PendingOrder] = Field(default_factory=list)
+    fills: list[SpaceFill] = Field(default_factory=list)
+    events: list[Event] = Field(default_factory=list)
+    equity: list[EquityPoint] = Field(default_factory=list)
+    prices: dict[str, float] = Field(default_factory=dict)
+    strategy_state: dict[str, Any] = Field(default_factory=dict)
+    last_bar: datetime | None = None
+    benchmark_start: float | None = None
+    peak: float = 0.0
+    day: str = ""
+    day_start: float = 0.0
+    post_mortem: dict[str, Any] | None = None
+
+    def value(self) -> float:
+        return self.cash + sum(
+            h.quantity * self.prices.get(s, h.average_price) for s, h in self.holdings.items()
+        )
+
+    def log(self, now: datetime, kind: Any, text: str) -> None:
+        self.events = [*self.events, Event(at=now, kind=kind, text=text)][-_MAX_EVENTS:]
+
+
+class PaperDesk:
+    """Owns every space, the shared risk engine and the background loop."""
+
+    def __init__(
+        self,
+        data_dir: Path,
+        *,
+        history: HistoryStore,
+        lab: EvidenceLab,
+        audit: AuditLog,
+        kill_switch: KillSwitch,
+        limits: Callable[[], RiskLimits] = lambda: DESK_LIMITS,
+        alerts: Callable[[], AlertDispatcher] = AlertDispatcher,
+        quote: Callable[[str], Quote] = fetch_quote,
+        clock: Callable[[], datetime] = lambda: datetime.now(tz=UTC),
+    ) -> None:
+        self.dir = Path(data_dir) / "spaces"
+        self.history = history
+        self.lab = lab
+        self.audit = audit
+        self.kill_switch = kill_switch
+        self._limits = limits
+        self._alerts = alerts
+        self._quote = quote
+        self._clock = clock
+        self._lock = threading.RLock()
+        totals = self.dir / "desk.json"
+        saved = json.loads(totals.read_text(encoding="utf-8")) if totals.exists() else {}
+        self._closed_profit = float(saved.get("closed_profit", 0.0))
+        self._peak_profit = float(saved.get("peak_profit", 0.0))
+        self._quotes: dict[str, tuple[datetime, Quote]] = {}
+        self._recent_orders: list[datetime] = []
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self.last_tick: datetime | None = None
+        self.last_error = ""
+        self._spaces: dict[str, Space] = {}
+        if self.dir.exists():
+            for path in self.dir.glob("sp-*.json"):
+                try:
+                    space = Space.model_validate_json(path.read_text(encoding="utf-8"))
+                    self._spaces[space.id] = space
+                except (OSError, ValueError):
+                    logger.exception("Space file %s could not be read and was left alone", path)
+
+    # Reading -------------------------------------------------------------------------------
+
+    def _save(self, space: Space) -> None:
+        atomic_write_text(self.dir / f"{space.id}.json", space.model_dump_json())
+
+    def _own(self, space_id: str) -> Space:
+        if space_id not in self._spaces:
+            raise KeyError(f"No such space: {space_id}")
+        return self._spaces[space_id]
+
+    def get(self, space_id: str) -> Space:
+        with self._lock:
+            return self._own(space_id).model_copy(deep=True)
+
+    def list_spaces(self) -> list[Space]:
+        with self._lock:
+            rows = sorted(self._spaces.values(), key=lambda s: s.created_at)
+            return [s.model_copy(deep=True) for s in rows]
+
+    # User actions --------------------------------------------------------------------------
+
+    def create(
+        self,
+        body: CreateSpace,
+        spec: StrategySpec,
+        *,
+        strategy_id: str | None = None,
+        run_id: str | None = None,
+        grade: str = "",
+    ) -> Space:
+        """Fund a new space. It makes its first decision on the next tick."""
+        now = self._clock()
+        space = Space(
+            id=f"sp-{uuid.uuid4().hex[:10]}",
+            name=body.name.strip(),
+            spec=spec,
+            strategy_id=strategy_id,
+            source_run_id=run_id,
+            grade=grade,
+            capital=body.capital,
+            cash=body.capital,
+            limits=body.limits,
+            created_at=now,
+            peak=body.capital,
+            day=now.date().isoformat(),
+            day_start=body.capital,
+        )
+        space.log(now, "info", f"Funded with ${body.capital:,.0f} of paper money")
+        with self._lock:
+            self._spaces[space.id] = space
+            self._save(space)
+        self._record("space_created", space, {"capital": body.capital})
+        return space.model_copy(deep=True)
+
+    def pause(self, space_id: str) -> Space:
+        """Stop making decisions. Holdings stay, and waiting orders are cancelled."""
+        with self._lock:
+            space, now = self._own(space_id), self._clock()
+            if space.status == "running":
+                space.status, space.status_reason = "paused", "Paused by you"
+                space.orders = [o for o in space.orders if o.protective]
+                space.log(now, "info", "Paused. Holdings are unchanged")
+                self._save(space)
+            return space.model_copy(deep=True)
+
+    def resume(self, space_id: str) -> Space:
+        """Start again. After a halt the loss breakers restart from the current value."""
+        with self._lock:
+            space, now = self._own(space_id), self._clock()
+            if space.orders and space.status == "halted":
+                raise ValueError("Still selling holdings after the halt. Resume when that is done")
+            if space.status != "running":
+                if space.status == "halted":
+                    space.peak = space.day_start = space.value()
+                    space.strategy_state = {}
+                space.status, space.status_reason = "running", ""
+                space.last_bar = None  # decide again on the next tick
+                space.log(now, "info", "Running")
+                self._save(space)
+            return space.model_copy(deep=True)
+
+    def liquidate(self, space_id: str) -> Space:
+        """Sell everything at the next available price and pause."""
+        with self._lock:
+            space, now = self._own(space_id), self._clock()
+            space.status, space.status_reason = "paused", "Sold to cash by you"
+            self._queue_exit(space, now, "sold to cash by you")
+            space.strategy_state = {}
+            space.log(now, "info", "Selling all holdings")
+            self._save(space)
+            return space.model_copy(deep=True)
+
+    def liquidate_all(self) -> int:
+        """Queue an exit for every space. Used by the kill switch when asked to flatten."""
+        count = 0
+        for space in self.list_spaces():
+            if space.holdings:
+                self.liquidate(space.id)
+                count += 1
+        return count
+
+    def cancel_waiting(self) -> int:
+        """Drop every order that has not filled, except protective exits."""
+        with self._lock:
+            count = 0
+            for space in self._spaces.values():
+                keep = [o for o in space.orders if o.protective]
+                if len(keep) != len(space.orders):
+                    count += len(space.orders) - len(keep)
+                    space.orders = keep
+                    self._save(space)
+            return count
+
+    def delete(self, space_id: str) -> None:
+        """Remove a space. Its history stays on disk with a `closed-` prefix."""
+        with self._lock:
+            space = self._own(space_id)
+            if space.status == "running":
+                raise ValueError("Pause the space before removing it")
+            path = self.dir / f"{space_id}.json"
+            if path.exists():
+                path.rename(self.dir / f"closed-{space_id}.json")
+            del self._spaces[space_id]
+            self._closed_profit += space.value() - space.capital
+            self._save_totals()
+        self._record("space_removed", space, {"final_equity": round(space.value(), 2)})
+
+    # The loop ------------------------------------------------------------------------------
+
+    def start(self, interval_seconds: float = 30.0) -> None:
+        """Run `tick` in the background until `stop`."""
+        if self._thread is not None:
+            return
+
+        def loop() -> None:
+            while not self._stop.is_set():
+                try:
+                    self.tick()
+                except Exception as exc:  # keep the desk alive; the error is surfaced in the UI
+                    self.last_error = f"{type(exc).__name__} during the last update"
+                    logger.exception("Desk update failed")
+                self._stop.wait(interval_seconds)
+
+        self._thread = threading.Thread(target=loop, name="helix-desk", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=5)
+            self._thread = None
+
+    @property
+    def running(self) -> bool:
+        return self._thread is not None
+
+    def tick(self) -> None:
+        """One pass: refresh prices, check breakers, fill waiting orders, decide on new bars."""
+        now, problems = self._clock(), []
+        for space_id in [s.id for s in self.list_spaces()]:
+            try:
+                self._tick_space(space_id, now)
+            except KeyError:
+                continue  # removed while this pass was running
+            except (DataUnavailableError, ValueError) as exc:
+                problems.append(str(exc))
+        self._check_desk()
+        self.last_tick = now
+        self.last_error = problems[0] if problems else ""
+
+    def _tick_space(self, space_id: str, now: datetime) -> None:
+        with self._lock:
+            space = self._own(space_id)
+            busy = space.status == "running" or space.orders or space.holdings
+        if not busy:
+            return
+        # Slow network calls happen before taking the lock, so the UI never waits on a vendor.
+        bars, _ = self.history.panel(space.spec.symbols())
+        newest: datetime = bars["event_time"].max()  # type: ignore[assignment]
+        wanted = {*space.holdings, *(o.symbol for o in space.orders), space.spec.benchmark}
+        quotes = {s: q for s in wanted if (q := self._fresh_quote(s, now)) is not None}
+        panel = None
+        if space.status == "running" and (space.last_bar is None or newest > space.last_bar):
+            panel = prepare_panel(bars, make_config(space.spec))
+
+        with self._lock:
+            space = self._own(space_id)
+            self._mark(space, quotes, bars, now)
+            self._check_breakers(space, now)
+            self._fill_orders(space, quotes, now)
+            if panel is not None and space.status == "running" and not self.kill_switch.is_halted():
+                self._decide(space, panel, now)
+                extra = {o.symbol for o in space.orders} - set(quotes)
+                if extra:  # new symbols: price them on the next pass, never at a stale quote
+                    space.log(now, "info", f"Orders queued for {', '.join(sorted(extra))}")
+            self._record_equity(space, now)
+            self._save(space)
+
+    def _fresh_quote(self, symbol: str, now: datetime) -> Quote | None:
+        cached = self._quotes.get(symbol)
+        if cached and now - cached[0] < _QUOTE_TTL:
+            return cached[1]
+        if cached and not market_is_open(symbol, now) and not market_is_open(symbol, cached[0]):
+            return cached[1]  # closed then and closed now: nothing to refetch
+        try:
+            quote = self._quote(symbol)
+        except DataUnavailableError as exc:
+            logger.info("No quote for %s: %s", symbol, exc)
+            return None
+        self._quotes[symbol] = (now, quote)
+        return quote
+
+    # Marking and breakers ------------------------------------------------------------------
+
+    def _mark(self, space: Space, quotes: dict[str, Quote], bars: Any, now: datetime) -> None:
+        for symbol in {*space.holdings, space.spec.benchmark}:
+            if symbol in quotes:
+                space.prices[symbol] = quotes[symbol].price
+            elif symbol not in space.prices:
+                rows = bars.filter(bars["symbol"] == symbol)
+                if rows.height:
+                    space.prices[symbol] = float(rows["close"][-1])
+        if space.benchmark_start is None:
+            space.benchmark_start = space.prices.get(space.spec.benchmark)
+        value, today = space.value(), now.date().isoformat()
+        if space.day != today:
+            space.day, space.day_start = today, value
+        space.peak = max(space.peak, value)
+
+    def _check_breakers(self, space: Space, now: datetime) -> None:
+        if space.status != "running" or not space.holdings:
+            return
+        value = space.value()
+        drawdown = value / space.peak - 1 if space.peak else 0.0
+        today = value / space.day_start - 1 if space.day_start else 0.0
+        reason = ""
+        if drawdown <= -space.limits.max_drawdown:
+            reason = f"Down {-drawdown:.1%} from its peak (limit {space.limits.max_drawdown:.0%})"
+        elif today <= -space.limits.max_daily_loss:
+            reason = f"Down {-today:.1%} today (limit {space.limits.max_daily_loss:.0%})"
+        if not reason:
+            return
+        space.status, space.status_reason = "halted", reason
+        space.post_mortem = self._post_mortem(space, now, reason)
+        self._queue_exit(space, now, "loss limit reached")
+        space.log(now, "halt", f"Stopped. {reason}. Selling everything")
+        self._record("space_halted", space, {"reason": reason, "equity": round(value, 2)})
+        self._alerts().send(f"Helix paper space '{space.name}' stopped. {reason}.")
+
+    def _post_mortem(self, space: Space, now: datetime, reason: str) -> dict[str, Any]:
+        """Explain a halt from recorded facts only."""
+        open_pnl = {
+            s: (space.prices.get(s, h.average_price) - h.average_price) * h.quantity
+            for s, h in space.holdings.items()
+        }
+        closed: dict[str, float] = {}
+        for f in space.fills:
+            if f.realized_pnl is not None:
+                closed[f.symbol] = closed.get(f.symbol, 0.0) + f.realized_pnl
+        total = {s: open_pnl.get(s, 0.0) + closed.get(s, 0.0) for s in {*open_pnl, *closed}}
+        worst = sorted(total.items(), key=lambda kv: kv[1])[:3]
+        start = space.benchmark_start or 0.0
+        bench = space.prices.get(space.spec.benchmark, start) / start - 1 if start else 0.0
+        mine = space.value() / space.capital - 1
+        findings = [
+            f"{s} lost ${-pnl:,.0f}, {-pnl / space.capital:.1%} of the starting money"
+            for s, pnl in worst
+            if pnl < 0
+        ]
+        name = space.spec.benchmark
+        if bench < 0:
+            blame = "Mostly a market fall." if mine > 1.5 * bench else "Worse than the market."
+            findings.append(
+                f"{name} moved {bench:+.1%} meanwhile, against {mine:+.1%} here. {blame}"
+            )
+        else:
+            findings.append(
+                f"{name} rose {bench:+.1%} while this returned {mine:+.1%}. "
+                "The strategy was wrong, not the market."
+            )
+        costs = sum(f.cost for f in space.fills)
+        if costs > 0.01 * space.capital:
+            findings.append(f"Trading costs took ${costs:,.0f}, {costs / space.capital:.1%}.")
+        tracking = self.tracking(space)
+        if tracking:
+            findings.append(tracking["summary"])
+        return {"at": now.isoformat(), "reason": reason, "findings": findings}
+
+    def _queue_exit(self, space: Space, now: datetime, reason: str) -> None:
+        space.orders = [
+            PendingOrder(
+                id=uuid.uuid4().hex[:10],
+                symbol=s,
+                side="sell",
+                quantity=h.quantity,
+                decided_at=now,
+                decision_price=space.prices.get(s, h.average_price),
+                reason=reason,
+                protective=True,
+            )
+            for s, h in space.holdings.items()
+        ]
+
+    # Deciding ------------------------------------------------------------------------------
+
+    def _decide(self, space: Space, panel: Any, now: datetime) -> None:
+        """Run the strategy over every bar closed since the last look, then queue trades."""
+        times: list[datetime] = panel.timestamps
+        first = space.last_bar is None
+        strategy = SpecStrategy(space.spec)
+        if space.strategy_state:
+            strategy.state = StrategyState.from_dict(space.strategy_state)
+        unseen = (
+            [len(times) - 1]
+            if space.last_bar is None
+            else [i for i, t in enumerate(times) if t > space.last_bar]
+        )
+        if len(unseen) > 1:
+            space.log(
+                now,
+                "warning",
+                f"The app was off for {len(unseen) - 1} session(s). Those days were not traded",
+            )
+        decision = None
+        for i in unseen:
+            view, at = view_at(panel, i)
+            decision = strategy.decide(view, at, force_review=first)
+        if decision is None:
+            return
+        space.last_bar = times[-1]
+        space.strategy_state = strategy.state.to_dict()
+
+        closes = {s: float(panel._fill("closes")[-1, i]) for s, i in panel.sym_to_idx.items()}
+        for s in decision.targets:
+            space.prices.setdefault(s, closes[s])
+        value = space.value()
+        plan: list[PendingOrder] = []
+        for s in sorted({*space.holdings, *decision.targets}):
+            price = space.prices.get(s, closes.get(s, 0.0))
+            held = space.holdings[s].quantity if s in space.holdings else 0.0
+            target = decision.targets.get(s, 0.0)
+            change = target - held * price / value if value > 0 else 0.0
+            if price <= 0 or (target > 0 and abs(change) < space.spec.min_trade):
+                continue
+            quantity = -held if target <= 0 else change * value / price
+            if abs(quantity) * price < 1.0:
+                continue
+            plan.append(
+                PendingOrder(
+                    id=uuid.uuid4().hex[:10],
+                    symbol=s,
+                    side="buy" if quantity > 0 else "sell",
+                    quantity=abs(quantity),
+                    decided_at=now,
+                    decision_price=price,
+                    reason=decision.reasons.get(s, "rebalance"),
+                )
+            )
+        space.orders = plan
+        book = ", ".join(f"{s} {w:.0%}" for s, w in sorted(decision.targets.items())) or "all cash"
+        space.log(now, "decision", f"{times[-1]:%d %b} close: target {book}")
+        self._record(
+            "decision",
+            space,
+            {
+                "bar": times[-1].isoformat(),
+                "targets": {s: round(w, 4) for s, w in decision.targets.items()},
+                "orders": len(plan),
+            },
+        )
+
+    # Filling -------------------------------------------------------------------------------
+
+    def _fill_orders(self, space: Space, quotes: dict[str, Quote], now: datetime) -> None:
+        halted = self.kill_switch.is_halted()
+        waiting: list[PendingOrder] = []
+        for order in sorted(space.orders, key=lambda o: o.side == "buy"):  # sells fund buys
+            quote = quotes.get(order.symbol)
+            if halted and not order.protective:
+                order.note = "Held back by the kill switch"
+            elif quote is None:
+                order.note = "Waiting for a price"
+            elif not market_is_open(order.symbol, now) or quote.as_of <= order.decided_at:
+                order.note = "Waiting for the market to open"
+            elif now - quote.as_of > timedelta(minutes=20):
+                order.note = "Waiting for a current price"
+            elif order.side == "sell":
+                self._execute(space, order, quote, now)
+                continue
+            else:
+                # An overnight gap can make the planned size unaffordable; trim before judging it.
+                order.quantity = min(order.quantity, max(space.cash, 0.0) / quote.price)
+                if order.quantity * quote.price < 1.0:
+                    space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
+                    continue
+                verdict = self._risk_check(space, order, quote, now)
+                if verdict == "approved":
+                    self._execute(space, order, quote, now)
+                    continue
+                if verdict not in _RETRYABLE:
+                    space.log(now, "warning", f"{order.symbol} buy refused: {_words(verdict)}")
+                    continue
+                order.note = f"Held back: {_words(verdict)}"
+            waiting.append(order)
+        space.orders = waiting
+
+    def _risk_check(self, space: Space, order: PendingOrder, quote: Quote, now: datetime) -> str:
+        """Evaluate a buy against the desk-wide limits using the combined book."""
+        book: dict[str, float] = {}
+        for s in self._spaces.values():
+            for symbol, h in s.holdings.items():
+                price = s.prices.get(symbol, h.average_price)
+                book[symbol] = book.get(symbol, 0.0) + h.quantity * price
+        equity, day_start, peak = self._desk_marks()
+        state = RiskState(
+            equity=equity,
+            day_start_equity=day_start,
+            peak_equity=peak,
+            positions_value=book,
+            recent_order_timestamps=self._recent_orders,
+        )
+        engine = RiskEngine(self._limits(), self.kill_switch, audit_log=self.audit)
+        decision = engine.evaluate(
+            Order(
+                order_id=order.id,
+                symbol=order.symbol,
+                side=OrderSide.BUY,
+                order_type=OrderType.MARKET,
+                quantity=order.quantity,
+                created_at=order.decided_at,
+                client_order_id=f"{space.id}-{order.id}",
+                strategy_name=space.spec.name,
+            ),
+            state,
+            reference_price=quote.price,
+            data_timestamp=quote.as_of,
+            now=now,
+        )
+        self._recent_orders = state.recent_order_timestamps
+        return decision.reason
+
+    def _desk_marks(self) -> tuple[float, float, float]:
+        """Return combined `(equity, day-start equity, peak equity)`, net of money moved in or out.
+
+        Tracking profit instead of raw equity means that funding or closing a space can neither
+        trip a loss limit nor hide a real loss.
+        """
+        spaces = self._spaces.values()
+        equity = sum(s.value() for s in spaces)
+        profit = self._closed_profit + sum(s.value() - s.capital for s in spaces)
+        today = self._clock().date().isoformat()
+        day_profit = sum(s.value() - s.day_start for s in spaces if s.day == today)
+        if profit > self._peak_profit:
+            self._peak_profit = profit
+            self._save_totals()
+        return equity, equity - day_profit, equity + self._peak_profit - profit
+
+    def _save_totals(self) -> None:
+        totals = {"closed_profit": self._closed_profit, "peak_profit": self._peak_profit}
+        atomic_write_text(self.dir / "desk.json", json.dumps(totals))
+
+    def _check_desk(self) -> None:
+        """Trip the kill switch when the combined book breaches its drawdown limit."""
+        with self._lock:
+            equity, _, peak = self._desk_marks()
+            limit = self._limits().max_drawdown_pct
+            if self.kill_switch.is_halted() or peak <= 0 or 1 - equity / peak < limit:
+                return
+            text = f"Desk down {1 - equity / peak:.1%} from its peak (limit {limit:.0%})"
+            self.kill_switch.trigger(text)
+        self.cancel_waiting()
+        self._alerts().send(f"Helix paper desk stopped. {text}.")
+
+    def _execute(self, space: Space, order: PendingOrder, quote: Quote, now: datetime) -> None:
+        price, model = quote.price, cost_model_for(space.spec)
+        space.prices[order.symbol] = price
+        side = OrderSide.BUY if order.side == "buy" else OrderSide.SELL
+
+        def cost_of(quantity: float) -> float:
+            return model.compute_fill_costs(
+                side=side, quantity=quantity, price=price, is_maker=False
+            ).total
+
+        held = space.holdings.get(order.symbol)
+        quantity, realized = order.quantity, None
+        if side is OrderSide.BUY:
+            needed = quantity * price + cost_of(quantity)
+            if needed > space.cash:
+                quantity *= max(space.cash, 0.0) / needed
+            if quantity * price < 1.0:
+                space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
+                return
+            cost = cost_of(quantity)
+            space.cash -= quantity * price + cost
+            old_q = held.quantity if held else 0.0
+            old_avg = held.average_price if held else 0.0
+            total = old_q + quantity
+            space.holdings[order.symbol] = Holding(
+                quantity=total,
+                average_price=(old_q * old_avg + quantity * price) / total,
+                opened_at=held.opened_at if held else now,
+            )
+        else:
+            if held is None:
+                return
+            quantity = min(quantity, held.quantity)
+            cost = cost_of(quantity)
+            space.cash += quantity * price - cost
+            realized = (price - held.average_price) * quantity - cost
+            left = held.quantity - quantity
+            if left * price < 0.01:
+                del space.holdings[order.symbol]
+            else:
+                space.holdings[order.symbol] = held.model_copy(update={"quantity": left})
+        fill = SpaceFill(
+            id=order.id,
+            symbol=order.symbol,
+            side=order.side,
+            quantity=quantity,
+            price=price,
+            cost=cost,
+            filled_at=now,
+            decided_at=order.decided_at,
+            decision_price=order.decision_price,
+            reason=order.reason,
+            realized_pnl=realized,
+        )
+        space.fills = [*space.fills, fill][-_MAX_FILLS:]
+        verb = "Bought" if order.side == "buy" else "Sold"
+        space.log(now, "fill", f"{verb} {quantity:,.4g} {order.symbol} at {price:,.2f}")
+        self._record(
+            "paper_fill",
+            space,
+            {
+                "symbol": order.symbol,
+                "side": order.side,
+                "quantity": round(quantity, 8),
+                "price": price,
+                "cost": round(cost, 4),
+                "reason": order.reason,
+            },
+        )
+
+    # Records -------------------------------------------------------------------------------
+
+    def _record(self, action: str, space: Space, payload: dict[str, object]) -> None:
+        self.audit.append(
+            category="order",
+            action=action,
+            payload={"space": space.id, "name": space.name, **payload},
+        )
+
+    def _record_equity(self, space: Space, now: datetime) -> None:
+        start = space.benchmark_start or 0.0
+        bench = space.prices.get(space.spec.benchmark, start)
+        point = EquityPoint(
+            at=now,
+            equity=round(space.value(), 4),
+            benchmark=round(space.capital * bench / start, 4) if start else space.capital,
+        )
+        if space.equity and now - space.equity[-1].at < _POINT_EVERY:
+            return
+        unchanged = space.equity and (space.equity[-1].equity, space.equity[-1].benchmark) == (
+            point.equity,
+            point.benchmark,
+        )
+        if unchanged:
+            return
+        # Full detail for a week, then one closing point per day.
+        cutoff = now - timedelta(days=7)
+        daily: dict[str, EquityPoint] = {}
+        for p in space.equity:
+            if p.at < cutoff:
+                daily[p.at.date().isoformat()] = p
+        recent = [p for p in space.equity if p.at >= cutoff]
+        space.equity = [*daily.values(), *recent, point]
+
+    def tracking(self, space: Space) -> dict[str, Any] | None:
+        """Compare live paper results with what the backtest said to expect."""
+        if space.source_run_id is None:
+            return None
+        try:
+            report = self.lab.get(space.source_run_id)
+        except (KeyError, ValueError):
+            return None
+        days = (self._clock() - space.created_at).total_seconds() / 86_400
+        if days < 1 or not space.fills:
+            return {
+                "days": int(days),
+                "z": None,
+                "in_range": None,
+                "summary": "Too early to compare",
+            }
+        years = days / 365.25
+        expected = report.strategy.cagr * years
+        spread = report.strategy.volatility * math.sqrt(years)
+        actual = space.value() / space.capital - 1
+        z = (actual - expected) / spread if spread > 0 else 0.0
+        inside = abs(z) <= 2.0
+        return {
+            "days": int(days),
+            "actual": actual,
+            "expected_low": expected - 2 * spread,
+            "expected_high": expected + 2 * spread,
+            "z": round(z, 2),
+            "in_range": inside,
+            "summary": (
+                f"{actual:+.1%} after {int(days)} days. The backtest implies between "
+                f"{expected - 2 * spread:+.1%} and {expected + 2 * spread:+.1%}, so this is "
+                + ("within the normal range." if inside else "outside the normal range.")
+            ),
+        }
+
+    def summary(self) -> dict[str, Any]:
+        """Combined book for the overview."""
+        spaces = self.list_spaces()
+        equity = sum(s.value() for s in spaces)
+        today = self._clock().date().isoformat()
+        day_pnl = sum(s.value() - (s.day_start if s.day == today else s.value()) for s in spaces)
+        invested: dict[str, float] = {}
+        for s in spaces:
+            for symbol, h in s.holdings.items():
+                price = s.prices.get(symbol, h.average_price)
+                invested[symbol] = invested.get(symbol, 0.0) + h.quantity * price
+        curve = _combine([s for s in spaces if s.equity])
+        return {
+            "equity": equity,
+            "capital": sum(s.capital for s in spaces),
+            "cash": sum(s.cash for s in spaces),
+            "day_pnl": day_pnl,
+            "total_pnl": equity - sum(s.capital for s in spaces),
+            "exposure": sum(invested.values()) / equity if equity else 0.0,
+            "allocations": [
+                {"symbol": k, "value": v, "weight": v / equity}
+                for k, v in sorted(invested.items(), key=lambda kv: -kv[1])
+            ],
+            "curve": curve,
+            "spaces": len(spaces),
+            "running": sum(s.status == "running" for s in spaces),
+        }
+
+
+def _combine(spaces: list[Space]) -> list[dict[str, Any]]:
+    """Sum equity across spaces, counting each one as its starting cash before it existed."""
+    stamps = sorted({p.at for s in spaces for p in s.equity})
+    if len(stamps) > 600:
+        stamps = [*stamps[:: math.ceil(len(stamps) / 600)], stamps[-1]]
+    out, cursors = [], [0] * len(spaces)
+    for at in stamps:
+        total = bench = 0.0
+        for i, s in enumerate(spaces):
+            while cursors[i] < len(s.equity) and s.equity[cursors[i]].at <= at:
+                cursors[i] += 1
+            point = s.equity[cursors[i] - 1] if cursors[i] else None
+            total += point.equity if point else s.capital
+            bench += point.benchmark if point else s.capital
+        out.append({"at": at.isoformat(), "equity": round(total, 2), "benchmark": round(bench, 2)})
+    return out
+
+
+def _words(code: str) -> str:
+    return {
+        "max_daily_loss_exceeded": "the desk has hit its daily loss limit",
+        "max_drawdown_exceeded": "the desk has hit its drawdown limit",
+        "max_order_notional_exceeded": "the order is larger than the desk allows",
+        "max_position_pct_exceeded": "the position would be too large",
+        "max_gross_exposure_exceeded": "the desk would be over-invested",
+        "max_leverage_exceeded": "the desk would be leveraged",
+        "stale_data": "the latest price is too old",
+        "order_rate_limit_exceeded": "too many orders in the last minute",
+        "kill_switch_halted": "the kill switch is on",
+        "restricted_symbol": "the symbol is on the restricted list",
+    }.get(code, code.replace("_", " "))
