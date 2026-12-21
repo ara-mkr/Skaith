@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 import numpy as np
 import numpy.typing as npt
@@ -40,7 +41,9 @@ from helix.domain.trading import (
     TradeRecord,
 )
 from helix.domain.types import Timeframe, ensure_utc
-from helix.strategies.base import Strategy
+
+if TYPE_CHECKING:
+    from helix.strategies.base import Strategy
 
 
 @dataclass(frozen=True, slots=True)
