@@ -109,6 +109,17 @@ def test_model_cannot_promise_a_test_instead_of_running_it(tmp_path: Path) -> No
     assert len(forced.run_ids) == 1 and "Sharpe" in forced.text
 
 
+def test_describing_a_strategy_never_turns_into_a_search_for_another_one(tmp_path: Path) -> None:
+    model = ScriptedModel(
+        {"action": "search", "universe_id": "sectors"},
+        {"action": "test_strategy", "strategy_id": "trend_200"},
+        answer("Tested."),
+    )
+    reply = talk(build(tmp_path, model), "hold SPY above its 200-day average").messages[-1]
+    assert reply.search_ids == [] and len(reply.run_ids) == 1
+    assert "one specific strategy" in model.seen[1][-1].content
+
+
 @pytest.mark.parametrize("attempt", ["place_order", "start_bot", "set_risk_limits", "read_secret"])
 def test_there_is_no_action_that_touches_money_or_secrets(attempt: str) -> None:
     with pytest.raises(ValueError, match="not a valid action"):

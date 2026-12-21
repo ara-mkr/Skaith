@@ -418,7 +418,8 @@ class Copilot:
 
         asked = convo.messages[-2].text
         earlier = any(m.run_ids or m.search_ids for m in convo.messages[:-1])
-        must_act = not earlier and builtin.parse_request(asked)["action"] != "answer"
+        plain_reading = builtin.parse_request(asked)["action"]
+        must_act = not earlier and plain_reading != "answer"
         acted = False
         for turn in range(MAX_STEPS):
             report(turn / MAX_STEPS, "Thinking")
@@ -444,6 +445,11 @@ class Copilot:
                     reply.text = act.text.strip()
                     reply.unverified = unverified_numbers(reply.text, "\n".join(evidence))
                     return
+                if act.action == "search" and plain_reading == "test_strategy" and not acted:
+                    raise ValueError(
+                        "The user described one specific strategy. Turn exactly that into rules "
+                        "with test_strategy. Do not search for a different one."
+                    )
                 result = self._perform(act, reply, report, asked=asked)
                 acted = True
             except (ValueError, KeyError, DataUnavailableError) as exc:
