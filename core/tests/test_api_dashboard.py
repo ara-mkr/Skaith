@@ -67,33 +67,16 @@ def test_dashboard_rest_and_websocket_endpoints(
     client = TestClient(create_app(settings))
 
     assert client.get("/api/v1/overview").status_code == 200
-    bars_res = client.get("/api/v1/bars?symbol=SPY&count=50&timeframe=15m").json()
-    assert bars_res["count"] == 50 and bars_res["timeframe"] == "15m"
-    wl_res = client.get("/api/v1/watchlist").json()
-    assert len(wl_res["items"]) == 12 and wl_res["demo"] is True
-
-    run = client.post(
-        "/api/v1/backtests/run",
-        json={"strategy_id": "ts_momentum", "symbol": "SPY", "bars": 280},
-    )
-    assert run.status_code == 200
-    run_body = run.json()
-    assert "metrics" in run_body
-    assert "benchmark_curve" in run_body
-    assert "drawdown_curve" in run_body
-    assert "monthly_returns" in run_body
-    assert "trades" in run_body
-    assert len(client.get("/api/v1/backtests").json()["runs"]) == 1
-
-    assert len(client.get("/api/v1/strategies").json()["strategies"]) == 8
-    toggled = client.patch("/api/v1/strategies/pairs_stat_arb", json={"enabled": True})
-    assert toggled.status_code == 200 and toggled.json()["enabled"] is True
+    # With feeds off there are no prices, and nothing may be invented in their place.
+    assert client.get("/api/v1/bars?symbol=SPY&count=50&timeframe=15m").status_code == 503
+    assert client.get("/api/v1/bars?symbol=../etc").status_code == 400
+    items = client.get("/api/v1/watchlist").json()["items"]
+    assert len(items) == 12 and not any(row["available"] for row in items)
 
     assert len(client.get("/api/v1/ai/outputs").json()["outputs"]) == 1
     assert client.get("/api/v1/ai/spend").json()["spend_by_provider"]["openai"] == pytest.approx(
         0.012
     )
-    assert client.post("/api/v1/ai/chat", json={"question": "test"}).status_code == 200
     assert len(client.get("/api/v1/audit").json()["events"]) == 1
 
     # Encrypted secret update never echoes value back.
@@ -103,17 +86,9 @@ def test_dashboard_rest_and_websocket_endpoints(
     assert settings_body["encrypted_keys"]["OPENAI_API_KEY"] is True
     assert "dummy-val" not in str(settings_body)
 
-    # Role switch
-    assert (
-        client.put(
-            "/api/v1/settings/roles", json={"role": "news_analyst", "provider": "anthropic"}
-        ).status_code
-        == 200
-    )
-
     # Loosening risk limits requires confirm_loosen=True.
     current_limits = settings_body["risk_limits"]
-    looser = {**current_limits, "max_daily_loss_pct": 0.05}
+    looser = {**current_limits, "max_daily_loss_pct": 0.09}
     assert (
         client.put(
             "/api/v1/settings/risk", json={"limits": looser, "confirm_loosen": False}

@@ -199,7 +199,9 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
                 JSONResponse(status_code=413, content={"detail": "Request payload too large"}),
             )
 
-        # 3) Per-IP sliding-window rate limit (stricter on login endpoint)
+        # 3) Per-IP sliding-window rate limit on the API (stricter on login). Page assets are free.
+        if not path.startswith("/api/"):
+            return self._apply_headers(request, await call_next(request))
         is_auth = path == "/api/v1/auth/login"
         limit = self._auth_rate_limit if is_auth else self._rate_limit
         bucket = f"{ip}:{'auth' if is_auth else 'api'}"

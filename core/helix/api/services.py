@@ -1,0 +1,260 @@
+"""Long-lived application services shared by all API routes."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+from typing import IO, Any, Literal
+
+from pydantic import BaseModel, Field, ValidationError
+
+from helix.ai.copilot import Copilot, ProviderChoice
+from helix.ai.ensemble_router import EnsembleConfig
+from helix.ai.local_discovery import discover_local_models
+from helix.ai.providers.adapters import (
+    DEFAULT_ANTHROPIC_MODEL,
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_OPENAI_MODEL,
+    AnthropicProvider,
+    GeminiProvider,
+    OllamaProvider,
+    OpenAICompatibleProvider,
+    OpenAIProvider,
+)
+from helix.ai.providers.base import LLMProvider
+from helix.audit.log import AuditLog
+from helix.config import Settings
+from helix.data.history import HistoryStore
+from helix.execution.alerts import AlertDispatcher
+from helix.fsio import atomic_write_text
+from helix.research.evidence import EvidenceLab
+from helix.research.jobs import JobRunner
+from helix.research.search import StrategySearch
+from helix.risk.kill_switch import KillSwitch
+from helix.risk.limits import RiskLimits
+from helix.spaces.desk import DESK_LIMITS, PaperDesk
+
+logger = logging.getLogger(__name__)
+AIProviderId = Literal[
+    "auto", "anthropic", "openai", "gemini", "openai_compat", "ollama", "builtin"
+]
+
+
+class AIChoice(BaseModel):
+    """Which model the copilot uses. `auto` takes the first one that is connected."""
+
+    provider: AIProviderId = "auto"
+    model: str = Field(default="", max_length=120)
+
+
+class Preferences(BaseModel):
+    """User choices that must survive a restart. Secrets live in the encrypted store instead."""
+
+    risk_limits: RiskLimits = Field(default_factory=lambda: DESK_LIMITS.model_copy())
+    ai: AIChoice = Field(default_factory=AIChoice)
+    ensemble: EnsembleConfig = Field(default_factory=EnsembleConfig)
+
+
+class PreferenceStore:
+    """JSON-backed preferences."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.path = Path(data_dir) / "preferences.json"
+        self._lock = threading.Lock()
+        self.current = Preferences()
+        if self.path.exists():
+            try:
+                self.current = Preferences.model_validate_json(
+                    self.path.read_text(encoding="utf-8")
+                )
+            except (OSError, ValidationError):
+                logger.warning("Preferences could not be read; using defaults")
+
+    def update(self, **changes: Any) -> Preferences:
+        with self._lock:
+            self.current = self.current.model_copy(update=changes)
+            atomic_write_text(self.path, self.current.model_dump_json(indent=2))
+            return self.current
+
+
+class DeskLock:
+    """Lets only one process trade a data directory, so orders can never be doubled."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.path = Path(data_dir) / "desk.lock"
+        self._handle: IO[str] | None = None
+
+    def acquire(self) -> bool:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        handle = self.path.open("a+")
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            handle.close()
+            return False
+        self._handle = handle
+        return True
+
+    def release(self) -> None:
+        if self._handle is not None:
+            self._handle.close()  # closing the file drops the lock
+            self._handle = None
+
+
+class Services:
+    """Wires the engine together once per process."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        data_dir = Path(settings.helix_data_dir)
+        self.preferences = PreferenceStore(data_dir)
+        self.audit = AuditLog(data_dir)
+        self.kill_switch = KillSwitch(data_dir, audit_log=self.audit)
+        self.history = HistoryStore(data_dir)
+        self.lab = EvidenceLab(data_dir, self.history)
+        self.search = StrategySearch(data_dir, self.lab)
+        self.jobs = JobRunner(data_dir)
+        self.desk = PaperDesk(
+            data_dir,
+            history=self.history,
+            lab=self.lab,
+            audit=self.audit,
+            kill_switch=self.kill_switch,
+            limits=lambda: self.preferences.current.risk_limits,
+            alerts=lambda: AlertDispatcher.from_settings(self.settings),
+        )
+        self.copilot = Copilot(
+            data_dir=data_dir,
+            lab=self.lab,
+            search=self.search,
+            jobs=self.jobs,
+            audit=self.audit,
+            choose_provider=self.choose_provider,
+            daily_budget_usd=lambda: self.settings.llm_daily_budget_usd,
+        )
+        self.lock = DeskLock(data_dir)
+        self.is_primary = False
+        self._local: tuple[float, list[dict[str, Any]]] = (0.0, [])
+
+    def start(self) -> None:
+        """Begin trading, unless another process already trades this data directory."""
+        self.is_primary = self.lock.acquire()
+        if self.is_primary:
+            self.desk.start()
+        else:
+            logger.warning("Another Helix process owns this data directory; the desk stays idle")
+
+    def stop(self) -> None:
+        self.desk.stop()
+        self.jobs.shutdown()
+        self.lock.release()
+
+    # AI connection -------------------------------------------------------------------------
+
+    def local_models(self) -> list[dict[str, Any]]:
+        """Installed Ollama chat models, best first. Cached briefly because the UI polls."""
+        if os.environ.get("HELIX_ENABLE_LIVE_OLLAMA", "1") == "0":
+            return []
+        at, rows = self._local
+        if time.monotonic() - at > 20 or not at:
+            found = discover_local_models(self.settings.ollama_base_url)["models"]
+            rows = [m for m in found if "embed" not in m["name"].lower()]
+            rows.sort(key=lambda m: (-m["size_gb"], m["name"]))
+            self._local = (time.monotonic(), rows)
+        return rows
+
+    def build_provider(self, provider: str, model: str) -> ProviderChoice | None:
+        """Instantiate one provider if it is connected."""
+        cfg = self.settings
+        built: LLMProvider
+        if provider == "anthropic" and cfg.anthropic_enabled:
+            built = AnthropicProvider(cfg.anthropic_api_key.get_secret_value())
+            return built, model or DEFAULT_ANTHROPIC_MODEL
+        if provider == "openai" and cfg.openai_enabled:
+            built = OpenAIProvider(cfg.openai_api_key.get_secret_value())
+            return built, model or DEFAULT_OPENAI_MODEL
+        if provider == "gemini" and cfg.gemini_enabled:
+            built = GeminiProvider(cfg.gemini_api_key.get_secret_value())
+            return built, model or DEFAULT_GEMINI_MODEL
+        if provider == "openai_compat" and (url := os.environ.get("LOCAL_LLM_BASE_URL", "")):
+            built = OpenAICompatibleProvider(url, os.environ.get("LOCAL_LLM_API_KEY", ""))
+            return built, model or built.default_model
+        if provider == "ollama" and (local := self.local_models()):
+            names = [m["name"] for m in local]
+            return OllamaProvider(cfg.ollama_base_url), model if model in names else names[0]
+        return None
+
+    def choose_provider(self) -> ProviderChoice | None:
+        """Resolve the user's preference to a usable model, or None for the built-in assistant."""
+        want = self.preferences.current.ai
+        if want.provider == "builtin":
+            return None
+        if want.provider != "auto":
+            return self.build_provider(want.provider, want.model)
+        for name in ("anthropic", "openai", "gemini", "openai_compat", "ollama"):
+            if choice := self.build_provider(name, ""):
+                return choice
+        return None
+
+    def ai_status(self) -> dict[str, Any]:
+        """What the copilot will use right now, and what else could be connected."""
+        cfg, choice = self.settings, self.choose_provider()
+        local = self.local_models()
+        return {
+            "preference": self.preferences.current.ai.model_dump(),
+            "active": (
+                {"provider": choice[0].provider_name, "model": choice[1]}
+                if choice
+                else {"provider": "builtin", "model": "rules"}
+            ),
+            "providers": [
+                _option("anthropic", "Claude", cfg.anthropic_enabled, DEFAULT_ANTHROPIC_MODEL),
+                _option("openai", "OpenAI", cfg.openai_enabled, DEFAULT_OPENAI_MODEL),
+                _option("gemini", "Gemini", cfg.gemini_enabled, DEFAULT_GEMINI_MODEL),
+                {
+                    **_option("ollama", "On this computer (Ollama)", bool(local), ""),
+                    "needs_key": False,
+                    "models": [m["name"] for m in local],
+                },
+            ],
+            "daily_budget_usd": cfg.llm_daily_budget_usd,
+        }
+
+
+def _option(pid: str, label: str, ready: bool, model: str) -> dict[str, Any]:
+    return {
+        "id": pid,
+        "label": label,
+        "ready": ready,
+        "default_model": model,
+        "needs_key": True,
+        "models": [],
+    }
+
+
+def spend_today(audit: AuditLog, day: str) -> float:
+    """Dollars spent on AI calls on an ISO date (UTC)."""
+    total = 0.0
+    for ev in audit.read_all(category="llm"):
+        cost = ev.payload.get("cost_usd", 0.0)
+        if ev.timestamp.date().isoformat() == day and isinstance(cost, int | float):
+            total += cost
+    return total
+
+
+def dump(model: BaseModel) -> dict[str, Any]:
+    """JSON-safe dict of a model."""
+    out: dict[str, Any] = json.loads(model.model_dump_json())
+    return out

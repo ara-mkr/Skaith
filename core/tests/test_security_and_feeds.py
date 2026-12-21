@@ -1,4 +1,4 @@
-"""Tests for API security firewall, rate limiting, free public feeds, playbook, and funding."""
+"""Tests for API security firewall, rate limiting, free public feeds, and playbook."""
 
 from __future__ import annotations
 
@@ -24,7 +24,6 @@ from helix.data.sources.free_market import (
     fetch_free_bars,
     fetch_free_macro,
 )
-from helix.spaces import CreateSpaceRequest, SpaceManager
 
 
 def test_security_headers_and_body_size_cap(tmp_path: Path) -> None:
@@ -158,27 +157,13 @@ def test_free_market_parsers_with_mock_transport() -> None:
         assert macro["fx_rates"]["EUR"] == 0.92
 
 
-def test_playbook_funding_models_and_space_transfer(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_playbook_and_macro(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HELIX_ENABLE_FREE_FEEDS", "false")
     assert len(QUANT_PLAYBOOK) == 6
     prompt = build_quant_system_prompt("research_assistant")
     assert "Never place orders" in prompt
     ans = offline_playbook_response("How should I size with Kelly and avoid drawdown?")
     assert "Kelly" in ans
-
-    # Space capital deposit / withdrawal
-    mgr = SpaceManager(tmp_path)
-    sp = mgr.create_space(
-        CreateSpaceRequest(name="Funded", symbols=["SPY"], starting_capital=500.0)
-    )
-    topped = mgr.transfer_capital(sp.id, 250.0)
-    assert topped.cash == 750.0 and topped.equity == 750.0
-    drawn = mgr.transfer_capital(sp.id, -100.0)
-    assert drawn.cash == 650.0 and drawn.equity == 650.0
-    with pytest.raises(ValueError, match="free cash"):
-        mgr.transfer_capital(sp.id, -9999.0)
 
     settings = Settings(
         _env_file=None,  # type: ignore[call-arg]
@@ -187,11 +172,4 @@ def test_playbook_funding_models_and_space_transfer(
     )
     client = TestClient(create_app(settings))
     assert len(client.get("/api/v1/ai/playbook").json()["chapters"]) == 6
-    models = client.get("/api/v1/ai/models").json()
-    assert len(models["providers"]) == 5
-    chat = client.post("/api/v1/ai/chat", json={"question": "explain DSR overfitting"}).json()
-    assert chat["mode"] == "offline_playbook" and "DSR" in chat["reply"]
-    fund = client.get("/api/v1/funding/status").json()
-    assert fund["custody"] == "zero_custody_broker_direct"
-    assert fund["live_broker_locked"] is True
     assert json.loads(client.get("/api/v1/market/macro").text)["sources"] == []
