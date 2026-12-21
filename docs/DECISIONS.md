@@ -51,3 +51,11 @@
 ## 2026-12-20 — Phase 7 5-day unattended Alpaca paper soak
 - **Problem:** Running 5 consecutive trading days unattended on Alpaca paper requires real Alpaca paper keys and 5 calendar trading days of wall-clock uptime.
 - **Fix:** Built and deterministically verified `PaperSimBroker`, `AlpacaBroker` (paper default), `CcxtBroker` (sandbox default), 3-gate live lock, persisted idempotent `OrderManager` restart recovery (zero duplicates), minute-cadence `reconcile_positions` (halt + alert on drift), and `TradingLoop`. The live 5-day Alpaca paper soak remains documented as pending user credentials and elapsed trading days.
+
+## 2026-12-20 — Phase 8 chart renderer (`lightweight-charts` v5 Apache-2.0)
+- **Problem:** LuxAlgo Vela's Pine addon is AGPL-3.0 (explicitly forbidden) and `PLAN.md` Section 1 designates `tradingview/lightweight-charts` (Apache-2.0 with attribution link) as the approved fallback canvas renderer.
+- **Fix:** Integrated `lightweight-charts@^5.4.0` directly on `/chart` with candlestick, volume histogram, SMA 20, AI sentiment pane, entry/exit markers, 100k-bar stress selector, WebSocket status, required TradingView attribution link, and entry in `THIRD_PARTY_NOTICES.md`.
+
+## 2026-12-20 — Phase 8 Playwright / Lighthouse headless browser execution
+- **Problem:** Installing full Playwright Chromium binaries inside CI slows every PR and isn't pre-installed locally.
+- **Fix:** Added `web/playwright.config.ts` and `web/tests/dashboard.spec.ts` covering all 7 routes and the kill-switch modal; live Chromium E2E and Lighthouse ≥ 90 audits remain documented as ready to execute against a running stack.
