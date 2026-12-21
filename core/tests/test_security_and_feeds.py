@@ -187,7 +187,7 @@ def test_playbook_funding_models_and_space_transfer(
     client = TestClient(create_app(settings))
     assert len(client.get("/api/v1/ai/playbook").json()["chapters"]) == 6
     models = client.get("/api/v1/ai/models").json()
-    assert len(models["providers"]) == 4
+    assert len(models["providers"]) == 5
     chat = client.post("/api/v1/ai/chat", json={"question": "explain DSR overfitting"}).json()
     assert chat["mode"] == "offline_playbook" and "DSR" in chat["reply"]
     fund = client.get("/api/v1/funding/status").json()
