@@ -1,16 +1,10 @@
-export function BrandMark({ size = 22 }: { size?: number }) {
+/** Two strands crossing: a claim and the attempt to disprove it. */
+export function BrandMark({ className = "size-6" }: { className?: string }) {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect x="4" y="4" width="3.5" height="16" rx="0.75" fill="#F0F3FA" />
-      <rect x="16.5" y="4" width="3.5" height="16" rx="0.75" fill="#F0F3FA" />
-      <rect x="7.5" y="10.25" width="9" height="3.5" fill="#2962FF" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden fill="none" strokeWidth={2.4} strokeLinecap="round">
+      <path d="M6 3c0 9 12 9 12 18" stroke="var(--strategy)" />
+      <path d="M18 3c0 9-12 9-12 18" stroke="var(--seal)" />
+      <path d="M8 6h8M8 18h8" stroke="var(--muted)" strokeWidth={1.6} />
     </svg>
   );
 }

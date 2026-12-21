@@ -1,85 +1,61 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/format";
 
-type ToastKind = "info" | "success" | "error";
-
-interface ToastItem {
+type Kind = "good" | "bad" | "info";
+interface Toast {
   id: number;
-  message: string;
-  kind: ToastKind;
+  kind: Kind;
+  title: string;
+  body?: string;
 }
+type Push = (kind: Kind, title: string, body?: string) => void;
+const Context = createContext<Push>(() => {});
 
-interface ToastContextValue {
-  push: (message: string, kind?: ToastKind) => void;
-}
-
-const ToastContext = createContext<ToastContextValue>({ push: () => {} });
-
-export function useToast() {
-  return useContext(ToastContext);
-}
-
-let nextId = 1;
+export const useToast = () => useContext(Context);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<ToastItem[]>([]);
-
-  const dismiss = useCallback((id: number) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
-  }, []);
-
-  const push = useCallback(
-    (message: string, kind: ToastKind = "info") => {
-      const id = nextId++;
-      setItems((prev) => [...prev.slice(-3), { id, message, kind }]);
-      window.setTimeout(() => {
-        dismiss(id);
-      }, 3200);
+  const [items, setItems] = useState<Toast[]>([]);
+  const next = useRef(1);
+  const drop = useCallback((id: number) => setItems((all) => all.filter((t) => t.id !== id)), []);
+  const push = useCallback<Push>(
+    (kind, title, body) => {
+      const id = next.current++;
+      setItems((all) => [...all.slice(-3), { id, kind, title, body }]);
+      setTimeout(() => drop(id), kind === "bad" ? 9000 : 6000);
     },
-    [dismiss]
+    [drop],
   );
-
-  return (
-    <ToastContext.Provider value={{ push }}>
-      {children}
-      <div
-        aria-live="polite"
-        aria-label="Notifications"
-        className="pointer-events-none fixed bottom-10 right-3 z-50 flex w-72 flex-col gap-1.5"
-      >
-        {items.map((item) => (
+  const view = useMemo(
+    () => (
+      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2">
+        {items.map((t) => (
           <div
-            key={item.id}
-            className="hx-dialog-in pointer-events-auto flex items-start justify-between gap-2 overflow-hidden rounded border border-[#363A45] bg-[#1E222D] text-[12px] text-[#F0F3FA]"
+            key={t.id}
+            className={cn(
+              "dialog-in pointer-events-auto flex gap-3 rounded-lg border bg-raised p-3 shadow-lg shadow-black/40",
+              t.kind === "good" ? "border-up/60" : t.kind === "bad" ? "border-down/60" : "border-line-strong",
+            )}
           >
-            <div className="flex min-w-0 flex-1 items-start gap-2.5 py-2 pl-0 pr-1">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mt-[-8px] mb-[-8px] w-[3px] shrink-0 self-stretch",
-                  item.kind === "success"
-                    ? "bg-[#089981]"
-                    : item.kind === "error"
-                      ? "bg-[#F23645]"
-                      : "bg-[#2962FF]"
-                )}
-              />
-              <span className="break-words py-0.5 leading-snug">{item.message}</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">{t.title}</p>
+              {t.body && <p className="text-[13px] text-soft">{t.body}</p>}
             </div>
-            <button
-              type="button"
-              onClick={() => dismiss(item.id)}
-              aria-label="Dismiss notification"
-              className="m-1.5 shrink-0 rounded p-0.5 text-[#787B86] hover:bg-[#2A2E39] hover:text-[#F0F3FA]"
-            >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <button type="button" aria-label="Dismiss" onClick={() => drop(t.id)} className="self-start text-muted hover:text-ink">
+              <X className="size-4" />
             </button>
           </div>
         ))}
       </div>
-    </ToastContext.Provider>
+    ),
+    [items, drop],
+  );
+  return (
+    <Context.Provider value={push}>
+      {children}
+      {view}
+    </Context.Provider>
   );
 }

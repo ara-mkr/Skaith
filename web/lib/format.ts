@@ -1,59 +1,88 @@
-export function fmtCurrency(value: number, digits = 2): string {
+const MINUS = "\u2212";
+
+function signed(text: string, value: number): string {
+  return value < 0 ? `${MINUS}${text}` : text;
+}
+
+/** $1,234.56. Cents are dropped above $10,000 unless asked for. */
+export function money(value: number, digits?: number): string {
+  const d = digits ?? (Math.abs(value) >= 10_000 ? 0 : 2);
+  const text = Math.abs(value).toLocaleString("en-US", {
+    minimumFractionDigits: d,
+    maximumFractionDigits: d,
+  });
+  return signed(`$${text}`, Number(value.toFixed(d)));
+}
+
+/** +$12.00 or −$12.00. The sign carries the meaning, so colour is never needed to read it. */
+export function moneyChange(value: number, digits?: number): string {
+  return `${value > 0 ? "+" : ""}${money(value, digits)}`;
+}
+
+/** Fraction to percent: 0.0834 is 8.3%. */
+export function pct(value: number, digits = 1): string {
+  const n = Math.abs(value * 100).toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return signed(`${n}%`, Number((value * 100).toFixed(digits)));
+}
+
+export function pctChange(value: number, digits = 1): string {
+  return `${Number((value * 100).toFixed(digits)) > 0 ? "+" : ""}${pct(value, digits)}`;
+}
+
+export function ratio(value: number, digits = 2): string {
+  return signed(Math.abs(value).toFixed(digits), Number(value.toFixed(digits)));
+}
+
+export function price(value: number): string {
+  const digits = Math.abs(value) >= 1 ? 2 : 5;
   return value.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
-export function fmtSignedCurrency(value: number, digits = 2): string {
-  const abs = fmtCurrency(Math.abs(value), digits);
-  return value > 0 ? `+${abs}` : value < 0 ? `−${abs}` : abs;
+export function quantity(value: number): string {
+  return value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 2 : 5 });
 }
 
-export function fmtPrice(value: number): string {
-  if (Math.abs(value) >= 1000) {
-    return value.toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
-  if (Math.abs(value) >= 1) {
-    return value.toFixed(2);
-  }
-  return value.toFixed(4);
+export function compact(value: number): string {
+  return value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 });
 }
 
-export function fmtPct(ratio: number, digits = 2): string {
-  const pct = ratio * 100;
-  return `${pct >= 0 ? "" : "−"}${Math.abs(pct).toFixed(digits)}%`;
+/** Calendar dates from the server are UTC sessions; show them without shifting the day. */
+export function day(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
-export function fmtSignedPct(pctValue: number, digits = 2): string {
-  return `${pctValue > 0 ? "+" : pctValue < 0 ? "−" : ""}${Math.abs(pctValue).toFixed(digits)}%`;
+/** Moments in time are shown in the viewer's own time zone. */
+export function moment(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
-export function fmtVolume(value: number): string {
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(2)}B`;
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
-  return String(Math.round(value));
+export function ago(iso: string): string {
+  const seconds = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  if (seconds < 60) return "just now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`;
+  if (seconds < 7 * 86_400) return `${Math.floor(seconds / 86_400)} d ago`;
+  return day(iso);
 }
 
-export function fmtTimestamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toISOString().replace("T", " ").slice(0, 19);
-}
-
-export function fmtShortDate(iso: string): string {
-  return iso.slice(0, 10);
-}
-
-export function toUnixSeconds(iso: string): number {
-  const ms = Date.parse(iso);
-  return Number.isNaN(ms) ? 0 : Math.floor(ms / 1000);
+export function tone(value: number): string {
+  return value > 0 ? "text-up" : value < 0 ? "text-down" : "text-soft";
 }
 
 export function cn(...classes: Array<string | false | null | undefined>): string {

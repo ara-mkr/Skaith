@@ -1,55 +1,463 @@
+/** Typed client for the Helix API. Same-origin when served by the desktop app. */
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly fields: { field: string; message: string }[] = [],
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/v1${path}`, {
+      method: init?.method ?? "GET",
+      headers: init?.body === undefined ? {} : { "Content-Type": "application/json" },
+      body: init?.body === undefined ? undefined : JSON.stringify(init.body),
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError("The Helix engine is not answering. Check that it is running.", 0);
+  }
+  if (res.ok) return (await res.json()) as T;
+  const data: unknown = await res.json().catch(() => null);
+  const detail = (data as { detail?: unknown } | null)?.detail;
+  if (Array.isArray(detail)) {
+    const fields = detail.map((d: { field?: string; loc?: string[]; message?: string; msg?: string }) => ({
+      field: d.field ?? (d.loc ?? []).slice(1).join("."),
+      message: d.message ?? d.msg ?? "Not valid",
+    }));
+    throw new ApiError(fields[0]?.message ?? "That was not accepted", res.status, fields);
+  }
+  throw new ApiError(
+    typeof detail === "string" ? detail : `The request failed (${res.status})`,
+    res.status,
+  );
+}
+
+export const post = <T>(path: string, body: unknown = {}) => api<T>(path, { method: "POST", body });
+export const put = <T>(path: string, body: unknown) => api<T>(path, { method: "PUT", body });
+export const del = <T>(path: string) => api<T>(path, { method: "DELETE" });
+
+export type Grade = "fail" | "weak" | "promising" | "strong";
 export type Timeframe = "1m" | "5m" | "15m" | "1h" | "4h" | "1D" | "1W";
 
-export interface DatabaseHealth {
-  dialect: string;
-  status: "ok" | "unavailable";
+export interface Stats {
+  total_return: number;
+  cagr: number;
+  volatility: number;
+  sharpe: number;
+  sortino: number;
+  max_drawdown: number;
+  calmar: number;
+  worst_day: number;
+  longest_drawdown_days: number;
+  years: number;
 }
-
-export interface HealthResponse {
-  status: "ok";
-  version: string;
-  mode: "paper" | "live";
-  database: DatabaseHealth;
-  features: Record<string, boolean>;
+export interface Operand {
+  indicator: string;
+  window?: number | null;
+  multiplier?: number;
 }
-
-export interface KillSwitchState {
-  halted: boolean;
+export interface Condition {
+  left: Operand;
+  op: "above" | "below" | "crosses_above" | "crosses_below";
+  right: Operand | number;
+}
+export interface Spec {
+  name: string;
+  thesis: string;
+  universe: string[];
+  benchmark: string;
+  signal: {
+    kind: "rules" | "rotation" | "allocation" | "learned_rank";
+    entry?: Condition[];
+    exit?: Condition[];
+    scores?: { lookback: number; weight?: number }[];
+    skip?: number;
+    top_k?: number;
+    min_score?: number | null;
+    horizon?: number;
+  };
+  sizing: {
+    method: "equal" | "inverse_vol";
+    max_weight: number;
+    max_gross: number;
+    target_volatility: number | null;
+    vol_window: number;
+  };
+  exits: {
+    stop_loss: number | null;
+    take_profit: number | null;
+    trailing_stop: number | null;
+    max_hold_bars: number | null;
+  };
+  regime: { symbol: string; conditions: Condition[] } | null;
+  rebalance: "daily" | "weekly" | "monthly";
+  min_trade: number;
+}
+export interface CurvePoint {
+  date: string;
+  strategy: number;
+  benchmark: number;
+  drawdown: number;
+  benchmark_drawdown: number;
+  exposure: number;
+}
+export interface Check {
+  id: string;
+  label: string;
+  passed: boolean;
+  critical: boolean;
+  value: string;
+  threshold: string;
+  why: string;
+}
+export interface Holdout {
+  opened_at: string;
+  start: string;
+  end: string;
+  strategy: Stats;
+  benchmark: Stats;
+  passed: boolean;
+  summary: string;
+  curve: CurvePoint[];
+}
+interface Percentiles {
+  p05: number;
+  p25: number;
+  p50: number;
+  p75: number;
+  p95: number;
+}
+export interface Report {
+  id: string;
+  created_at: string;
+  engine_version: string;
+  strategy_id: string | null;
+  spec: Spec;
+  spec_fingerprint: string;
+  rules: string[];
+  data: { symbol: string; source: string; first_bar: string; last_bar: string; rows: number; fingerprint: string }[];
+  data_fingerprint: string;
+  cost_model: string;
+  warnings: string[];
+  start: string;
+  validation_start: string;
+  holdout_start: string;
+  end: string;
+  strategy: Stats;
+  benchmark: Stats;
+  in_sample: Stats;
+  validation: Stats;
+  beta: number;
+  alpha_annual: number;
+  alpha_t_stat: number;
+  exposure: number;
+  turnover_annual: number;
+  total_costs: number;
+  trade_count: number;
+  hit_rate: number;
+  profit_factor: number;
+  avg_hold_days: number;
+  curve: CurvePoint[];
+  yearly: { year: number; strategy: number; benchmark: number }[];
+  monthly: { year: number; month: number; strategy: number; benchmark: number }[];
+  stress: { name: string; start: string; end: string; strategy: number; benchmark: number }[];
+  contributions: { symbol: string; pnl: number; trades: number }[];
+  trades: {
+    symbol: string;
+    entry_date: string;
+    exit_date: string;
+    entry_price: number;
+    exit_price: number;
+    net_pnl: number;
+    return: number;
+    days: number;
+  }[];
+  dsr: number;
+  trials: number;
+  pbo: number | null;
+  timing_p_value: number | null;
+  perturbations: { change: string; sharpe: number }[];
+  cost_stress: { scenario: string; sharpe: number; cagr: number }[];
+  monte_carlo: { total_return: Percentiles; sharpe: Percentiles; max_drawdown: Percentiles };
+  checks: Check[];
+  verdict: { grade: Grade; headline: string; summary: string };
+  holdout: Holdout | null;
+  elapsed_seconds: number;
+}
+export interface RunRow {
+  id: string;
+  created_at: string;
+  name: string;
+  kind: string;
+  universe: string[];
+  strategy_id: string | null;
+  spec_fingerprint: string;
+  grade: Grade;
+  headline: string;
+  sharpe: number;
+  cagr: number;
+  max_drawdown: number;
+  benchmark_sharpe: number;
+  checks_passed: number;
+  checks_total: number;
+  holdout: boolean | null;
+  spark: number[];
+}
+export interface CatalogItem {
+  id: string;
+  spec: Spec;
+  rules: string[];
+  latest_run: RunRow | null;
+}
+export interface Universe {
+  id: string;
+  name: string;
+  symbols: string[];
+  benchmark: string;
+  warning: string;
+}
+export interface Job {
+  id: string;
+  kind: string;
+  title: string;
+  status: "queued" | "running" | "done" | "failed" | "cancelled";
+  progress: number;
+  message: string;
+  result: Record<string, string | null> | null;
+  error: string;
+  created_at: string;
+}
+export interface Attempt {
+  name: string;
+  kind: string;
+  fingerprint: string;
+  sharpe: number;
+  cagr: number;
+  max_drawdown: number;
+  in_bounds: boolean;
+  rank: number;
+}
+export interface Search {
+  id: string;
+  created_at: string;
+  goal: { universe_id: string | null; min_sharpe: number; max_drawdown: number; attempts: number };
+  symbols: string[];
+  attempts: Attempt[];
+  luck_sharpe: number;
+  pbo: number | null;
+  winner_run_id: string | null;
+  met_goal: boolean;
+  summary: string;
+}
+export type SearchRow = Omit<Search, "attempts"> & { attempts: number };
+export interface Holding {
+  symbol: string;
+  quantity: number;
+  average_price: number;
+  price: number;
+  value: number;
+  weight: number;
+  pnl: number;
+}
+export type Venue = "simulated" | "broker_paper" | "broker_live";
+export interface SpaceRow {
+  id: string;
+  name: string;
+  strategy: string;
+  universe: string[];
+  benchmark: string;
+  grade: Grade | "";
+  source_run_id: string | null;
+  status: "running" | "paused" | "halted";
+  status_reason: string;
+  venue: Venue;
+  capital: number;
+  equity: number;
+  cash: number;
+  total_return: number;
+  day_return: number;
+  drawdown: number;
+  limits: { max_drawdown: number; max_daily_loss: number; auto_restart: boolean };
+  waiting_orders: number;
+  holdings: Holding[];
+  spark: number[];
+  created_at: string;
+  last_bar: string | null;
+}
+export interface Fill {
+  id: string;
+  symbol: string;
+  side: "buy" | "sell";
+  quantity: number;
+  price: number;
+  cost: number;
+  filled_at: string;
+  decided_at: string;
+  decision_price: number;
   reason: string;
-  triggered_at: string | null;
-  reset_at: string | null;
+  realized_pnl: number | null;
+  space?: string;
+  space_id?: string;
 }
-
+export interface SpaceEvent {
+  at: string;
+  kind: "info" | "decision" | "fill" | "warning" | "halt";
+  text: string;
+  space?: string;
+  space_id?: string;
+}
+export interface Review {
+  status: "done";
+  finished_at: string;
+  decision: "restart" | "replace";
+  headline: string;
+  explanation: string;
+  causes: { title: string; detail: string }[];
+  mistakes: string[];
+  lesson: string;
+  written_by: string;
+  replacement_run_id: string | null;
+  replacement_name: string;
+  restart_after: string | null;
+}
+export interface MoneyPoint {
+  at: string;
+  equity: number;
+  benchmark: number;
+}
+export interface SpaceDetail extends SpaceRow {
+  rules: string[];
+  orders: {
+    id: string;
+    symbol: string;
+    side: "buy" | "sell";
+    quantity: number;
+    decided_at: string;
+    decision_price: number;
+    reason: string;
+    note: string;
+  }[];
+  fills: Fill[];
+  events: SpaceEvent[];
+  curve: MoneyPoint[];
+  review: Review | null;
+  tracking: {
+    days: number;
+    in_range: boolean | null;
+    summary: string;
+    actual?: number;
+    expected_low?: number;
+    expected_high?: number;
+  } | null;
+}
+export interface LiveReadiness {
+  checks: { id: string; label: string; passed: boolean; detail: string }[];
+  ready: boolean;
+  max_capital: number;
+  phrase: string;
+}
+export interface Overview {
+  mode: "paper" | "live";
+  unread: number;
+  halted: boolean;
+  halt_reason: string;
+  desk: { active: boolean; primary: boolean; last_update: string | null; problem: string };
+  equity: number;
+  capital: number;
+  cash: number;
+  day_pnl: number;
+  total_pnl: number;
+  exposure: number;
+  allocations: { symbol: string; value: number; weight: number }[];
+  curve: MoneyPoint[];
+  spaces: number;
+  running: number;
+  space_rows: SpaceRow[];
+  recent_fills: Fill[];
+  recent_events: SpaceEvent[];
+  recent_runs: RunRow[];
+  ai_spend_today: number;
+}
+export interface Notice {
+  id: string;
+  at: string;
+  kind: "gain" | "loss" | "halt" | "review" | "trade" | "daily" | "system";
+  title: string;
+  body: string;
+  space_id: string | null;
+  read: boolean;
+}
+export interface NotifyPrefs {
+  moves: boolean;
+  move_step: number;
+  trades: boolean;
+  daily: boolean;
+}
+export interface AIStatus {
+  preference: { provider: string; model: string };
+  active: { provider: string; model: string };
+  providers: {
+    id: string;
+    label: string;
+    ready: boolean;
+    default_model: string;
+    needs_key: boolean;
+    models: string[];
+  }[];
+  daily_budget_usd: number;
+}
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  status: "working" | "done" | "failed";
+  steps: { kind: string; label: string; status: "running" | "done" | "failed"; detail: string }[];
+  run_ids: string[];
+  search_ids: string[];
+  unverified: string[];
+  provider: string;
+  model: string;
+  created_at: string;
+}
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+}
 export interface RiskLimits {
   max_position_pct: number;
   max_order_notional: number;
   max_gross_exposure_pct: number;
-  max_net_exposure_pct: number;
-  max_leverage: number;
   max_daily_loss_pct: number;
   max_drawdown_pct: number;
   max_orders_per_minute: number;
-  fat_finger_pct: number;
-  max_data_age_seconds: number;
-  restricted_symbols: string[];
-  enforce_trading_hours: boolean;
-  market_open_utc_hour: number;
-  market_close_utc_hour: number;
+  [key: string]: unknown;
 }
-
-export interface OverviewData {
-  mode: "paper" | "live";
-  halted: boolean;
-  equity: number;
-  today_pnl: number;
-  gross_exposure_pct: number;
-  positions: Array<{ symbol: string; quantity: number; market_value: number; pnl: number }>;
-  recent_fills: Array<{ symbol: string; side: string; quantity: number; price: number }>;
+export interface AppSettings {
+  mode: string;
+  encrypted_keys: Record<string, boolean>;
+  features: Record<string, boolean>;
+  ai: AIStatus;
+  notify: NotifyPrefs;
+  passcode_set: boolean;
   risk_limits: RiskLimits;
-  briefing: string;
-  demo_mode: boolean;
+  data_dir: string;
+  price_files: number;
 }
-
+export interface AuditEvent {
+  timestamp: string;
+  category: string;
+  action: string;
+  payload: Record<string, unknown>;
+}
 export interface BarItem {
   time: number;
   open: number;
@@ -58,508 +466,21 @@ export interface BarItem {
   close: number;
   volume: number;
 }
-
-export interface BarsResponse {
-  symbol: string;
-  timeframe: Timeframe;
-  count: number;
-  demo: boolean;
-  source?: string;
-  bars: BarItem[];
-}
-
-export interface WatchlistItem {
+export interface WatchRow {
   symbol: string;
   name: string;
-  asset_class: "ETF" | "Equity" | "Crypto";
-  last: number;
-  change: number;
-  change_pct: number;
-  volume: number;
-  rvol: number;
-  rsi14: number;
-  high: number;
-  low: number;
-  sparkline: number[];
-  demo: boolean;
-  source?: string;
+  asset_class: string;
+  available: boolean;
+  last?: number;
+  change?: number;
+  change_pct?: number;
+  volume?: number;
+  rvol?: number | null;
+  rsi14?: number;
+  sparkline?: number[];
 }
 
-export interface MacroResponse {
-  fear_greed: { value: number; classification: string; timestamp: number } | null;
-  fx_rates: Record<string, number>;
-  sources: string[];
-}
-
-export interface PlaybookChapter {
-  id: string;
-  title: string;
-  category: string;
-  principles: string[];
-  formulas: string[];
-  red_flags: string[];
-}
-
-export interface AiModelProvider {
-  id: string;
-  label: string;
-  configured: boolean;
-  default_model: string;
-  requires_key: boolean;
-}
-
-export type EnsembleStrategy = "single" | "cascade" | "blend" | "vote";
-
-export interface ModelSlot {
-  provider: string;
-  model: string;
-}
-
-export interface EnsembleConfig {
-  strategy: EnsembleStrategy;
-  primary: ModelSlot;
-  secondary: ModelSlot | null;
-  min_cascade_chars: number;
-}
-
-export interface EnsembleStepTrace {
-  slot: "primary" | "secondary";
-  provider: string;
-  model: string;
-  role: string;
-  ok: boolean;
-  latency_ms: number;
-  input_tokens: number;
-  output_tokens: number;
-  text: string;
-  error: string;
-}
-
-export interface EnsembleResult {
-  strategy: EnsembleStrategy;
-  mode: "live_llm" | "partial_live" | "offline_playbook";
-  final_reply: string;
-  escalated: boolean;
-  agreement_score: number | null;
-  total_input_tokens: number;
-  total_output_tokens: number;
-  total_latency_ms: number;
-  steps: EnsembleStepTrace[];
-}
-
-export interface LocalModelInfo {
-  provider: string;
-  name: string;
-  parameter_size: string;
-  quantization: string;
-  family: string;
-  size_gb: number;
-  free_local: boolean;
-}
-
-export interface LocalModelsResponse {
-  models: LocalModelInfo[];
-  sources: Array<{ id: string; base_url: string; online: boolean; install_hint: string }>;
-}
-
-export interface SubscriptionCliItem {
-  id: string;
-  label: string;
-  binary: string;
-  installed: boolean;
-  path: string;
-  auth_mode: string;
-  direct_http_callable: boolean;
-  note: string;
-  docs_url: string;
-}
-
-export interface FundingStatus {
-  mode: "paper" | "live";
-  custody: string;
-  live_broker_locked: boolean;
-  paper_spaces_equity: number;
-  paper_spaces_count: number;
-  brokers: Array<{
-    id: string;
-    name: string;
-    asset_classes: string[];
-    configured: boolean;
-    paper_default: boolean;
-    funding_url: string;
-    funding_method: string;
-  }>;
-  security_checklist: string[];
-}
-
-export interface WatchlistResponse {
-  items: WatchlistItem[];
-  demo: boolean;
-}
-
-export interface BacktestTrade {
-  fill_id: string;
-  timestamp: string;
-  symbol: string;
-  side: string;
-  quantity: number;
-  price: number;
-  total_cost: number;
-}
-
-export interface MonthlyReturn {
-  year: number;
-  month: number;
-  return_pct: number;
-}
-
-export interface BacktestRun {
-  strategy_id: string;
-  symbol: string;
-  bars_count?: number;
-  demo_data: boolean;
-  created_at: string;
-  metrics: {
-    total_return: number;
-    cagr: number;
-    annual_volatility: number;
-    sharpe: number;
-    sortino: number;
-    calmar?: number;
-    max_drawdown: number;
-    hit_rate: number;
-    profit_factor?: number;
-    total_trades: number;
-    total_costs: number;
-    turnover?: number;
-    exposure?: number;
-  };
-  dsr: number;
-  pbo_estimate: number | null;
-  equity_curve: Array<{ timestamp: string; equity: number }>;
-  benchmark_curve?: Array<{ timestamp: string; equity: number }>;
-  drawdown_curve?: Array<{ timestamp: string; drawdown: number }>;
-  monthly_returns?: MonthlyReturn[];
-  trades?: BacktestTrade[];
-}
-
-export interface StrategyInfo {
-  id: string;
-  name: string;
-  stage: "research" | "validated" | "paper" | "live";
-  enabled: boolean;
-  params: Record<string, unknown>;
-  paper_days: number;
-}
-
-export interface AuditEvent {
-  timestamp: string;
-  category: string;
-  action: string;
-  payload: Record<string, unknown>;
-}
-
-export interface SettingsPayload {
-  mode: "paper" | "live";
-  features: Record<string, boolean>;
-  encrypted_keys: Record<string, boolean>;
-  role_providers: Record<string, string>;
-  risk_limits: RiskLimits;
-  auth_enabled: boolean;
-}
-
-export interface SpendPayload {
-  daily_budget_usd: number;
-  spend_by_provider: Record<string, number>;
-  total_usd: number;
-}
-
-export interface PromotionInput {
-  strategy_id: string;
-  version: string;
-  oos_sharpe_after_costs: number;
-  dsr: number;
-  pbo: number;
-  holdout_passed: boolean;
-  holdout_logged: boolean;
-  mc_p95_drawdown: number;
-  paper_trading_days: number;
-  paper_in_expected_range: boolean;
-  user_signed_off: boolean;
-  live_days_in_range: number;
-}
-
-export interface PromotionReport {
-  strategy_id: string;
-  version: string;
-  checks: Record<string, boolean>;
-  passed: boolean;
-  recommended_size_fraction: number;
-  stage: string;
-}
-
-export interface LiveGateResult {
-  allowed: boolean;
-  effective_mode: "paper" | "live";
-  reasons?: string[];
-  checks?: Record<string, boolean>;
-}
-
-const DEFAULT_API_URL = "http://localhost:8000";
-
-export function getApiBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_URL;
-}
-
-export function getWsUrl(): string {
-  return `${getApiBaseUrl().replace(/^http/, "ws")}/ws/live`;
-}
-
-async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${getApiBaseUrl()}${path}`, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`HTTP ${response.status}: ${detail}`);
-  }
-  return (await response.json()) as T;
-}
-
-export const fetchHealth = (signal?: AbortSignal) =>
-  apiJson<HealthResponse>("/health", { signal });
-export const fetchOverview = () => apiJson<OverviewData>("/api/v1/overview");
-export const fetchRiskStatus = () => apiJson<KillSwitchState>("/api/v1/risk/status");
-export const triggerKillSwitch = (reason: string, flatten: boolean) =>
-  apiJson<Record<string, unknown>>("/api/v1/risk/kill", {
-    method: "POST",
-    body: JSON.stringify({ reason, flatten }),
-  });
-export const resetKillSwitch = (confirmation: string) =>
-  apiJson<KillSwitchState>("/api/v1/risk/reset", {
-    method: "POST",
-    body: JSON.stringify({ confirmation }),
-  });
-export const fetchBars = (symbol: string, count: number, timeframe: Timeframe = "1D") =>
-  apiJson<BarsResponse>(
-    `/api/v1/bars?symbol=${encodeURIComponent(symbol)}&count=${count}&timeframe=${encodeURIComponent(timeframe)}`
+export const fetchBars = (symbol: string, count = 500, timeframe: Timeframe = "1D") =>
+  api<{ symbol: string; bars: BarItem[]; source: string }>(
+    `/bars?symbol=${encodeURIComponent(symbol)}&count=${count}&timeframe=${timeframe}`,
   );
-export const fetchWatchlist = () => apiJson<WatchlistResponse>("/api/v1/watchlist");
-export const fetchBacktests = () => apiJson<{ runs: BacktestRun[] }>("/api/v1/backtests");
-export const launchBacktest = (strategy_id: string, symbol: string, bars: number) =>
-  apiJson<BacktestRun>("/api/v1/backtests/run", {
-    method: "POST",
-    body: JSON.stringify({ strategy_id, symbol, bars }),
-  });
-export const fetchStrategies = () => apiJson<{ strategies: StrategyInfo[] }>("/api/v1/strategies");
-export const toggleStrategy = (id: string, enabled: boolean) =>
-  apiJson<StrategyInfo>(`/api/v1/strategies/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    body: JSON.stringify({ enabled }),
-  });
-export const fetchAiOutputs = () => apiJson<{ outputs: AuditEvent[] }>("/api/v1/ai/outputs");
-export const fetchAiSpend = () => apiJson<SpendPayload>("/api/v1/ai/spend");
-export const sendAiChat = (question: string) =>
-  apiJson<{
-    reply: string;
-    provider: string;
-    model?: string;
-    mode?: string;
-    keys_configured: boolean;
-  }>("/api/v1/ai/chat", {
-    method: "POST",
-    body: JSON.stringify({ question }),
-  });
-export const fetchMacro = () => apiJson<MacroResponse>("/api/v1/market/macro");
-export const fetchAiPlaybook = () =>
-  apiJson<{ chapters: PlaybookChapter[] }>("/api/v1/ai/playbook");
-export const fetchAiModels = () =>
-  apiJson<{ role_providers: Record<string, string>; providers: AiModelProvider[] }>(
-    "/api/v1/ai/models"
-  );
-export const fetchLocalModels = () => apiJson<LocalModelsResponse>("/api/v1/ai/local-models");
-export const fetchSubscriptions = () =>
-  apiJson<{ items: SubscriptionCliItem[]; local_cli_exec_enabled: boolean }>(
-    "/api/v1/ai/subscriptions"
-  );
-export const fetchEnsembleConfig = () =>
-  apiJson<{
-    config: EnsembleConfig;
-    strategies: Array<{ id: EnsembleStrategy; label: string; summary: string }>;
-  }>("/api/v1/ai/ensemble");
-export const saveEnsembleConfig = (config: EnsembleConfig) =>
-  apiJson<{ config: EnsembleConfig }>("/api/v1/ai/ensemble", {
-    method: "PUT",
-    body: JSON.stringify(config),
-  });
-export const runEnsembleChat = (question: string, config?: EnsembleConfig) =>
-  apiJson<EnsembleResult>("/api/v1/ai/ensemble/run", {
-    method: "POST",
-    body: JSON.stringify({ question, config }),
-  });
-export const fetchFundingStatus = () => apiJson<FundingStatus>("/api/v1/funding/status");
-export const transferSpaceCapital = (id: string, amount: number) =>
-  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/transfer`, {
-    method: "POST",
-    body: JSON.stringify({ amount }),
-  });
-export const fetchAudit = (category?: string) =>
-  apiJson<{ events: AuditEvent[] }>(
-    category && category !== "all"
-      ? `/api/v1/audit?category=${encodeURIComponent(category)}`
-      : "/api/v1/audit"
-  );
-export const fetchSettings = () => apiJson<SettingsPayload>("/api/v1/settings");
-export const saveSecretKey = (key: string, value: string) =>
-  apiJson<{ updated: string; configured: boolean }>("/api/v1/settings/keys", {
-    method: "PUT",
-    body: JSON.stringify({ key, value }),
-  });
-export const saveRoleProvider = (role: string, provider: string) =>
-  apiJson<{ role_providers: Record<string, string> }>("/api/v1/settings/roles", {
-    method: "PUT",
-    body: JSON.stringify({ role, provider }),
-  });
-export const saveRiskLimits = (limits: RiskLimits, confirm_loosen: boolean) =>
-  apiJson<{ risk_limits: RiskLimits }>("/api/v1/settings/risk", {
-    method: "PUT",
-    body: JSON.stringify({ limits, confirm_loosen }),
-  });
-export const evaluatePromotion = (input: PromotionInput) =>
-  apiJson<PromotionReport>("/api/v1/promotion/evaluate", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-export type SpaceStatus = "running" | "paused" | "cooldown" | "depleted";
-export type RiskProfile = "conservative" | "balanced" | "aggressive";
-
-export interface SpacePosition {
-  symbol: string;
-  qty: number;
-  avg_price: number;
-  last_price: number;
-  market_value: number;
-  unrealized_pnl: number;
-}
-
-export interface SpaceTrade {
-  trade_id: string;
-  timestamp: string;
-  symbol: string;
-  side: "buy" | "sell";
-  qty: number;
-  price: number;
-  fee: number;
-  realized_pnl: number;
-  reason: string;
-}
-
-export interface SpaceAlert {
-  alert_id: string;
-  timestamp: string;
-  severity: "info" | "warn" | "critical";
-  title: string;
-  message: string;
-}
-
-export interface SpacePostMortem {
-  id: string;
-  timestamp: string;
-  trigger: string;
-  summary: string;
-  stats: Record<string, number | string>;
-  lessons: string[];
-  next_hypotheses: string[];
-  analyst_mode: "deterministic_rules";
-}
-
-export interface QuantSpace {
-  id: string;
-  name: string;
-  mode: "paper";
-  strategy_id: string;
-  symbols: string[];
-  risk_profile: RiskProfile;
-  starting_capital: number;
-  cash: number;
-  equity: number;
-  peak_equity: number;
-  realized_pnl: number;
-  total_fees: number;
-  max_loss_streak: number;
-  consecutive_losses: number;
-  max_drawdown_pct: number;
-  min_equity_floor: number;
-  status: SpaceStatus;
-  cooldown_reason: string;
-  cooldown_until: string | null;
-  bar_cursor: number;
-  cycles_run: number;
-  positions: Record<string, SpacePosition>;
-  equity_curve: Array<{ timestamp: string; equity: number }>;
-  trades: SpaceTrade[];
-  alerts: SpaceAlert[];
-  post_mortems: SpacePostMortem[];
-  created_at: string;
-  updated_at: string;
-  last_step_at: string | null;
-  demo_data: boolean;
-}
-
-export interface SpacesListResponse {
-  spaces: QuantSpace[];
-  total_equity: number;
-  running_count: number;
-  cooldown_count: number;
-}
-
-export interface CreateSpacePayload {
-  name: string;
-  symbols: string[];
-  strategy_id: string;
-  starting_capital: number;
-  risk_profile: RiskProfile;
-  max_loss_streak: number;
-  max_drawdown_pct?: number;
-  min_equity_floor_pct: number;
-}
-
-export const fetchSpaces = () => apiJson<SpacesListResponse>("/api/v1/spaces");
-export const createSpace = (payload: CreateSpacePayload) =>
-  apiJson<QuantSpace>("/api/v1/spaces", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
-export const stepSpace = (id: string, steps: number) =>
-  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/step`, {
-    method: "POST",
-    body: JSON.stringify({ steps }),
-  });
-export const toggleSpaceStatus = (id: string, status: "running" | "paused") =>
-  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/toggle`, {
-    method: "POST",
-    body: JSON.stringify({ status }),
-  });
-export const liquidateSpace = (id: string) =>
-  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/liquidate`, {
-    method: "POST",
-  });
-export const resetSpace = (id: string) =>
-  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/reset`, {
-    method: "POST",
-  });
-export const deleteSpace = (id: string) =>
-  apiJson<{ deleted: string }>(`/api/v1/spaces/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-  });
-
-export const checkLiveGate = (promotion_passed: boolean, confirmation_text: string) =>
-  apiJson<LiveGateResult>("/api/v1/promotion/live-check", {
-    method: "POST",
-    body: JSON.stringify({ promotion_passed, confirmation_text }),
-  });

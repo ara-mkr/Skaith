@@ -1,21 +1,16 @@
 import type { MetadataRoute } from "next";
 
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Helix Quant Terminal",
+    name: "Helix",
     short_name: "Helix",
-    description:
-      "Self-hosted AI quant trading terminal with honest backtesting and deterministic risk controls.",
+    description: "Test trading strategies honestly, then run them inside hard limits.",
     start_url: "/",
     display: "standalone",
-    background_color: "#131722",
-    theme_color: "#131722",
-    icons: [
-      {
-        src: "/icon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-      },
-    ],
+    background_color: "#0f181d",
+    theme_color: "#0f181d",
+    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

@@ -1,0 +1,85 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, type Job } from "@/lib/api";
+
+export interface Loaded<T> {
+  data: T | null;
+  error: string;
+  reload: () => Promise<void>;
+}
+
+/** Fetch now and again every `ms`. Keeps showing the last good data while a refresh fails. */
+export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState("");
+  const wanted = useRef(path);
+  useEffect(() => {
+    wanted.current = path;
+  }, [path]);
+
+  const reload = useCallback(async () => {
+    if (path === null) return;
+    try {
+      const next = await api<T>(path);
+      if (wanted.current !== path) return;
+      setData(next);
+      setError("");
+    } catch (e) {
+      if (wanted.current === path) setError(e instanceof Error ? e.message : "Could not load this");
+    }
+  }, [path]);
+
+  useEffect(() => {
+    setData(null);
+    setError("");
+    void reload();
+    if (!ms) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) void reload();
+    }, ms);
+    return () => clearInterval(timer);
+  }, [reload, ms]);
+
+  return { data, error, reload };
+}
+
+/** Follow one background job until it ends, then call `onDone` once. */
+export function useJob(onDone: (job: Job) => void) {
+  const [job, setJob] = useState<Job | null>(null);
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  }, [onDone]);
+  const id = job?.id;
+  const active = job?.status === "queued" || job?.status === "running";
+
+  useEffect(() => {
+    if (!id || !active) return;
+    const timer = setInterval(async () => {
+      try {
+        const next = await api<Job>(`/jobs/${id}`);
+        setJob(next);
+        if (next.status === "done") done.current(next);
+      } catch {
+        // The next tick retries; a dropped poll does not mean the job failed.
+      }
+    }, 400);
+    return () => clearInterval(timer);
+  }, [id, active]);
+
+  return { job, active, follow: setJob };
+}
+
+export function useWidth<E extends HTMLElement>() {
+  const ref = useRef<E | null>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
