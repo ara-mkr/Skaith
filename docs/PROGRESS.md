@@ -16,7 +16,8 @@ All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (
 | 9 — Promotion gate & deployment | `phase-9-promotion-deploy` | #11 | Done (4/4 CI green) |
 | UI Redesign — Trading Terminal (Loop 1) | `ui-redesign-terminal` | #12 | Done (4/4 CI green; flat TradingView/Vela workbench) |
 | UI Polish — Multi-Chart & Power Tools (Loop 2) | `ui-terminal-v2` | #13 | Done (4/4 CI green; split grid, MACD, compare, CSV, resize, shortcuts, toasts) |
-| Quant Spaces — Paper Sleeves & Auto-Cooldown | `feat-quant-spaces` | Pending | In progress (isolated sleeves, liquidate/re-enter, loss-streak break & post-mortem) |
+| Quant Spaces — Paper Sleeves & Auto-Cooldown | `feat-quant-spaces` | #14 | Done (4/4 CI green; + `127.0.0.1` CORS fix) |
+| Production Hardening — Free Feeds, Firewall, Funding, Playbook, PWA | `feat-production-hardening` | Pending | In progress (full verification & PR) |
 
 ## External / User-Action Items Remaining
 These items require user API keys, a live VPS, Chromium, or elapsed calendar trading days:

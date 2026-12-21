@@ -8,10 +8,12 @@ import { EquityCurveChart } from "@/components/EquityCurveChart";
 import { Sparkline } from "@/components/Sparkline";
 import {
   fetchBacktests,
+  fetchMacro,
   fetchOverview,
   fetchStrategies,
   fetchWatchlist,
   type BacktestRun,
+  type MacroResponse,
   type OverviewData,
   type StrategyInfo,
   type WatchlistItem,
@@ -30,6 +32,7 @@ export default function OverviewPage() {
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [runs, setRuns] = useState<BacktestRun[]>([]);
   const [strategies, setStrategies] = useState<StrategyInfo[]>([]);
+  const [macro, setMacro] = useState<MacroResponse | null>(null);
   const [curveSource, setCurveSource] = useState<"paper" | "backtest">("paper");
 
   useEffect(() => {
@@ -44,6 +47,9 @@ export default function OverviewPage() {
       .catch(() => {});
     fetchStrategies()
       .then((res) => setStrategies(res.strategies))
+      .catch(() => {});
+    fetchMacro()
+      .then(setMacro)
       .catch(() => {});
   }, []);
 
@@ -311,6 +317,37 @@ export default function OverviewPage() {
             <p className="mt-3 border-t border-[#2A2E39] pt-2.5 text-[10px] text-[#787B86]">
               LLMs output validated JSON features and explanations only — never orders.
             </p>
+            {macro && (macro.fear_greed || Object.keys(macro.fx_rates).length > 0) && (
+              <div className="mt-3 space-y-1.5 border-t border-[#2A2E39] pt-2.5 font-mono text-[10px] tabular-nums">
+                {macro.fear_greed && (
+                  <div className="flex justify-between">
+                    <span className="text-[#787B86]">Crypto F&amp;G (free live)</span>
+                    <span
+                      className={cn(
+                        macro.fear_greed.value <= 30
+                          ? "text-[#F23645]"
+                          : macro.fear_greed.value >= 70
+                            ? "text-[#089981]"
+                            : "text-[#D1D4DC]"
+                      )}
+                    >
+                      {macro.fear_greed.value} · {macro.fear_greed.classification}
+                    </span>
+                  </div>
+                )}
+                {Object.keys(macro.fx_rates).length > 0 && (
+                  <div className="flex flex-wrap justify-between gap-x-2 text-[#B2B5BE]">
+                    <span className="text-[#787B86]">FX (ECB)</span>
+                    <span>
+                      {Object.entries(macro.fx_rates)
+                        .slice(0, 3)
+                        .map(([k, v]) => `${k} ${v.toFixed(2)}`)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </section>
         </div>
       </div>

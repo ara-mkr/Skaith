@@ -10,6 +10,7 @@ import polars as pl
 from fastapi import WebSocket
 
 from helix.backtest import ALPACA_EQUITY_COSTS, BacktestConfig, BacktestEngine, compute_metrics
+from helix.data.sources.free_market import fetch_free_bars
 from helix.risk.limits import RiskLimits
 from helix.strategies import (
     CrossSectionalMomentumStrategy,
@@ -185,11 +186,18 @@ def _compute_rsi14(closes: list[float], period: int = 14) -> float:
     return round(100.0 - (100.0 / (1.0 + rs)), 1)
 
 
-def build_demo_watchlist() -> list[dict[str, Any]]:
-    """Compute watchlist stats strictly from the same demo bar series plotted on `/chart`."""
+def build_demo_watchlist(*, allow_live_free: bool = False) -> list[dict[str, Any]]:
+    """Compute watchlist stats from live zero-key feeds when enabled, else demo bars."""
     rows: list[dict[str, Any]] = []
     for sym, name, asset_class, _base in WATCHLIST_UNIVERSE:
-        bars = generate_demo_bars(sym, count=90, timeframe="1D")
+        live = fetch_free_bars(sym, count=90, timeframe="1D") if allow_live_free else None
+        if live is not None:
+            bars, source = live
+            is_demo = False
+        else:
+            bars = generate_demo_bars(sym, count=90, timeframe="1D")
+            source = "demo"
+            is_demo = True
         last_bar = bars[-1]
         prev_bar = bars[-2]
         closes = [float(b["close"]) for b in bars]
@@ -211,7 +219,8 @@ def build_demo_watchlist() -> list[dict[str, Any]]:
                 "high": last_bar["high"],
                 "low": last_bar["low"],
                 "sparkline": closes[-28:],
-                "demo": True,
+                "demo": is_demo,
+                "source": source,
             }
         )
     return rows

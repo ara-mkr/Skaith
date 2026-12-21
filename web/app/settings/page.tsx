@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Lock, ShieldCheck } from "lucide-react";
+import { ExternalLink, Lock, ShieldCheck, Smartphone } from "lucide-react";
+import { InstallAppButton } from "@/components/InstallAppButton";
 import {
   checkLiveGate,
+  fetchFundingStatus,
   fetchSettings,
   saveRiskLimits,
   saveRoleProvider,
   saveSecretKey,
+  type FundingStatus,
   type LiveGateResult,
   type RiskLimits,
   type SettingsPayload,
@@ -29,7 +32,7 @@ const SECRET_KEYS = [
   "TELEGRAM_BOT_TOKEN",
 ];
 
-type SettingsTab = "keys" | "llm" | "risk" | "live";
+type SettingsTab = "keys" | "llm" | "risk" | "live" | "funding";
 
 const LIVE_PHRASE = "I UNDERSTAND THIS USES REAL MONEY";
 
@@ -52,6 +55,7 @@ export default function SettingsPage() {
   const [promoPassed, setPromoPassed] = useState(false);
   const [confirmPhrase, setConfirmPhrase] = useState("");
   const [liveResult, setLiveResult] = useState<LiveGateResult | null>(null);
+  const [funding, setFunding] = useState<FundingStatus | null>(null);
 
   useEffect(() => {
     fetchSettings()
@@ -59,6 +63,9 @@ export default function SettingsPage() {
         setData(res);
         setDraftRisk(res.risk_limits);
       })
+      .catch(() => {});
+    fetchFundingStatus()
+      .then(setFunding)
       .catch(() => {});
   }, []);
 
@@ -166,6 +173,7 @@ export default function SettingsPage() {
             ["keys", "API Keys"],
             ["llm", "LLM Routing"],
             ["risk", "Risk Limits"],
+            ["funding", "Funding & App"],
             ["live", "Auth & Live Gate"],
           ] as Array<[SettingsTab, string]>
         ).map(([id, label]) => (
@@ -441,6 +449,83 @@ export default function SettingsPage() {
             </p>
           )}
         </form>
+      )}
+
+      {tab === "funding" && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className="rounded border border-[#2A2E39] bg-[#161A25] p-4">
+            <h2 className="text-[12px] font-semibold text-[#F0F3FA]">
+              Zero-Custody Brokerage Funding
+            </h2>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#787B86]">
+              Helix Quant never holds deposits or card/bank details. Fund your account directly at a
+              regulated broker and connect a <strong className="text-[#D1D4DC]">trade-only</strong>{" "}
+              API key with withdrawals disabled.
+            </p>
+            <div className="mt-3 space-y-2.5">
+              {(funding?.brokers ?? []).map((b) => (
+                <div
+                  key={b.id}
+                  className="rounded border border-[#2A2E39] bg-[#131722] p-3 text-[12px]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#F0F3FA]">{b.name}</span>
+                    <span
+                      className={cn(
+                        "font-mono text-[10px]",
+                        b.configured ? "text-[#089981]" : "text-[#787B86]"
+                      )}
+                    >
+                      {b.configured ? "CONNECTED" : "KEY NOT SET"}
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#787B86]">{b.funding_method}</div>
+                  <a
+                    href={b.funding_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] text-[#2962FF] hover:underline"
+                  >
+                    Open official broker dashboard
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </div>
+              ))}
+            </div>
+            <ul className="mt-3 space-y-1.5 border-t border-[#2A2E39] pt-3 text-[11px] text-[#B2B5BE]">
+              {(funding?.security_checklist ?? []).map((item) => (
+                <li key={item}>· {item}</li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded border border-[#2A2E39] bg-[#161A25] p-4">
+            <div className="flex items-center gap-2 text-[12px] font-semibold text-[#F0F3FA]">
+              <Smartphone className="h-4 w-4 text-[#2962FF]" aria-hidden="true" />
+              <span>Install Desktop App</span>
+            </div>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#787B86]">
+              Run Helix Quant as a standalone desktop app window (PWA service worker enabled) with no browser tabs or clutter.
+            </p>
+            <div className="mt-3">
+              <InstallAppButton />
+            </div>
+            <div className="mt-4 space-y-1.5 border-t border-[#2A2E39] pt-3 font-mono text-[11px] text-[#B2B5BE]">
+              <div className="text-[10px] font-sans font-semibold uppercase tracking-wider text-[#787B86]">
+                Included Native Launchers
+              </div>
+              <div>macOS: <span className="text-[#F0F3FA]">desktop/launch-macos.command</span></div>
+              <div>Windows: <span className="text-[#F0F3FA]">desktop/launch-windows.bat</span></div>
+              <div>Linux: <span className="text-[#F0F3FA]">desktop/launch-linux.sh</span></div>
+            </div>
+            <div className="mt-4 rounded border border-[#2A2E39] bg-[#131722] p-3 text-[11px] text-[#787B86]">
+              Security hardening scripts for VPS deployments live in{" "}
+              <code className="font-mono text-[#D1D4DC]">deploy/firewall-ufw.sh</code>,{" "}
+              <code className="font-mono text-[#D1D4DC]">deploy/fail2ban-helix.conf</code>, and{" "}
+              <code className="font-mono text-[#D1D4DC]">docs/SECURITY.md</code>.
+            </div>
+          </section>
+        </div>
       )}
 
       {tab === "live" && (

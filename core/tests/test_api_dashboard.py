@@ -50,6 +50,7 @@ def test_dashboard_rest_and_websocket_endpoints(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("HELIX_ENABLE_FREE_FEEDS", "false")
     pw_hash = hash_password("correct-horse-battery-staple")
     monkeypatch.setenv("HELIX_AUTH_PASSWORD_HASH", pw_hash)
     AuditLog(tmp_path).append(

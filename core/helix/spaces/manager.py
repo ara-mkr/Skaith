@@ -434,7 +434,43 @@ class SpaceManager:
             space = self.get_space(space_id)
             self._liquidate_all_locked(space, reason)
             self._emit_alert(
-                space, "info", "Positions liquidated", f"Returned to cash (${space.cash:,.2f})."
+                space,
+                "info",
+                "Positions liquidated",
+                f"Returned to cash (${space.cash:,.2f}).",
+            )
+            self._save()
+            return space
+
+    def transfer_capital(self, space_id: str, amount: float) -> QuantSpace:
+        """Deposit (`amount > 0`) or withdraw (`amount < 0`) paper cash inside a Space."""
+        if abs(amount) < 1.0:
+            raise ValueError("Transfer amount must be at least $1.00")
+        with self._lock:
+            space = self.get_space(space_id)
+            if amount < 0 and abs(amount) > space.cash + 1e-6:
+                raise ValueError(
+                    f"Cannot withdraw ${abs(amount):,.2f}; only ${space.cash:,.2f} free cash "
+                    "(liquidate positions first)."
+                )
+            space.cash = round(max(0.0, space.cash + amount), 2)
+            space.starting_capital = round(max(0.0, space.starting_capital + amount), 2)
+            pos_val = sum(p.market_value for p in space.positions.values())
+            space.equity = round(space.cash + pos_val, 2)
+            space.peak_equity = max(space.peak_equity, space.equity)
+            if amount > 0 and space.status == "depleted" and space.equity > space.min_equity_floor:
+                space.status = "paused"
+                space.cooldown_reason = ""
+            now = _now_iso()
+            space.updated_at = now
+            space.equity_curve.append({"timestamp": now, "equity": space.equity})
+            space.equity_curve = space.equity_curve[-_MAX_CURVE_POINTS:]
+            verb = "Deposited" if amount > 0 else "Withdrew"
+            self._emit_alert(
+                space,
+                "info",
+                f"Paper capital {verb.lower()}",
+                f"{verb} ${abs(amount):,.2f} (virtual paper allocation; mode=paper).",
             )
             self._save()
             return space

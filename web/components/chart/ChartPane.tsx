@@ -140,6 +140,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
   const [hoverBar, setHoverBar] = useState<HoverBar | null>(null);
   const [loading, setLoading] = useState(true);
   const [demo, setDemo] = useState(true);
+  const [feedSource, setFeedSource] = useState("demo");
   const [error, setError] = useState<string | null>(null);
 
   useImperativeHandle(ref, () => ({
@@ -178,6 +179,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         if (cancelled) return;
         setBars(res.bars);
         setDemo(res.demo);
+        setFeedSource(res.source ?? (res.demo ? "demo" : "live"));
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -550,11 +552,16 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="font-mono text-[12px] font-semibold text-[#F0F3FA]">{symbol}</span>
           <span className="font-mono text-[10px] text-[#787B86]">· {timeframe}</span>
-          {demo && (
-            <span className="rounded border border-[#2A2E39] bg-[#161A25] px-1 py-px font-mono text-[9px] text-[#B2B5BE]">
-              DEMO
-            </span>
-          )}
+          <span
+            className={cn(
+              "rounded border px-1 py-px font-mono text-[9px] uppercase",
+              demo
+                ? "border-[#2A2E39] bg-[#161A25] text-[#B2B5BE]"
+                : "border-[#089981]/50 bg-[#089981]/10 text-[#089981]"
+            )}
+          >
+            {demo ? "DEMO" : `LIVE · ${feedSource.replace("_public", "").toUpperCase()}`}
+          </span>
           {activeBar && (
             <div className="flex flex-wrap items-baseline gap-x-2 font-mono text-[10px] tabular-nums">
               <span className="text-[#787B86]">

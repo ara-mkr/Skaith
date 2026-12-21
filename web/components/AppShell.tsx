@@ -19,6 +19,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       const inInput =

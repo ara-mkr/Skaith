@@ -22,6 +22,7 @@ import {
   resetSpace,
   stepSpace,
   toggleSpaceStatus,
+  transferSpaceCapital,
   type QuantSpace,
   type RiskProfile,
   type SpaceStatus,
@@ -78,6 +79,7 @@ export default function SpacesPage() {
   const [autoStep, setAutoStep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [transferAmt, setTransferAmt] = useState("250");
 
   // Create form
   const [name, setName] = useState("ETF Trend Sleeve");
@@ -221,6 +223,28 @@ export default function SpacesPage() {
       const next = await liquidateSpace(active.id);
       replaceSpace(next);
       toast.push(`Liquidated all ${next.name} positions to cash`, "info");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleTransfer(sign: 1 | -1) {
+    if (!active) return;
+    const raw = Number(transferAmt);
+    if (!Number.isFinite(raw) || raw < 1) {
+      toast.push("Enter at least $1.00", "error");
+      return;
+    }
+    setBusy(true);
+    try {
+      const next = await transferSpaceCapital(active.id, sign * raw);
+      replaceSpace(next);
+      toast.push(
+        `${sign > 0 ? "Deposited" : "Withdrew"} ${fmtCurrency(raw)} ${sign > 0 ? "into" : "from"} ${next.name} (paper)`,
+        "success"
+      );
+    } catch (err: unknown) {
+      toast.push(err instanceof Error ? err.message : "Transfer failed", "error");
     } finally {
       setBusy(false);
     }
@@ -629,6 +653,40 @@ export default function SpacesPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Paper Capital Deposit / Withdraw Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#2A2E39] bg-[#161A25] px-3 py-2 text-[11px]">
+                <span className="text-[#787B86]">
+                  Virtual paper balance transfer (real-money deposits go directly to your broker — see Settings → Funding &amp; App)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min="1"
+                    step="50"
+                    aria-label="Paper transfer amount"
+                    value={transferAmt}
+                    onChange={(e) => setTransferAmt(e.target.value)}
+                    className="h-7 w-24 rounded border border-[#363A45] bg-[#131722] px-2 font-mono text-[11px] tabular-nums text-[#F0F3FA]"
+                  />
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleTransfer(1)}
+                    className="hx-btn h-7 rounded border border-[#089981]/50 bg-[#089981]/10 px-2.5 font-mono text-[10px] font-semibold text-[#089981] hover:bg-[#089981]/20 disabled:opacity-40"
+                  >
+                    + Deposit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleTransfer(-1)}
+                    className="hx-btn h-7 rounded border border-[#363A45] bg-[#131722] px-2.5 font-mono text-[10px] font-semibold text-[#D1D4DC] hover:bg-[#1E222D] disabled:opacity-40"
+                  >
+                    − Withdraw
+                  </button>
+                </div>
               </div>
 
               {/* Equity Curve */}

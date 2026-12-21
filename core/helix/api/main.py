@@ -17,8 +17,25 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from helix import __version__
+from helix.ai.providers.adapters import (
+    DEFAULT_ANTHROPIC_MODEL,
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_OLLAMA_MODEL,
+    DEFAULT_OPENAI_MODEL,
+    AnthropicProvider,
+    GeminiProvider,
+    OllamaProvider,
+    OpenAIProvider,
+)
+from helix.ai.providers.base import Message
+from helix.ai.quant_playbook import (
+    build_quant_system_prompt,
+    offline_playbook_response,
+    serialize_playbook,
+)
 from helix.api.auth import create_session_token, verify_password, verify_totp
 from helix.api.secrets_store import EncryptedSettingsStore
+from helix.api.security import SecurityFirewallMiddleware
 from helix.api.state import (
     MANAGED_SECRET_KEYS,
     TIMEFRAME_STEPS,
@@ -30,6 +47,7 @@ from helix.api.state import (
 )
 from helix.audit import AuditCategory, AuditLog
 from helix.config import HelixMode, Settings, get_settings
+from helix.data.sources.free_market import fetch_free_bars, fetch_free_macro
 from helix.execution import (
     PromotionInput,
     PromotionReport,
@@ -120,6 +138,10 @@ class SpaceToggleRequest(BaseModel):
     status: Literal["running", "paused"]
 
 
+class SpaceTransferRequest(BaseModel):
+    amount: float
+
+
 def check_database(database_url: str) -> DatabaseHealth:
     """Ping the configured database without exposing connection credentials."""
     try:
@@ -177,6 +199,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    app.add_middleware(SecurityFirewallMiddleware, settings=resolved)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=resolved.cors_origins,
@@ -265,18 +288,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/v1/bars", tags=["dashboard"])
     def bars(symbol: str = "SPY", count: int = 500, timeframe: str = "1D") -> dict[str, Any]:
         tf = timeframe if timeframe in TIMEFRAME_STEPS else "1D"
+        live = fetch_free_bars(symbol, count=count, timeframe=tf)
+        if live is not None:
+            items, source = live
+            return {
+                "symbol": symbol.upper(),
+                "timeframe": tf,
+                "count": len(items),
+                "demo": False,
+                "source": source,
+                "bars": items,
+            }
         items = generate_demo_bars(symbol, count=count, timeframe=tf)
         return {
             "symbol": symbol.upper(),
             "timeframe": tf,
             "count": len(items),
             "demo": True,
+            "source": "demo",
             "bars": items,
         }
 
     @app.get("/api/v1/watchlist", tags=["dashboard"])
     def watchlist() -> dict[str, Any]:
-        return {"items": build_demo_watchlist(), "demo": True}
+        items = build_demo_watchlist(allow_live_free=True)
+        any_live = any(not row["demo"] for row in items)
+        return {"items": items, "demo": not any_live}
+
+    @app.get("/api/v1/market/macro", tags=["dashboard"])
+    def market_macro() -> dict[str, Any]:
+        return fetch_free_macro()
 
     @app.get("/api/v1/backtests", tags=["backtests"])
     def list_backtests(request: Request) -> dict[str, Any]:
@@ -331,21 +372,125 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "total_usd": sum(by_provider.values()),
         }
 
+    @app.get("/api/v1/ai/playbook", tags=["ai"])
+    def ai_playbook() -> dict[str, Any]:
+        return {"chapters": serialize_playbook()}
+
+    @app.get("/api/v1/ai/models", tags=["ai"])
+    def ai_models(request: Request) -> dict[str, Any]:
+        cfg: Settings = request.app.state.settings
+        dash: DashboardState = request.app.state.dashboard
+        return {
+            "role_providers": dash.role_providers,
+            "providers": [
+                {
+                    "id": "ollama",
+                    "label": "Ollama (Local / Free)",
+                    "configured": cfg.ollama_enabled,
+                    "default_model": DEFAULT_OLLAMA_MODEL,
+                    "requires_key": False,
+                },
+                {
+                    "id": "anthropic",
+                    "label": "Anthropic (Claude API)",
+                    "configured": cfg.anthropic_enabled,
+                    "default_model": DEFAULT_ANTHROPIC_MODEL,
+                    "requires_key": True,
+                },
+                {
+                    "id": "openai",
+                    "label": "OpenAI (GPT API)",
+                    "configured": cfg.openai_enabled,
+                    "default_model": DEFAULT_OPENAI_MODEL,
+                    "requires_key": True,
+                },
+                {
+                    "id": "gemini",
+                    "label": "Google Gemini API",
+                    "configured": cfg.gemini_enabled,
+                    "default_model": DEFAULT_GEMINI_MODEL,
+                    "requires_key": True,
+                },
+            ],
+        }
+
     @app.post("/api/v1/ai/chat", tags=["ai"])
     def ai_chat(body: AIChatRequest, request: Request) -> dict[str, Any]:
         cfg: Settings = request.app.state.settings
         dash: DashboardState = request.app.state.dashboard
         role_provider = dash.role_providers.get("research_assistant", "ollama")
+        keys_configured = any([cfg.anthropic_enabled, cfg.openai_enabled, cfg.gemini_enabled])
+        sys_prompt = build_quant_system_prompt("research_assistant")
+        messages = [
+            Message(role="system", content=sys_prompt),
+            Message(
+                role="user",
+                content=(
+                    f"Backtest runs in memory: {len(dash.backtest_runs)}.\n"
+                    f"Question: {body.question}"
+                ),
+            ),
+        ]
+        try:
+            if role_provider == "anthropic" and cfg.anthropic_enabled:
+                resp = AnthropicProvider(cfg.anthropic_api_key.get_secret_value()).complete(
+                    messages
+                )
+                return {
+                    "role": "research_assistant",
+                    "provider": resp.provider,
+                    "model": resp.model,
+                    "mode": "live_llm",
+                    "reply": resp.text,
+                    "question": body.question,
+                    "keys_configured": keys_configured,
+                }
+            if role_provider == "openai" and cfg.openai_enabled:
+                resp = OpenAIProvider(cfg.openai_api_key.get_secret_value()).complete(messages)
+                return {
+                    "role": "research_assistant",
+                    "provider": resp.provider,
+                    "model": resp.model,
+                    "mode": "live_llm",
+                    "reply": resp.text,
+                    "question": body.question,
+                    "keys_configured": keys_configured,
+                }
+            if role_provider == "gemini" and cfg.gemini_enabled:
+                resp = GeminiProvider(cfg.gemini_api_key.get_secret_value()).complete(messages)
+                return {
+                    "role": "research_assistant",
+                    "provider": resp.provider,
+                    "model": resp.model,
+                    "mode": "live_llm",
+                    "reply": resp.text,
+                    "question": body.question,
+                    "keys_configured": keys_configured,
+                }
+            if role_provider == "ollama" and os.environ.get("HELIX_ENABLE_LIVE_OLLAMA") == "1":
+                resp = OllamaProvider(cfg.ollama_base_url).complete(messages)
+                return {
+                    "role": "research_assistant",
+                    "provider": resp.provider,
+                    "model": resp.model,
+                    "mode": "live_llm",
+                    "reply": resp.text,
+                    "question": body.question,
+                    "keys_configured": keys_configured,
+                }
+        except Exception as exc:
+            logger.debug("Live LLM chat failed, falling back to offline playbook: %s", exc)
+
         return {
             "role": "research_assistant",
             "provider": role_provider,
-            "reply": (
-                f"Hypothesis queued for review ({len(dash.backtest_runs)} runs in memory). "
-                "To generate live LLM hypotheses, configure an API key (Anthropic/OpenAI/Gemini) "
-                "or run Ollama locally. All proposals must pass Phase 3 walk-forward & DSR/PBO."
+            "model": "quant-playbook-rules",
+            "mode": "offline_playbook",
+            "reply": offline_playbook_response(
+                body.question, context=f"{len(dash.backtest_runs)} backtest runs loaded"
             ),
             "question": body.question,
-            "keys_configured": any([cfg.anthropic_enabled, cfg.openai_enabled, cfg.gemini_enabled]),
+            "keys_configured": keys_configured,
         }
 
     @app.get("/api/v1/audit", tags=["audit"])
@@ -481,6 +626,63 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return _spaces(cfg).reset_space(space_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/v1/spaces/{space_id}/transfer", response_model=QuantSpace, tags=["spaces"])
+    def transfer_space(
+        space_id: str,
+        body: SpaceTransferRequest,
+        request: Request,
+    ) -> QuantSpace:
+        cfg: Settings = request.app.state.settings
+        try:
+            return _spaces(cfg).transfer_capital(space_id, body.amount)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v1/funding/status", tags=["funding"])
+    def funding_status(request: Request) -> dict[str, Any]:
+        cfg: Settings = request.app.state.settings
+        spaces = _spaces(cfg).list_spaces()
+        return {
+            "mode": cfg.helix_mode,
+            "custody": "zero_custody_broker_direct",
+            "live_broker_locked": cfg.helix_mode != "live",
+            "paper_spaces_equity": round(sum(s.equity for s in spaces), 2),
+            "paper_spaces_count": len(spaces),
+            "brokers": [
+                {
+                    "id": "alpaca_paper",
+                    "name": "Alpaca Paper (Free)",
+                    "asset_classes": ["US Stocks", "ETFs", "Crypto"],
+                    "configured": cfg.alpaca_enabled,
+                    "paper_default": cfg.alpaca_paper,
+                    "funding_url": "https://app.alpaca.markets/",
+                    "funding_method": (
+                        "Free $100k virtual balance (ACH/Wire only for live accounts)"
+                    ),
+                },
+                {
+                    "id": "ccxt_sandbox",
+                    "name": f"{cfg.ccxt_exchange.title()} / ccxt Sandbox",
+                    "asset_classes": ["Crypto Spot"],
+                    "configured": cfg.ccxt_enabled,
+                    "paper_default": cfg.ccxt_sandbox,
+                    "funding_url": "https://www.kraken.com/",
+                    "funding_method": "Use trade-only API keys — NEVER enable withdrawal scope",
+                },
+            ],
+            "security_checklist": [
+                (
+                    "Deposit real money only at regulated brokerages — "
+                    "never enter bank/card info here."
+                ),
+                "Create trade-only API keys with withdrawal permissions disabled.",
+                "Whitelist your server IP at the broker and set HELIX_ALLOWED_IPS on the API.",
+                "Live orders stay blocked until HELIX_MODE=live + Phase 9 gate + typed phrase.",
+            ],
+        }
 
     @app.delete("/api/v1/spaces/{space_id}", tags=["spaces"])
     def delete_space(space_id: str, request: Request) -> dict[str, str]:

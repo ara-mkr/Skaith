@@ -1,0 +1,195 @@
+"""API firewall, rate limiting, security headers, body size cap, and optional session auth."""
+
+from __future__ import annotations
+
+import contextlib
+import ipaddress
+import os
+import threading
+import time
+from collections import deque
+
+from fastapi import Request
+from fastapi.responses import JSONResponse, Response
+from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.types import ASGIApp
+
+from helix.api.auth import verify_session_token
+from helix.audit import AuditLog
+from helix.config import Settings
+
+_IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+_PUBLIC_PATHS = frozenset({"/", "/health", "/api/v1/auth/login", "/docs", "/openapi.json"})
+
+
+def _parse_allowed_networks(raw: str) -> list[_IPNetwork]:
+    nets: list[_IPNetwork] = []
+    for token in raw.split(","):
+        cleaned = token.strip()
+        if not cleaned:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(cleaned, strict=False))
+        except ValueError:
+            continue
+    return nets
+
+
+def _client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "").strip()
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+class SlidingWindowLimiter:
+    """Thread-safe per-key sliding-window rate limiter."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._buckets: dict[str, deque[float]] = {}
+
+    def allow(self, key: str, limit: int, window_seconds: float) -> tuple[bool, int]:
+        now = time.monotonic()
+        cutoff = now - window_seconds
+        with self._lock:
+            dq = self._buckets.setdefault(key, deque())
+            while dq and dq[0] <= cutoff:
+                dq.popleft()
+            if len(dq) >= limit:
+                retry_after = max(1, int(window_seconds - (now - dq[0])))
+                return False, retry_after
+            dq.append(now)
+            return True, 0
+
+
+class SecurityFirewallMiddleware(BaseHTTPMiddleware):
+    """Enforces IP allowlist, body cap, rate limiting, security headers, and optional auth."""
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        settings: Settings,
+        *,
+        allowed_ips_raw: str | None = None,
+        require_auth: bool | None = None,
+        rate_limit_per_min: int = 240,
+        auth_rate_limit_per_min: int = 10,
+        max_body_bytes: int = 2 * 1024 * 1024,
+    ) -> None:
+        super().__init__(app)
+        self._settings = settings
+        raw_ips = (
+            allowed_ips_raw
+            if allowed_ips_raw is not None
+            else os.environ.get("HELIX_ALLOWED_IPS", "")
+        )
+        self._allowed_nets = _parse_allowed_networks(raw_ips)
+        env_req = os.environ.get("HELIX_REQUIRE_AUTH", "").strip().lower()
+        self._require_auth = (
+            require_auth if require_auth is not None else env_req in {"1", "true", "yes"}
+        )
+        self._rate_limit = rate_limit_per_min
+        self._auth_rate_limit = auth_rate_limit_per_min
+        self._max_body_bytes = max_body_bytes
+        self._limiter = SlidingWindowLimiter()
+
+    def _audit_block(self, action: str, ip: str, path: str, detail: str) -> None:
+        with contextlib.suppress(OSError):
+            AuditLog(self._settings.helix_data_dir).append(
+                category="risk",
+                action=action,
+                payload={"ip": ip, "path": path, "detail": detail},
+            )
+
+    def _apply_headers(self, request: Request, response: Response) -> Response:
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=(), payment=()",
+        )
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        if request.headers.get("x-forwarded-proto") == "https":
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
+        return response
+
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
+        ip = _client_ip(request)
+        path = request.url.path
+
+        # Allow CORS preflight requests to reach CORSMiddleware cleanly.
+        if request.method == "OPTIONS":
+            return self._apply_headers(request, await call_next(request))
+
+        # 1) Optional IP / CIDR firewall allowlist
+        if self._allowed_nets and path != "/health":
+            allowed = False
+            try:
+                addr = ipaddress.ip_address(ip)
+                allowed = any(addr in net for net in self._allowed_nets)
+            except ValueError:
+                allowed = False
+            if not allowed:
+                self._audit_block("firewall_ip_blocked", ip, path, "ip_not_in_allowlist")
+                return self._apply_headers(
+                    request,
+                    JSONResponse(status_code=403, content={"detail": "IP blocked by firewall"}),
+                )
+
+        # 2) Request body size limit
+        content_length = request.headers.get("content-length")
+        if (
+            content_length
+            and content_length.isdigit()
+            and int(content_length) > self._max_body_bytes
+        ):
+            self._audit_block("firewall_body_too_large", ip, path, content_length)
+            return self._apply_headers(
+                request,
+                JSONResponse(status_code=413, content={"detail": "Request payload too large"}),
+            )
+
+        # 3) Per-IP sliding-window rate limit (stricter on login endpoint)
+        is_auth = path == "/api/v1/auth/login"
+        limit = self._auth_rate_limit if is_auth else self._rate_limit
+        bucket = f"{ip}:{'auth' if is_auth else 'api'}"
+        ok, retry_after = self._limiter.allow(bucket, limit=limit, window_seconds=60.0)
+        if not ok:
+            self._audit_block("firewall_rate_limited", ip, path, f"retry_after={retry_after}s")
+            return self._apply_headers(
+                request,
+                JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit exceeded"},
+                    headers={"Retry-After": str(retry_after)},
+                ),
+            )
+
+        # 4) Optional strict session auth enforcement on /api/v1/*
+        if self._require_auth and path.startswith("/api/v1/") and path not in _PUBLIC_PATHS:
+            auth_hdr = request.headers.get("authorization", "")
+            token = (
+                auth_hdr[7:].strip()
+                if auth_hdr.lower().startswith("bearer ")
+                else request.headers.get("x-helix-token", "").strip()
+            )
+            secret = self._settings.helix_secret_key.get_secret_value() or "dev-key"
+            if not token or verify_session_token(token, secret) is None:
+                self._audit_block("firewall_auth_denied", ip, path, "missing_or_invalid_token")
+                return self._apply_headers(
+                    request,
+                    JSONResponse(status_code=401, content={"detail": "Authentication required"}),
+                )
+
+        response = await call_next(request)
+        return self._apply_headers(request, response)

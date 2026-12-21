@@ -12,6 +12,7 @@ from helix.ai.guardrails import (
     wrap_untrusted_text,
 )
 from helix.ai.providers.base import Message
+from helix.ai.quant_playbook import build_quant_system_prompt
 from helix.ai.router import AIRouter
 
 
@@ -180,9 +181,7 @@ class TradeExplainer:
         messages = [
             Message(
                 role="system",
-                content=(
-                    "Explain concisely why this proposed systematic trade exists from features."
-                ),
+                content=build_quant_system_prompt("trade_explainer"),
             ),
             Message(role="user", content=f"Symbol: {symbol.upper()}\n{context_summary}"),
         ]
@@ -201,10 +200,7 @@ class ResearchAssistant:
         messages = [
             Message(
                 role="system",
-                content=(
-                    "Propose falsifiable quant research hypotheses to test via walk-forward "
-                    "and DSR/PBO validation. Never claim guaranteed profits."
-                ),
+                content=build_quant_system_prompt("research_assistant"),
             ),
             Message(role="user", content=f"Question: {question}\nBacktests:\n{backtest_summary}"),
         ]

@@ -64,6 +64,7 @@ export interface BarsResponse {
   timeframe: Timeframe;
   count: number;
   demo: boolean;
+  source?: string;
   bars: BarItem[];
 }
 
@@ -81,6 +82,48 @@ export interface WatchlistItem {
   low: number;
   sparkline: number[];
   demo: boolean;
+  source?: string;
+}
+
+export interface MacroResponse {
+  fear_greed: { value: number; classification: string; timestamp: number } | null;
+  fx_rates: Record<string, number>;
+  sources: string[];
+}
+
+export interface PlaybookChapter {
+  id: string;
+  title: string;
+  category: string;
+  principles: string[];
+  formulas: string[];
+  red_flags: string[];
+}
+
+export interface AiModelProvider {
+  id: string;
+  label: string;
+  configured: boolean;
+  default_model: string;
+  requires_key: boolean;
+}
+
+export interface FundingStatus {
+  mode: "paper" | "live";
+  custody: string;
+  live_broker_locked: boolean;
+  paper_spaces_equity: number;
+  paper_spaces_count: number;
+  brokers: Array<{
+    id: string;
+    name: string;
+    asset_classes: string[];
+    configured: boolean;
+    paper_default: boolean;
+    funding_url: string;
+    funding_method: string;
+  }>;
+  security_checklist: string[];
 }
 
 export interface WatchlistResponse {
@@ -256,9 +299,28 @@ export const toggleStrategy = (id: string, enabled: boolean) =>
 export const fetchAiOutputs = () => apiJson<{ outputs: AuditEvent[] }>("/api/v1/ai/outputs");
 export const fetchAiSpend = () => apiJson<SpendPayload>("/api/v1/ai/spend");
 export const sendAiChat = (question: string) =>
-  apiJson<{ reply: string; provider: string; keys_configured: boolean }>("/api/v1/ai/chat", {
+  apiJson<{
+    reply: string;
+    provider: string;
+    model?: string;
+    mode?: string;
+    keys_configured: boolean;
+  }>("/api/v1/ai/chat", {
     method: "POST",
     body: JSON.stringify({ question }),
+  });
+export const fetchMacro = () => apiJson<MacroResponse>("/api/v1/market/macro");
+export const fetchAiPlaybook = () =>
+  apiJson<{ chapters: PlaybookChapter[] }>("/api/v1/ai/playbook");
+export const fetchAiModels = () =>
+  apiJson<{ role_providers: Record<string, string>; providers: AiModelProvider[] }>(
+    "/api/v1/ai/models"
+  );
+export const fetchFundingStatus = () => apiJson<FundingStatus>("/api/v1/funding/status");
+export const transferSpaceCapital = (id: string, amount: number) =>
+  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/transfer`, {
+    method: "POST",
+    body: JSON.stringify({ amount }),
   });
 export const fetchAudit = (category?: string) =>
   apiJson<{ events: AuditEvent[] }>(
