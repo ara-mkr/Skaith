@@ -133,8 +133,10 @@ export function Field({
   );
 }
 
-export const inputClass =
-  "h-9 w-full rounded-md border border-line-strong bg-ground px-3 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none";
+/** Without a width, for inputs that set their own. */
+export const inputBase =
+  "h-9 rounded-md border border-line-strong bg-ground px-3 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none";
+export const inputClass = `${inputBase} w-full`;
 
 export function Dialog({
   title,

@@ -43,10 +43,10 @@ class Operand(_Strict):
         w = self.window
         names = {
             "price": "price",
-            "sma": f"{w}-day average",
-            "ema": f"{w}-day exponential average",
-            "highest": f"prior {w}-day high",
-            "lowest": f"prior {w}-day low",
+            "sma": f"its {w}-day average",
+            "ema": f"its {w}-day exponential average",
+            "highest": f"its previous {w}-day high",
+            "lowest": f"its previous {w}-day low",
             "rsi": f"RSI({w})",
             "zscore": f"{w}-day z-score",
             "roc": f"{w}-day return",
@@ -57,7 +57,10 @@ class Operand(_Strict):
             "volume_ratio": f"volume vs {w}-day average",
         }
         base = names[self.indicator]
-        return base if self.multiplier == 1.0 else f"{self.multiplier:g} x {base}"
+        if self.multiplier == 1.0:
+            return base
+        gap = self.multiplier - 1.0
+        return f"a line {abs(gap) * 100:.3g}% {'above' if gap > 0 else 'below'} {base}"
 
 
 class Condition(_Strict):
@@ -80,8 +83,15 @@ class Condition(_Strict):
         return self
 
     def describe(self) -> str:
-        right = self.right.describe() if isinstance(self.right, Operand) else f"{self.right:g}"
-        return f"{self.left.describe()} {self.op.replace('_', ' ')} {right}"
+        left, right = self.left.describe(), self.right
+        verb = self.op.replace("_", " ") if "cross" in self.op else f"is {self.op}"
+        if not isinstance(right, Operand):
+            return f"{left} {verb} {right:g}"
+        gap = right.multiplier - 1.0
+        if (self.op == "below" and gap < 0) or (self.op == "above" and gap > 0):
+            plain = right.model_copy(update={"multiplier": 1.0}).describe()
+            return f"{left} is more than {abs(gap) * 100:.3g}% {self.op} {plain}"
+        return f"{left} {verb} {right.describe()}"
 
 
 class Momentum(_Strict):

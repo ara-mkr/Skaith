@@ -375,7 +375,7 @@ def neighbours(spec: StrategySpec, pct: float = 0.20) -> list[tuple[str, Strateg
                         candidate = StrategySpec.model_validate(clone)
                     except ValidationError:
                         continue
-                    label = f"{_label(here)} {value:g} -> {moved:.4g}"
+                    label = f"{_label(here)}: {value:g} to {moved:.4g}"
                     found.append((label, candidate))
 
     visit(raw, ())
@@ -386,13 +386,27 @@ def _uses_vol(spec: StrategySpec) -> bool:
     return spec.sizing.method == "inverse_vol" or spec.sizing.target_volatility is not None
 
 
+_NAMES = {
+    "top_k": "number held",
+    "lookback": "look-back days",
+    "window": "days",
+    "skip": "skipped days",
+    "vol_window": "volatility days",
+    "multiplier": "buffer",
+    "right": "threshold",
+    "min_score": "minimum score",
+    "max_hold_bars": "longest hold",
+}
+
+
 def _label(path: tuple[str | int, ...]) -> str:
-    section = {"entry": "buy rule", "exit": "sell rule", "scores": "momentum", "regime": "regime"}
-    parts = [section.get(str(p), "") for p in path]
-    name = str(path[-1]).replace("_", " ")
-    prefix = " ".join(p for p in parts if p)
+    """Name a setting the way a person would: "sell rule 1 days", "number held"."""
+    section = {"entry": "buy rule", "exit": "sell rule", "scores": "momentum", "regime": "filter"}
+    prefix = " ".join(section[str(p)] for p in path if str(p) in section)
     number = next((f" {int(p) + 1}" for p in reversed(path) if isinstance(p, int)), "")
-    return f"{prefix}{number if prefix else ''} {'threshold' if name == 'right' else name}".strip()
+    name = _NAMES.get(str(path[-1]), str(path[-1]).replace("_", " "))
+    text = f"{prefix}{number} {name}" if prefix else name
+    return text[0].upper() + text[1:]
 
 
 # -- the lab -------------------------------------------------------------------------------------

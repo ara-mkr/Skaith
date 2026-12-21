@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Rules } from "@/components/Rules";
-import { Button, Dialog, Field, inputClass } from "@/components/ui";
+import { Button, Dialog, Field, inputBase, inputClass } from "@/components/ui";
 import { post, type Condition, type Operand, type Spec } from "@/lib/api";
 import { cn } from "@/lib/format";
 
@@ -31,7 +31,7 @@ function OperandInput({ value, onChange, allowed, name }: { value: Operand; onCh
     <span className="flex gap-1.5">
       <select
         aria-label={name}
-        className={cn(inputClass, "w-40")}
+        className={cn(inputBase, "w-40")}
         value={value.indicator}
         onChange={(e) => {
           const indicator = e.target.value;
@@ -49,12 +49,22 @@ function OperandInput({ value, onChange, allowed, name }: { value: Operand; onCh
           type="number"
           aria-label={`${name} days`}
           title="Days"
-          className={cn(inputClass, "w-20")}
+          className={cn(inputBase, "w-20")}
           min={2}
           max={400}
           value={value.window ?? ""}
           onChange={(e) => onChange({ ...value, window: Number(e.target.value) })}
         />
+      )}
+      {value.multiplier !== undefined && value.multiplier !== 1 && (
+        <button
+          type="button"
+          className="px-1 text-[13px] text-soft hover:text-ink"
+          title="Click to remove this offset"
+          onClick={() => onChange({ ...value, multiplier: 1 })}
+        >
+          {value.multiplier > 1 ? "plus" : "minus"} {Number((Math.abs(value.multiplier - 1) * 100).toFixed(1))}%
+        </button>
       )}
     </span>
   );
@@ -79,14 +89,14 @@ function Conditions({ title, join, rows, onChange, min }: { title: string; join:
                   set(i, { ...c, left, right: nowPrice === isPrice ? c.right : nowPrice ? { indicator: "sma", window: 200 } : 0 });
                 }}
               />
-              <select aria-label={`${title} ${i + 1}, comparison`} className={cn(inputClass, "w-36")} value={c.op} onChange={(e) => set(i, { ...c, op: e.target.value as Condition["op"] })}>
+              <select aria-label={`${title} ${i + 1}, comparison`} className={cn(inputBase, "w-36")} value={c.op} onChange={(e) => set(i, { ...c, op: e.target.value as Condition["op"] })}>
                 <option value="above">is above</option>
                 <option value="below">is below</option>
                 <option value="crosses_above">crosses above</option>
                 <option value="crosses_below">crosses below</option>
               </select>
               {typeof c.right === "number" ? (
-                <input type="number" step="any" aria-label={`${title} ${i + 1}, value`} className={cn(inputClass, "w-24")} value={c.right} onChange={(e) => set(i, { ...c, right: Number(e.target.value) })} />
+                <input type="number" step="any" aria-label={`${title} ${i + 1}, value`} className={cn(inputBase, "w-24")} value={c.right} onChange={(e) => set(i, { ...c, right: Number(e.target.value) })} />
               ) : (
                 <OperandInput name={`${title} ${i + 1}, right side`} value={c.right} allowed={PRICE_TYPES} onChange={(right) => set(i, { ...c, right })} />
               )}

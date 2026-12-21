@@ -416,6 +416,10 @@ class Copilot:
             messages.append(Message(m.role, content))
         evidence += [m.text for m in convo.messages if m.role == "user"]
 
+        asked = convo.messages[-2].text
+        earlier = any(m.run_ids or m.search_ids for m in convo.messages[:-1])
+        must_act = not earlier and builtin.parse_request(asked)["action"] != "answer"
+        acted = False
         for turn in range(MAX_STEPS):
             report(turn / MAX_STEPS, "Thinking")
             thinking = self._step(reply, "think", "Thinking")
@@ -428,11 +432,20 @@ class Copilot:
                 if act.action == "answer":
                     if not act.text.strip():
                         raise ValueError("An answer needs text")
+                    if must_act and not acted and turn < 2:
+                        raise ValueError(
+                            "Nothing has been run yet, and promising to do it later is not "
+                            "possible: this answer ends the turn. Reply with an action such as "
+                            "test_strategy now, then answer from its result."
+                        )
+                    if must_act and not acted:
+                        break  # the model will not act, so run the plain reading of the request
                     reply.steps.remove(thinking)
                     reply.text = act.text.strip()
                     reply.unverified = unverified_numbers(reply.text, "\n".join(evidence))
                     return
-                result = self._perform(act, reply, report, asked=convo.messages[-2].text)
+                result = self._perform(act, reply, report, asked=asked)
+                acted = True
             except (ValueError, KeyError, DataUnavailableError) as exc:
                 if reply.steps and reply.steps[-1].status == "running":
                     reply.steps[-1].status = "failed"
@@ -444,6 +457,10 @@ class Copilot:
             payload = json.dumps(result)
             evidence.append(payload)
             messages.append(Message("user", f"TOOL RESULT: {payload}"))
+        if must_act and not acted:
+            reply.steps = [s for s in reply.steps if s.status == "failed"]
+            self._answer_builtin(convo, reply, report)
+            return
         reply.text = self._fallback_summary(reply) or (
             "I could not finish that in a reasonable number of steps. Try asking for one thing."
         )

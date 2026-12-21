@@ -115,7 +115,7 @@ def test_neighbours_move_one_parameter_and_stay_valid() -> None:
     found = dict(neighbours(spec))
     assert len(found) == 6  # two averages and one 2% band, each up and down
     assert all(isinstance(s, StrategySpec) and s != spec for s in found.values())
-    band = [s for label, s in found.items() if "multiplier" in label]
+    band = [s for label, s in found.items() if "buffer" in label]
     assert sorted(s.signal.exit[0].right.multiplier for s in band) == pytest.approx(  # type: ignore[union-attr]
         [0.976, 0.984]
     )

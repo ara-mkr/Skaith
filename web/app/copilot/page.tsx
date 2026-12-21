@@ -214,9 +214,14 @@ function Inner() {
               aria-label="Message"
               className="min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 placeholder:text-muted focus:outline-none"
             />
-            <Button look="primary" type="submit" aria-label="Send" disabled={working || !text.trim()} className="w-9 px-0">
-              <ArrowUp className="size-4" />
-            </Button>
+            <button
+              type="submit"
+              aria-label="Send"
+              disabled={working || !text.trim()}
+              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-ink text-ground transition-colors hover:bg-white disabled:bg-line-strong disabled:text-muted"
+            >
+              <ArrowUp className="size-5" />
+            </button>
           </div>
           {ai && (
             <p className="mt-2 text-[13px] text-muted">

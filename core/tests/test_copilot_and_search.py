@@ -89,10 +89,24 @@ def test_model_proposal_is_validated_tested_and_explained(tmp_path: Path) -> Non
 
 def test_model_cannot_swap_the_requested_ticker(tmp_path: Path) -> None:
     spy = CATALOG["trend_200"].model_dump(mode="json")
-    model = ScriptedModel({"action": "test_strategy", "strategy": spy}, answer("Understood."))
-    reply = talk(build(tmp_path, model), "trend filter on QQQ please").messages[-1]
-    assert reply.run_ids == []
+    model = ScriptedModel(
+        {"action": "test_strategy", "strategy": spy}, answer("Understood."), answer("Understood.")
+    )
+    pilot = build(tmp_path, model)
+    reply = talk(pilot, "trend filter on QQQ please").messages[-1]
+    assert pilot.lab.get(reply.run_ids[0]).spec.universe == ["QQQ"], "falls back to what was asked"
     assert "asked about QQQ" in model.seen[1][-1].content
+
+
+def test_model_cannot_promise_a_test_instead_of_running_it(tmp_path: Path) -> None:
+    promise = answer("I will test that for you and compare the results.")
+    act = {"action": "test_strategy", "strategy_id": "trend_200"}
+    nudged = ScriptedModel(promise, act, answer("Tested."))
+    reply = talk(build(tmp_path / "a", nudged), "test a trend strategy").messages[-1]
+    assert reply.text == "Tested." and len(reply.run_ids) == 1
+    stubborn = ScriptedModel(promise, promise, promise)
+    forced = talk(build(tmp_path / "b", stubborn), "test a trend strategy").messages[-1]
+    assert len(forced.run_ids) == 1 and "Sharpe" in forced.text
 
 
 @pytest.mark.parametrize("attempt", ["place_order", "start_bot", "set_risk_limits", "read_secret"])

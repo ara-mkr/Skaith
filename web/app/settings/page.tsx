@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/ToastProvider";
-import { Button, ErrorNote, Field, Loading, Page, Section, inputClass } from "@/components/ui";
+import { Button, ErrorNote, Field, Loading, Page, Section, inputBase, inputClass } from "@/components/ui";
 import { put, type AppSettings, type NotifyPrefs, type RiskLimits } from "@/lib/api";
 import { cn } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -121,7 +121,7 @@ function NotifyForm({ prefs, save }: { prefs: NotifyPrefs; save: Save }) {
             min={0.5}
             max={50}
             step={0.5}
-            className={cn(inputClass, "h-8 w-20")}
+            className={cn(inputBase, "w-20")}
             value={step}
             onChange={(e) => setStep(e.target.value)}
             onBlur={() => set({ move_step: Math.min(50, Math.max(0.5, Number(step) || 2)) / 100 })}

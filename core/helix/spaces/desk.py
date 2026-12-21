@@ -486,9 +486,6 @@ class PaperDesk:
             self._fill_orders(space, quotes, now)
             if panel is not None and space.status == "running" and not self.kill_switch.is_halted():
                 self._decide(space, panel, now)
-                extra = {o.symbol for o in space.orders} - set(quotes)
-                if extra:  # new symbols: price them on the next pass, never at a stale quote
-                    space.log(now, "info", f"Orders queued for {', '.join(sorted(extra))}")
             self._record_equity(space, now)
             self._notify_move(space)
             self._save(space)

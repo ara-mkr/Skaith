@@ -275,7 +275,7 @@ function Inner() {
                   <b className="font-semibold">
                     {o.side === "buy" ? "Buy" : "Sell"} {o.symbol}
                   </b>
-                  , about {money(o.quantity * o.decision_price)}. <span className="text-soft">{o.reason}</span>
+                  , about {money(o.quantity * o.decision_price)}. <span className="text-soft">{o.reason.charAt(0).toUpperCase() + o.reason.slice(1)}</span>
                 </span>
                 <span className="text-muted">{o.note}</span>
               </li>

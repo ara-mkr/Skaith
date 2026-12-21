@@ -51,8 +51,15 @@ export default function DeskPage() {
             <span className={cn("ml-3 text-lg", tone(data.day_pnl))}>{moneyChange(data.day_pnl)} today</span>
           </p>
           <p className="mt-1 text-soft">
-            {data.total_pnl >= 0 ? "Up" : "Down"} <span className={tone(data.total_pnl)}>{moneyChange(data.total_pnl)}</span> (
-            {pctChange(data.total_pnl / data.capital)}) on {money(data.capital)} of {live ? "paper and real" : "paper"} money.{" "}
+            {Math.abs(data.total_pnl) < 0.005 ? (
+              "No change yet"
+            ) : (
+              <>
+                {data.total_pnl > 0 ? "Up" : "Down"} <span className={tone(data.total_pnl)}>{money(Math.abs(data.total_pnl))}</span> (
+                {pctChange(data.total_pnl / data.capital)})
+              </>
+            )}{" "}
+            on {money(data.capital)} of {live ? "paper and real" : "paper"} money.{" "}
             {pct(data.exposure, 0)} is invested, the rest is cash.
           </p>
           {data.curve.length > 2 && (
@@ -76,7 +83,7 @@ export default function DeskPage() {
         </>
       ) : (
         <>
-          <p className="mb-5 max-w-[60ch] text-lg text-soft">
+          <p className="mb-5 max-w-[75ch] text-lg text-soft">
             Helix tries to prove a strategy wrong before it lets you run it. Nothing is trading yet.
           </p>
           <FirstSteps hasRuns={data.recent_runs.length > 0} />
