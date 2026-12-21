@@ -9,12 +9,15 @@ description = "Self-hosted AI quant trading system with honest backtesting and d
 requires-python = ">=3.12,<3.14"
 license = { text = "MIT" }
 dependencies = [
+    "alpaca-py>=0.33,<1.0",
     "apscheduler>=3.10,<4.0",
+    "ccxt>=4.4,<5.0",
     "duckdb>=1.1,<2.0",
     "fastapi>=0.115,<1.0",
     "httpx>=0.27,<1.0",
     "polars>=1.14,<2.0",
     "psycopg[binary]>=3.2,<4.0",
+    "pyarrow>=18.0,<24.0",
     "pydantic>=2.9,<3.0",
     "pydantic-settings>=2.6,<3.0",
     "sqlalchemy>=2.0,<3.0",
@@ -54,7 +57,7 @@ warn_unreachable = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["apscheduler.*"]
+module = ["apscheduler.*", "alpaca.*", "ccxt.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
