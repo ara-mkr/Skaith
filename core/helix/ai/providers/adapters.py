@@ -294,6 +294,8 @@ class OllamaProvider:
         if schema is not None:
             payload["format"] = schema.model_json_schema()
             payload["think"] = False
+            # Steady formatting, and a ceiling so a confused small model cannot ramble for minutes.
+            payload["options"] = {"num_ctx": 16_384, "temperature": 0.2, "num_predict": 3_000}
         t0 = time.perf_counter()
         owns = self._client is None
         client = self._client or httpx.Client(timeout=self._timeout)

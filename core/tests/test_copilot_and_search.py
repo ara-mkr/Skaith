@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from helix.ai import builtin
-from helix.ai.copilot import Copilot, parse_action, unverified_numbers
+from helix.ai.copilot import Copilot, compare_with_holding, parse_action, unverified_numbers
 from helix.ai.providers.base import LLMResponse, Message
 from helix.audit.log import AuditLog
 from helix.data.history import HistoryStore
@@ -82,7 +82,7 @@ def test_model_proposal_is_validated_tested_and_explained(tmp_path: Path) -> Non
     )
     reply = talk(build(tmp_path, model), "test a trend filter").messages[-1]
     assert reply.status == "done" and len(reply.run_ids) == 1
-    assert "Invalid strategy" in model.seen[1][-1].content
+    assert "not a valid action" in model.seen[1][-1].content
     assert "verdict" in model.seen[2][-1].content
     assert reply.unverified == ["9.99"], "an invented figure must be flagged"
 
@@ -107,6 +107,19 @@ def test_model_cannot_promise_a_test_instead_of_running_it(tmp_path: Path) -> No
     stubborn = ScriptedModel(promise, promise, promise)
     forced = talk(build(tmp_path / "b", stubborn), "test a trend strategy").messages[-1]
     assert len(forced.run_ids) == 1 and "Sharpe" in forced.text
+
+
+def test_request_is_still_tested_when_the_model_cannot_write_it_correctly(tmp_path: Path) -> None:
+    spec = CATALOG["trend_200"].model_dump(mode="json")
+    slip = {"action": "test_strategy", "strategy": {**spec, "exits": {"trailing_stop": True}}}
+    model = ScriptedModel(slip, slip, answer("It did worse than holding."))
+    pilot = build(tmp_path, model)
+    ask = "Hold QQQ only while it is above its 150-day average, with a 10% trailing stop."
+    reply = talk(pilot, ask).messages[-1]
+    built = pilot.lab.get(reply.run_ids[0]).spec
+    assert built.universe == ["QQQ"] and built.exits.trailing_stop == 0.10
+    assert built.signal.entry[0].right.window == 150  # type: ignore[union-attr]
+    assert reply.text == "It did worse than holding."
 
 
 def test_describing_a_strategy_never_turns_into_a_search_for_another_one(tmp_path: Path) -> None:
@@ -173,6 +186,21 @@ def test_builtin_assistant_works_with_no_model(tmp_path: Path) -> None:
     assert "Sharpe" in tested.text
     assert "closed at" in talk(pilot, "how is SPY doing?").messages[-1].text
     assert talk(pilot, "hello").messages[-1].text == builtin.CAPABILITIES
+
+
+def test_comparisons_state_the_direction_correctly(tmp_path: Path) -> None:
+    report = build(tmp_path, None).lab.evaluate(CATALOG["trend_200"])
+    fall = {"max_drawdown": -0.64, "cagr": 0.05, "sharpe": 0.49}
+    hold = {"max_drawdown": -0.83, "cagr": 0.09, "sharpe": 0.48}
+    lines = compare_with_holding(
+        report.model_copy(
+            update={
+                "strategy": report.strategy.model_copy(update=fall),
+                "benchmark": report.benchmark.model_copy(update=hold),
+            }
+        )
+    )
+    assert "WORSE" in lines[0] and "about the same" in lines[1] and "BETTER" in lines[2]
 
 
 def test_number_checker_accepts_rounding_and_flags_inventions() -> None:

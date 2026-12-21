@@ -55,6 +55,8 @@ def pick_port() -> int:
     """Keep one port so the window's saved state survives restarts; fall back when it is taken."""
     for port in (PREFERRED_PORT, 0):
         with socket.socket() as s:
+            if sys.platform != "win32":  # a port closed moments ago is still usable
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
                 s.bind(("127.0.0.1", port))
             except OSError:
