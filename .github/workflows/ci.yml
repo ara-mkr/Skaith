@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, initial-plan, "phase-**"]
+    branches: [main, initial-plan]
   pull_request:
 
 permissions:
@@ -57,6 +57,9 @@ jobs:
   security:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
