@@ -287,6 +287,129 @@ export const evaluatePromotion = (input: PromotionInput) =>
     method: "POST",
     body: JSON.stringify(input),
   });
+export type SpaceStatus = "running" | "paused" | "cooldown" | "depleted";
+export type RiskProfile = "conservative" | "balanced" | "aggressive";
+
+export interface SpacePosition {
+  symbol: string;
+  qty: number;
+  avg_price: number;
+  last_price: number;
+  market_value: number;
+  unrealized_pnl: number;
+}
+
+export interface SpaceTrade {
+  trade_id: string;
+  timestamp: string;
+  symbol: string;
+  side: "buy" | "sell";
+  qty: number;
+  price: number;
+  fee: number;
+  realized_pnl: number;
+  reason: string;
+}
+
+export interface SpaceAlert {
+  alert_id: string;
+  timestamp: string;
+  severity: "info" | "warn" | "critical";
+  title: string;
+  message: string;
+}
+
+export interface SpacePostMortem {
+  id: string;
+  timestamp: string;
+  trigger: string;
+  summary: string;
+  stats: Record<string, number | string>;
+  lessons: string[];
+  next_hypotheses: string[];
+  analyst_mode: "deterministic_rules";
+}
+
+export interface QuantSpace {
+  id: string;
+  name: string;
+  mode: "paper";
+  strategy_id: string;
+  symbols: string[];
+  risk_profile: RiskProfile;
+  starting_capital: number;
+  cash: number;
+  equity: number;
+  peak_equity: number;
+  realized_pnl: number;
+  total_fees: number;
+  max_loss_streak: number;
+  consecutive_losses: number;
+  max_drawdown_pct: number;
+  min_equity_floor: number;
+  status: SpaceStatus;
+  cooldown_reason: string;
+  cooldown_until: string | null;
+  bar_cursor: number;
+  cycles_run: number;
+  positions: Record<string, SpacePosition>;
+  equity_curve: Array<{ timestamp: string; equity: number }>;
+  trades: SpaceTrade[];
+  alerts: SpaceAlert[];
+  post_mortems: SpacePostMortem[];
+  created_at: string;
+  updated_at: string;
+  last_step_at: string | null;
+  demo_data: boolean;
+}
+
+export interface SpacesListResponse {
+  spaces: QuantSpace[];
+  total_equity: number;
+  running_count: number;
+  cooldown_count: number;
+}
+
+export interface CreateSpacePayload {
+  name: string;
+  symbols: string[];
+  strategy_id: string;
+  starting_capital: number;
+  risk_profile: RiskProfile;
+  max_loss_streak: number;
+  max_drawdown_pct?: number;
+  min_equity_floor_pct: number;
+}
+
+export const fetchSpaces = () => apiJson<SpacesListResponse>("/api/v1/spaces");
+export const createSpace = (payload: CreateSpacePayload) =>
+  apiJson<QuantSpace>("/api/v1/spaces", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+export const stepSpace = (id: string, steps: number) =>
+  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/step`, {
+    method: "POST",
+    body: JSON.stringify({ steps }),
+  });
+export const toggleSpaceStatus = (id: string, status: "running" | "paused") =>
+  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/toggle`, {
+    method: "POST",
+    body: JSON.stringify({ status }),
+  });
+export const liquidateSpace = (id: string) =>
+  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/liquidate`, {
+    method: "POST",
+  });
+export const resetSpace = (id: string) =>
+  apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/reset`, {
+    method: "POST",
+  });
+export const deleteSpace = (id: string) =>
+  apiJson<{ deleted: string }>(`/api/v1/spaces/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+
 export const checkLiveGate = (promotion_passed: boolean, confirmation_text: string) =>
   apiJson<LiveGateResult>("/api/v1/promotion/live-check", {
     method: "POST",

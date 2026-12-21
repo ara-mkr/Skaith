@@ -36,7 +36,9 @@ from helix.execution import (
     evaluate_live_gate,
     evaluate_promotion_gate,
 )
+from helix.execution.alerts import AlertDispatcher
 from helix.risk import KillSwitch, KillSwitchState, RiskLimits
+from helix.spaces import CreateSpaceRequest, QuantSpace, SpaceManager
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +110,14 @@ class LoginRequest(BaseModel):
 class LiveCheckRequest(BaseModel):
     promotion_passed: bool = False
     confirmation_text: str = ""
+
+
+class SpaceStepRequest(BaseModel):
+    steps: int = 10
+
+
+class SpaceToggleRequest(BaseModel):
+    status: Literal["running", "paused"]
 
 
 def check_database(database_url: str) -> DatabaseHealth:
@@ -183,6 +193,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def _ks(cfg: Settings) -> KillSwitch:
         return KillSwitch(cfg.helix_data_dir, audit_log=_audit(cfg))
+
+    def _spaces(cfg: Settings) -> SpaceManager:
+        return SpaceManager(
+            cfg.helix_data_dir,
+            audit_log=_audit(cfg),
+            alerts=AlertDispatcher.from_settings(cfg),
+        )
 
     @app.get("/", response_model=RootResponse, tags=["meta"])
     def root(request: Request) -> RootResponse:
@@ -403,6 +420,76 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def evaluate_promotion(body: PromotionInput, request: Request) -> PromotionReport:
         cfg: Settings = request.app.state.settings
         return evaluate_promotion_gate(body, audit_log=_audit(cfg))
+
+    @app.get("/api/v1/spaces", tags=["spaces"])
+    def list_spaces(request: Request) -> dict[str, Any]:
+        cfg: Settings = request.app.state.settings
+        items = _spaces(cfg).list_spaces()
+        return {
+            "spaces": [s.model_dump(mode="json") for s in items],
+            "total_equity": round(sum(s.equity for s in items), 2),
+            "running_count": sum(1 for s in items if s.status == "running"),
+            "cooldown_count": sum(1 for s in items if s.status in {"cooldown", "depleted"}),
+        }
+
+    @app.post("/api/v1/spaces", response_model=QuantSpace, tags=["spaces"])
+    def create_space(body: CreateSpaceRequest, request: Request) -> QuantSpace:
+        cfg: Settings = request.app.state.settings
+        try:
+            return _spaces(cfg).create_space(body)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v1/spaces/{space_id}", response_model=QuantSpace, tags=["spaces"])
+    def get_space(space_id: str, request: Request) -> QuantSpace:
+        cfg: Settings = request.app.state.settings
+        try:
+            return _spaces(cfg).get_space(space_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/v1/spaces/{space_id}/step", response_model=QuantSpace, tags=["spaces"])
+    def step_space(space_id: str, body: SpaceStepRequest, request: Request) -> QuantSpace:
+        cfg: Settings = request.app.state.settings
+        try:
+            return _spaces(cfg).step_space(space_id, steps=body.steps)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/v1/spaces/{space_id}/toggle", response_model=QuantSpace, tags=["spaces"])
+    def toggle_space(space_id: str, body: SpaceToggleRequest, request: Request) -> QuantSpace:
+        cfg: Settings = request.app.state.settings
+        try:
+            return _spaces(cfg).toggle_status(space_id, body.status)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v1/spaces/{space_id}/liquidate", response_model=QuantSpace, tags=["spaces"])
+    def liquidate_space(space_id: str, request: Request) -> QuantSpace:
+        cfg: Settings = request.app.state.settings
+        try:
+            return _spaces(cfg).liquidate_all(space_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/v1/spaces/{space_id}/reset", response_model=QuantSpace, tags=["spaces"])
+    def reset_space(space_id: str, request: Request) -> QuantSpace:
+        cfg: Settings = request.app.state.settings
+        try:
+            return _spaces(cfg).reset_space(space_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.delete("/api/v1/spaces/{space_id}", tags=["spaces"])
+    def delete_space(space_id: str, request: Request) -> dict[str, str]:
+        cfg: Settings = request.app.state.settings
+        try:
+            _spaces(cfg).delete_space(space_id)
+            return {"deleted": space_id}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.post("/api/v1/auth/login", tags=["auth"])
     def auth_login(body: LoginRequest, request: Request) -> dict[str, Any]:

@@ -14,6 +14,7 @@ type PageLike = {
 export const DASHBOARD_ROUTES = [
   { path: "/", heading: /Overview/i },
   { path: "/chart", heading: /Chart/i },
+  { path: "/spaces", heading: /Quant Spaces/i },
   { path: "/backtests", heading: /Backtests/i },
   { path: "/strategies", heading: /Strategies/i },
   { path: "/ai", heading: /AI Analysts/i },

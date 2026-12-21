@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FlaskConical,
+  Layers,
   LayoutGrid,
   ScrollText,
   Settings,
@@ -19,6 +20,7 @@ import { cn } from "@/lib/format";
 export const NAV_ITEMS = [
   { href: "/", label: "Overview", shortLabel: "Overview", icon: LayoutGrid },
   { href: "/chart", label: "Chart", shortLabel: "Chart", icon: CandlestickChart },
+  { href: "/spaces", label: "Spaces", shortLabel: "Spaces", icon: Layers },
   { href: "/backtests", label: "Backtests", shortLabel: "Backtests", icon: FlaskConical },
   { href: "/strategies", label: "Strategies", shortLabel: "Strategies", icon: Activity },
   { href: "/ai", label: "AI Analysts", shortLabel: "AI", icon: Bot },
