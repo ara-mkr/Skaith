@@ -1,24 +1,24 @@
 # Helix Quant Build Progress
 
-- **Current phase:** Phase 8 — Dashboard
-- **Branch:** `phase-8-dashboard` (stacked on `phase-7-execution-live` PR #9)
+All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (#2 → #11).
 
-## Done
-- **Phase 0 — Scaffolding** (PR #2 — all 4 CI checks green)
-- **Phase 1 — Data layer** (PR #3 — all 4 CI checks green)
-- **Phase 2 — Backtesting engine** (PR #4 — all 4 CI checks green; 100% branch coverage on `fills.py`)
-- **Phase 3 — Validation and anti-overfitting** (PR #5 — all 4 CI checks green)
-- **Phase 4 — Strategy library and ML** (PR #6 — all 4 CI checks green)
-- **Phase 5 — AI layer** (PR #7 — all 4 CI checks green)
-- **Phase 6 — Portfolio and risk engine** (PR #8 — all 4 CI checks green; 100% branch coverage on `helix/risk/`)
-- **Phase 7 — Execution and live loop** (PR #9 — all 4 CI checks green)
-- **Phase 8 — Dashboard**
-  - `core/helix/api/auth.py` (Argon2id + optional TOTP + signed HMAC tokens), `secrets_store.py` (Fernet encrypted at rest, booleans only returned), `state.py` (strategy catalog, demo bars up to 100k, backtest runner, risk-loosening detector), expanded `main.py` (REST endpoints for all 7 pages + `/ws/live` WebSocket hub), `helix open` CLI launcher.
-  - `web/`: terminal UI across all 7 routes (`/`, `/chart`, `/backtests`, `/strategies`, `/ai`, `/orders`, `/settings`), interactive `TopBar` kill-switch modal wired to `/api/v1/risk/{kill,reset}`, `TradingChart` (`lightweight-charts` v5 Apache-2.0 with TradingView attribution, volume, SMA 20, AI sentiment pane, markers, 100k-bar stress selector, WS indicator), PWA `manifest.ts` + `icon.svg`, and `web/tests/dashboard.spec.ts`.
-  - Updated `THIRD_PARTY_NOTICES.md`.
+| Phase | Branch | PR | Status |
+|---|---|---|---|
+| 0 — Scaffolding | `phase-0-scaffolding` | #2 | Done (4/4 CI green) |
+| 1 — Data layer | `phase-1-data-layer` | #3 | Done (4/4 CI green; live `ccxt` Kraken smoke test passed) |
+| 2 — Backtesting engine | `phase-2-backtest-engine` | #4 | Done (4/4 CI green; **100% branch coverage on `fills.py`**) |
+| 3 — Validation & anti-overfitting | `phase-3-validation` | #5 | Done (4/4 CI green) |
+| 4 — Strategy library & ML | `phase-4-strategies-ml` | #6 | Done (4/4 CI green; honest WF report in `docs/STRATEGIES.md`) |
+| 5 — AI layer | `phase-5-ai-layer` | #7 | Done (4/4 CI green) |
+| 6 — Portfolio & risk engine | `phase-6-portfolio-risk` | #8 | Done (4/4 CI green; **100% branch coverage on `helix/risk/`**) |
+| 7 — Execution & live loop | `phase-7-execution-live` | #9 | Done (4/4 CI green) |
+| 8 — Dashboard | `phase-8-dashboard` | #10 | Done (4/4 CI green; `lightweight-charts` v5 + 7 routes + PWA) |
+| 9 — Promotion gate & deployment | `phase-9-promotion-deploy` | #11 | In review |
 
-## Next
-- **Phase 9 — Promotion gate and deployment** (`phase-9-promotion-deploy`): enforced promotion checklist (OOS Sharpe ≥ 1.0, DSR ≥ 0.95, PBO ≤ 0.3, holdout passed once, MC 95th DD tolerance, ≥ 30 paper trading days, dashboard sign-off, 10% live ramp), Caddy HTTPS Compose config, Fly.io config, Postgres backup + restore script, expanded `docs/RUNBOOK.md`.
-
-## Known Issues / Notes
-- Live 10y daily / 2y 1m Alpaca pull, 5-day unattended Alpaca paper soak, and headless Chromium Playwright/Lighthouse runs are documented in `docs/DECISIONS.md`.
+## External / User-Action Items Remaining
+These items require user API keys, a live VPS, Chromium, or elapsed calendar trading days:
+1. Live 10y daily / 2y 1m **Alpaca** data pull (`ALPACA_API_KEY` / `ALPACA_SECRET_KEY`).
+2. 5 trading days unattended **Alpaca paper** soak (and ≥ 30 days paper trading before any live promotion).
+3. Headless Chromium Playwright execution and Lighthouse ≥ 90 check against a running stack.
+4. Fresh VPS provisioning test (< 15 min) + live `pg_dump` / restore verification following `docs/RUNBOOK.md`.
+5. Opening the repo in a live GitHub Codespace.
