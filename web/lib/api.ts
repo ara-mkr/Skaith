@@ -108,6 +108,72 @@ export interface AiModelProvider {
   requires_key: boolean;
 }
 
+export type EnsembleStrategy = "single" | "cascade" | "blend" | "vote";
+
+export interface ModelSlot {
+  provider: string;
+  model: string;
+}
+
+export interface EnsembleConfig {
+  strategy: EnsembleStrategy;
+  primary: ModelSlot;
+  secondary: ModelSlot | null;
+  min_cascade_chars: number;
+}
+
+export interface EnsembleStepTrace {
+  slot: "primary" | "secondary";
+  provider: string;
+  model: string;
+  role: string;
+  ok: boolean;
+  latency_ms: number;
+  input_tokens: number;
+  output_tokens: number;
+  text: string;
+  error: string;
+}
+
+export interface EnsembleResult {
+  strategy: EnsembleStrategy;
+  mode: "live_llm" | "partial_live" | "offline_playbook";
+  final_reply: string;
+  escalated: boolean;
+  agreement_score: number | null;
+  total_input_tokens: number;
+  total_output_tokens: number;
+  total_latency_ms: number;
+  steps: EnsembleStepTrace[];
+}
+
+export interface LocalModelInfo {
+  provider: string;
+  name: string;
+  parameter_size: string;
+  quantization: string;
+  family: string;
+  size_gb: number;
+  free_local: boolean;
+}
+
+export interface LocalModelsResponse {
+  models: LocalModelInfo[];
+  sources: Array<{ id: string; base_url: string; online: boolean; install_hint: string }>;
+}
+
+export interface SubscriptionCliItem {
+  id: string;
+  label: string;
+  binary: string;
+  installed: boolean;
+  path: string;
+  auth_mode: string;
+  direct_http_callable: boolean;
+  note: string;
+  docs_url: string;
+}
+
 export interface FundingStatus {
   mode: "paper" | "live";
   custody: string;
@@ -316,6 +382,26 @@ export const fetchAiModels = () =>
   apiJson<{ role_providers: Record<string, string>; providers: AiModelProvider[] }>(
     "/api/v1/ai/models"
   );
+export const fetchLocalModels = () => apiJson<LocalModelsResponse>("/api/v1/ai/local-models");
+export const fetchSubscriptions = () =>
+  apiJson<{ items: SubscriptionCliItem[]; local_cli_exec_enabled: boolean }>(
+    "/api/v1/ai/subscriptions"
+  );
+export const fetchEnsembleConfig = () =>
+  apiJson<{
+    config: EnsembleConfig;
+    strategies: Array<{ id: EnsembleStrategy; label: string; summary: string }>;
+  }>("/api/v1/ai/ensemble");
+export const saveEnsembleConfig = (config: EnsembleConfig) =>
+  apiJson<{ config: EnsembleConfig }>("/api/v1/ai/ensemble", {
+    method: "PUT",
+    body: JSON.stringify(config),
+  });
+export const runEnsembleChat = (question: string, config?: EnsembleConfig) =>
+  apiJson<EnsembleResult>("/api/v1/ai/ensemble/run", {
+    method: "POST",
+    body: JSON.stringify({ question, config }),
+  });
 export const fetchFundingStatus = () => apiJson<FundingStatus>("/api/v1/funding/status");
 export const transferSpaceCapital = (id: string, amount: number) =>
   apiJson<QuantSpace>(`/api/v1/spaces/${encodeURIComponent(id)}/transfer`, {

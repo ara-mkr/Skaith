@@ -299,3 +299,69 @@ class OllamaProvider:
             output_tokens=int(data.get("eval_count", 0)),
             latency_ms=latency,
         )
+
+
+class OpenAICompatibleProvider:
+    """Adapter for any OpenAI-compatible endpoint (LM Studio, vLLM, llama.cpp, OpenRouter)."""
+
+    provider_name = "openai_compat"
+
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str = "",
+        *,
+        default_model: str = "local-model",
+        client: httpx.Client | None = None,
+        timeout_seconds: float = 60.0,
+    ) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._api_key = api_key
+        self.default_model = default_model
+        self._client = client
+        self._timeout = timeout_seconds
+
+    def complete(
+        self,
+        messages: list[Message],
+        schema: type[BaseModel] | None = None,
+        *,
+        model: str | None = None,
+    ) -> LLMResponse:
+        chosen = model or self.default_model
+        wire_msgs = [{"role": m.role, "content": m.content} for m in messages]
+        if schema is not None:
+            wire_msgs.insert(
+                0,
+                {"role": "system", "content": _schema_instruction(schema).strip()},
+            )
+        payload: dict[str, object] = {"model": chosen, "messages": wire_msgs}
+        headers = {"Content-Type": "application/json"}
+        if self._api_key:
+            headers["Authorization"] = f"Bearer {self._api_key}"
+        t0 = time.perf_counter()
+        owns = self._client is None
+        client = self._client or httpx.Client(timeout=self._timeout)
+        try:
+            resp = client.post(
+                f"{self._base_url}/chat/completions",
+                headers=headers,
+                json=payload,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+        finally:
+            if owns:
+                client.close()
+        latency = (time.perf_counter() - t0) * 1000.0
+        choices = data.get("choices") or [{}]
+        text = str((choices[0].get("message") or {}).get("content", ""))
+        usage = data.get("usage") or {}
+        return LLMResponse(
+            provider=self.provider_name,
+            model=chosen,
+            text=text,
+            input_tokens=int(usage.get("prompt_tokens", 0)),
+            output_tokens=int(usage.get("completion_tokens", 0)),
+            latency_ms=latency,
+        )

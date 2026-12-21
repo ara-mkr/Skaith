@@ -17,6 +17,13 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from helix import __version__
+from helix.ai.ensemble_router import (
+    EnsembleConfig,
+    EnsembleResult,
+    describe_strategies,
+    run_ensemble,
+)
+from helix.ai.local_discovery import detect_cli_subscriptions, discover_local_models
 from helix.ai.providers.adapters import (
     DEFAULT_ANTHROPIC_MODEL,
     DEFAULT_GEMINI_MODEL,
@@ -25,9 +32,10 @@ from helix.ai.providers.adapters import (
     AnthropicProvider,
     GeminiProvider,
     OllamaProvider,
+    OpenAICompatibleProvider,
     OpenAIProvider,
 )
-from helix.ai.providers.base import Message
+from helix.ai.providers.base import LLMProvider, Message
 from helix.ai.quant_playbook import (
     build_quant_system_prompt,
     offline_playbook_response,
@@ -118,6 +126,11 @@ class RiskUpdateRequest(BaseModel):
 
 class AIChatRequest(BaseModel):
     question: str
+
+
+class EnsembleRunRequest(BaseModel):
+    question: str
+    config: EnsembleConfig | None = None
 
 
 class LoginRequest(BaseModel):
@@ -376,6 +389,76 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ai_playbook() -> dict[str, Any]:
         return {"chapters": serialize_playbook()}
 
+    @app.get("/api/v1/ai/local-models", tags=["ai"])
+    def ai_local_models(request: Request) -> dict[str, Any]:
+        cfg: Settings = request.app.state.settings
+        compat = os.environ.get("LOCAL_LLM_BASE_URL", "")
+        return discover_local_models(cfg.ollama_base_url, compat)
+
+    @app.get("/api/v1/ai/subscriptions", tags=["ai"])
+    def ai_subscriptions() -> dict[str, Any]:
+        return {
+            "items": detect_cli_subscriptions(),
+            "local_cli_exec_enabled": os.environ.get("HELIX_ENABLE_LOCAL_CLI") == "1",
+        }
+
+    @app.get("/api/v1/ai/ensemble", tags=["ai"])
+    def get_ensemble_config(request: Request) -> dict[str, Any]:
+        dash: DashboardState = request.app.state.dashboard
+        return {
+            "config": dash.ensemble_config.model_dump(mode="json"),
+            "strategies": describe_strategies(),
+        }
+
+    @app.put("/api/v1/ai/ensemble", tags=["ai"])
+    def update_ensemble_config(body: EnsembleConfig, request: Request) -> dict[str, Any]:
+        dash: DashboardState = request.app.state.dashboard
+        dash.ensemble_config = body
+        return {"config": dash.ensemble_config.model_dump(mode="json")}
+
+    @app.post("/api/v1/ai/ensemble/run", response_model=EnsembleResult, tags=["ai"])
+    def run_ai_ensemble(body: EnsembleRunRequest, request: Request) -> EnsembleResult:
+        cfg: Settings = request.app.state.settings
+        dash: DashboardState = request.app.state.dashboard
+        active_cfg = body.config or dash.ensemble_config
+        compat_url = os.environ.get("LOCAL_LLM_BASE_URL", "").strip()
+        compat_key = os.environ.get("LOCAL_LLM_API_KEY", "").strip()
+        allow_ollama = os.environ.get("HELIX_ENABLE_LIVE_OLLAMA", "1") != "0"
+
+        def _resolve(name: str) -> LLMProvider | None:
+            if name == "anthropic" and cfg.anthropic_enabled:
+                return AnthropicProvider(cfg.anthropic_api_key.get_secret_value())
+            if name == "openai" and cfg.openai_enabled:
+                return OpenAIProvider(cfg.openai_api_key.get_secret_value())
+            if name == "gemini" and cfg.gemini_enabled:
+                return GeminiProvider(cfg.gemini_api_key.get_secret_value())
+            if name == "ollama" and allow_ollama and cfg.ollama_enabled:
+                return OllamaProvider(cfg.ollama_base_url)
+            if name == "openai_compat" and compat_url:
+                return OpenAICompatibleProvider(compat_url, compat_key)
+            return None
+
+        result = run_ensemble(
+            body.question,
+            active_cfg,
+            _resolve,
+            context=f"{len(dash.backtest_runs)} backtest runs loaded",
+        )
+        _audit(cfg).append(
+            category="llm",
+            action=f"ensemble_{active_cfg.strategy}",
+            payload={
+                "strategy": result.strategy,
+                "mode": result.mode,
+                "escalated": result.escalated,
+                "agreement_score": result.agreement_score,
+                "total_tokens": result.total_input_tokens + result.total_output_tokens,
+                "total_latency_ms": result.total_latency_ms,
+                "models": [f"{s.provider}:{s.model}" for s in result.steps],
+            },
+        )
+        return result
+
     @app.get("/api/v1/ai/models", tags=["ai"])
     def ai_models(request: Request) -> dict[str, Any]:
         cfg: Settings = request.app.state.settings
@@ -410,6 +493,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "configured": cfg.gemini_enabled,
                     "default_model": DEFAULT_GEMINI_MODEL,
                     "requires_key": True,
+                },
+                {
+                    "id": "openai_compat",
+                    "label": "OpenAI-Compatible (LM Studio / OpenRouter / vLLM)",
+                    "configured": bool(os.environ.get("LOCAL_LLM_BASE_URL", "").strip()),
+                    "default_model": "local-model",
+                    "requires_key": False,
                 },
             ],
         }

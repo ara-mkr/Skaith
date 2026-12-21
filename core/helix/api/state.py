@@ -9,6 +9,7 @@ import numpy as np
 import polars as pl
 from fastapi import WebSocket
 
+from helix.ai.ensemble_router import EnsembleConfig
 from helix.backtest import ALPACA_EQUITY_COSTS, BacktestConfig, BacktestEngine, compute_metrics
 from helix.data.sources.free_market import fetch_free_bars
 from helix.risk.limits import RiskLimits
@@ -360,4 +361,5 @@ class DashboardState:
             "daily_briefing": "ollama",
         }
         self.risk_limits = RiskLimits()
+        self.ensemble_config = EnsembleConfig()
         self.ws_clients: list[WebSocket] = []
