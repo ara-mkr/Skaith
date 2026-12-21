@@ -1,0 +1,2 @@
+# Non-secret dummy test fixture ("test-secret-key-at-least-32-chars-long"), replaced by "0" * 32.
+b35a8612675637f89c818f112bd5392c338a4c8b:core/tests/test_api_dashboard.py:generic-api-key:63

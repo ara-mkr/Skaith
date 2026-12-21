@@ -60,7 +60,7 @@ def test_dashboard_rest_and_websocket_endpoints(
     settings = Settings(
         _env_file=None,  # type: ignore[call-arg]
         helix_data_dir=tmp_path,
-        helix_secret_key="test-secret-key-at-least-32-chars-long",  # type: ignore[arg-type]
+        helix_secret_key="0" * 32,  # type: ignore[arg-type]
         database_url="sqlite:///:memory:",
     )
     client = TestClient(create_app(settings))
