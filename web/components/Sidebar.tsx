@@ -26,7 +26,7 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-[#23232a] bg-[#0f0f12]">
+    <aside className="flex w-52 shrink-0 flex-col border-r border-[#23232a] bg-[#0f0f12]">
       <div className="flex h-12 items-center gap-2 border-b border-[#23232a] px-4">
         <div className="flex h-6 w-6 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-400">
           H
@@ -35,11 +35,11 @@ export function Sidebar() {
           <span className="text-xs font-semibold tracking-wider text-zinc-100">
             HELIX QUANT
           </span>
-          <span className="text-[10px] text-zinc-500">PHASE 0 SCAFFOLD</span>
+          <span className="text-[10px] text-zinc-500">TERMINAL</span>
         </div>
       </div>
 
-      <nav className="flex-1 space-y-0.5 p-2">
+      <nav className="flex-1 space-y-0.5 p-2" aria-label="Primary navigation">
         {NAV_ITEMS.map((item) => {
           const isActive =
             item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
