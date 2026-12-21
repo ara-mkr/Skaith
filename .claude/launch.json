@@ -39,27 +39,6 @@
         "3000"
       ],
       "port": 3000
-    },
-    {
-      "name": "check",
-      "runtimeExecutable": "env",
-      "runtimeArgs": [
-        "HELIX_DATA_DIR=/private/tmp/claude-501/s/161359324085/scratchpad/lab2",
-        "HELIX_WEB_DIR=/private/tmp/claude-501/s/161359324085/scratchpad/site/out",
-        "uv",
-        "run",
-        "--project",
-        "core",
-        "uvicorn",
-        "helix.api.main:app",
-        "--app-dir",
-        "core",
-        "--host",
-        "127.0.0.1",
-        "--port",
-        "8021"
-      ],
-      "port": 8021
     }
   ]
 }
