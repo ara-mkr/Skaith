@@ -1,0 +1,42 @@
+# Production override for VPS deployment with Caddy automatic HTTPS & daily backups.
+# Usage: docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${HELIX_DOMAIN:-localhost}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  postgres:
+    restart: always
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backups:/backups
+
+  api:
+    restart: always
+    environment:
+      HELIX_MODE: ${HELIX_MODE:-paper}
+      HELIX_API_CORS_ORIGINS: https://${HELIX_DOMAIN:-localhost}
+
+  worker:
+    restart: always
+
+  web:
+    restart: always
+
+volumes:
+  caddy_data:
+  caddy_config:
