@@ -1,0 +1,25 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy
+
+RUN pip install --no-cache-dir uv==0.12.4 \
+    && useradd --create-home --shell /bin/bash helix
+
+WORKDIR /app
+
+COPY pyproject.toml uv.lock ./
+COPY helix ./helix
+
+RUN uv sync --no-dev --frozen \
+    && mkdir -p /app/data \
+    && chown -R helix:helix /app
+
+ENV PATH="/app/.venv/bin:$PATH"
+
+USER helix
+
+EXPOSE 8000
+
+CMD ["uvicorn", "helix.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
