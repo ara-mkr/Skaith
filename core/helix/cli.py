@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import subprocess
+import webbrowser
 from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -100,6 +103,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     reset_parser.add_argument("--confirm", required=True)
     reset_parser.add_argument("--data-dir", default=None)
+
+    open_parser = subparsers.add_parser(
+        "open", help="Open the Helix Quant dashboard in a standalone Chrome app window."
+    )
+    open_parser.add_argument("--url", default="http://localhost:3000")
 
     return parser
 
@@ -236,6 +244,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps({"error": str(exc)}))
             return 1
         print(json.dumps(state.model_dump(mode="json"), indent=2))
+        return 0
+
+    if args.command == "open":
+        url = str(args.url)
+        for binary in ("google-chrome", "chromium", "chromium-browser"):
+            path = shutil.which(binary)
+            if path:
+                subprocess.Popen([path, f"--app={url}"])  # noqa: S603
+                print(json.dumps({"opened": url, "browser": path}))
+                return 0
+        webbrowser.open(url)
+        print(json.dumps({"opened": url, "browser": "default"}))
         return 0
 
     parser.error(f"Unknown command: {args.command}")
