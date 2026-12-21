@@ -47,3 +47,7 @@
 ## 2026-12-20 — Phase 5 LLM adapters over `httpx` REST endpoints
 - **Problem:** Bundling four vendor SDKs (`anthropic`, `openai`, `google-genai`, `ollama`) adds substantial version churn and transitive dependencies.
 - **Fix:** Implemented thin, strictly typed `httpx` REST adapters behind the single `LLMProvider` protocol in `helix/ai/providers/adapters.py`, using current verified API model IDs (`claude-sonnet-5-5`, `gpt-6.2-sol`, `gemini-4-hydrogen`, Ollama `llama3.2`) and clean `httpx.MockTransport` unit tests.
+
+## 2026-12-20 — Phase 7 5-day unattended Alpaca paper soak
+- **Problem:** Running 5 consecutive trading days unattended on Alpaca paper requires real Alpaca paper keys and 5 calendar trading days of wall-clock uptime.
+- **Fix:** Built and deterministically verified `PaperSimBroker`, `AlpacaBroker` (paper default), `CcxtBroker` (sandbox default), 3-gate live lock, persisted idempotent `OrderManager` restart recovery (zero duplicates), minute-cadence `reconcile_positions` (halt + alert on drift), and `TradingLoop`. The live 5-day Alpaca paper soak remains documented as pending user credentials and elapsed trading days.
