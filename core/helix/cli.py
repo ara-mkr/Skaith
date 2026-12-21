@@ -9,6 +9,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from helix import __version__
+from helix.audit import AuditLog
 from helix.config import get_settings
 from helix.data.quality import check_bars_quality
 from helix.data.sources import DataSourceConfigError
@@ -21,6 +22,7 @@ from helix.data.sources.sec_edgar import SecEdgarSource
 from helix.data.store import DataStore
 from helix.data.universe import BUILTIN_UNIVERSES, seed_builtin_universe
 from helix.domain.types import AssetClass, Timeframe
+from helix.risk import KillSwitch
 
 
 def _parse_iso_datetime(value: str) -> datetime:
@@ -85,6 +87,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     seed_parser.add_argument("--name", required=True, choices=sorted(BUILTIN_UNIVERSES.keys()))
     seed_parser.add_argument("--data-dir", default=None)
+
+    kill_parser = subparsers.add_parser(
+        "kill", help="Trigger the persistent kill switch and halt all trading."
+    )
+    kill_parser.add_argument("--reason", default="cli_manual_kill")
+    kill_parser.add_argument("--flatten", action="store_true")
+    kill_parser.add_argument("--data-dir", default=None)
+
+    reset_parser = subparsers.add_parser(
+        "kill-reset", help="Manually reset the kill switch (requires --confirm RESET)."
+    )
+    reset_parser.add_argument("--confirm", required=True)
+    reset_parser.add_argument("--data-dir", default=None)
 
     return parser
 
@@ -203,6 +218,25 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "data":
         return _handle_data(args)
+
+    if args.command == "kill":
+        settings = get_settings()
+        data_dir = Path(args.data_dir) if args.data_dir else settings.helix_data_dir
+        ks = KillSwitch(data_dir, audit_log=AuditLog(data_dir))
+        print(json.dumps(ks.trigger(args.reason, flatten=args.flatten), indent=2))
+        return 0
+
+    if args.command == "kill-reset":
+        settings = get_settings()
+        data_dir = Path(args.data_dir) if args.data_dir else settings.helix_data_dir
+        ks = KillSwitch(data_dir, audit_log=AuditLog(data_dir))
+        try:
+            state = ks.reset(args.confirm)
+        except ValueError as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(state.model_dump(mode="json"), indent=2))
+        return 0
 
     parser.error(f"Unknown command: {args.command}")
 

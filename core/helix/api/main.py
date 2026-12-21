@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from sqlalchemy import create_engine, text
@@ -16,7 +16,9 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from helix import __version__
+from helix.audit import AuditLog
 from helix.config import HelixMode, Settings, get_settings
+from helix.risk import KillSwitch, KillSwitchState
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +48,19 @@ class RootResponse(BaseModel):
     mode: HelixMode
     docs: str
     health: str
+
+
+class KillRequest(BaseModel):
+    """Request body for POST /api/v1/risk/kill."""
+
+    reason: str = "api_manual_kill"
+    flatten: bool = False
+
+
+class KillResetRequest(BaseModel):
+    """Request body for POST /api/v1/risk/reset."""
+
+    confirmation: str
 
 
 def check_database(database_url: str) -> DatabaseHealth:
@@ -136,6 +151,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             database=check_database(cfg.database_url),
             features=cfg.feature_flags(),
         )
+
+    @app.get("/api/v1/risk/status", response_model=KillSwitchState, tags=["risk"])
+    def risk_status(request: Request) -> KillSwitchState:
+        cfg: Settings = request.app.state.settings
+        return KillSwitch(cfg.helix_data_dir, audit_log=AuditLog(cfg.helix_data_dir)).state()
+
+    @app.post("/api/v1/risk/kill", tags=["risk"])
+    def trigger_kill(body: KillRequest, request: Request) -> dict[str, object]:
+        cfg: Settings = request.app.state.settings
+        ks = KillSwitch(cfg.helix_data_dir, audit_log=AuditLog(cfg.helix_data_dir))
+        return ks.trigger(body.reason, flatten=body.flatten)
+
+    @app.post("/api/v1/risk/reset", response_model=KillSwitchState, tags=["risk"])
+    def reset_kill(body: KillResetRequest, request: Request) -> KillSwitchState:
+        cfg: Settings = request.app.state.settings
+        ks = KillSwitch(cfg.helix_data_dir, audit_log=AuditLog(cfg.helix_data_dir))
+        try:
+            return ks.reset(body.confirmation)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return app
 
