@@ -8,10 +8,11 @@ from pydantic import BaseModel
 
 # Approximate USD per 1M tokens (configurable per deployment; Ollama is self-hosted $0).
 DEFAULT_PRICE_PER_M_TOKENS: dict[str, tuple[float, float]] = {
-    "anthropic": (3.0, 15.0),
+    "anthropic": (4.0, 20.0),
     "openai": (2.5, 10.0),
     "gemini": (1.25, 5.0),
     "ollama": (0.0, 0.0),
+    "openai_compat": (0.0, 0.0),
 }
 
 

@@ -15,10 +15,14 @@ from pydantic import BaseModel
 
 from helix.ai.providers.base import LLMResponse, Message
 
-DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5"
+DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-6"
 DEFAULT_OPENAI_MODEL = "gpt-6.2-sol"
 DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 DEFAULT_OLLAMA_MODEL = "llama3.2"
+
+
+class LLMRefusedError(RuntimeError):
+    """The provider answered, but declined the request for policy reasons."""
 
 
 def _schema_instruction(schema: type[BaseModel] | None) -> str:
@@ -52,7 +56,7 @@ class AnthropicProvider:
         *,
         default_model: str = DEFAULT_ANTHROPIC_MODEL,
         client: httpx.Client | None = None,
-        timeout_seconds: float = 30.0,
+        timeout_seconds: float = 180.0,
     ) -> None:
         self._api_key = api_key
         self.default_model = default_model
@@ -71,7 +75,8 @@ class AnthropicProvider:
         system_prompt += _schema_instruction(schema)
         payload = {
             "model": chosen,
-            "max_tokens": 1024,
+            # Thinking counts towards this limit; a small cap would cut answers off mid-sentence.
+            "max_tokens": 16_000,
             "system": system_prompt.strip(),
             "messages": chat,
         }
@@ -94,7 +99,13 @@ class AnthropicProvider:
                 client.close()
         latency = (time.perf_counter() - t0) * 1000.0
         blocks = data.get("content") or []
-        text = "".join(str(b.get("text", "")) for b in blocks if isinstance(b, dict))
+        text = "".join(
+            str(b.get("text", ""))
+            for b in blocks
+            if isinstance(b, dict) and b.get("type") == "text"
+        )
+        if data.get("stop_reason") == "refusal":
+            raise LLMRefusedError("The model declined to answer this request")
         usage = data.get("usage") or {}
         return LLMResponse(
             provider=self.provider_name,
@@ -117,7 +128,7 @@ class OpenAIProvider:
         *,
         default_model: str = DEFAULT_OPENAI_MODEL,
         client: httpx.Client | None = None,
-        timeout_seconds: float = 30.0,
+        timeout_seconds: float = 180.0,
     ) -> None:
         self._api_key = api_key
         self.default_model = default_model
@@ -184,7 +195,7 @@ class GeminiProvider:
         *,
         default_model: str = DEFAULT_GEMINI_MODEL,
         client: httpx.Client | None = None,
-        timeout_seconds: float = 30.0,
+        timeout_seconds: float = 180.0,
     ) -> None:
         self._api_key = api_key
         self.default_model = default_model
@@ -219,7 +230,8 @@ class GeminiProvider:
         owns = self._client is None
         client = self._client or httpx.Client(timeout=self._timeout)
         try:
-            resp = client.post(url, params={"key": self._api_key}, json=payload)
+            # Header, not query string: URLs end up in logs and proxies.
+            resp = client.post(url, headers={"x-goog-api-key": self._api_key}, json=payload)
             resp.raise_for_status()
             data = resp.json()
         finally:
@@ -251,7 +263,7 @@ class OllamaProvider:
         *,
         default_model: str = DEFAULT_OLLAMA_MODEL,
         client: httpx.Client | None = None,
-        timeout_seconds: float = 60.0,
+        timeout_seconds: float = 300.0,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self.default_model = default_model
@@ -276,9 +288,12 @@ class OllamaProvider:
             "model": chosen,
             "messages": wire_msgs,
             "stream": False,
+            # The default context window is small and Ollama truncates silently past it.
+            "options": {"num_ctx": 16_384},
         }
         if schema is not None:
-            payload["format"] = "json"
+            payload["format"] = schema.model_json_schema()
+            payload["think"] = False
         t0 = time.perf_counter()
         owns = self._client is None
         client = self._client or httpx.Client(timeout=self._timeout)
@@ -313,7 +328,7 @@ class OpenAICompatibleProvider:
         *,
         default_model: str = "local-model",
         client: httpx.Client | None = None,
-        timeout_seconds: float = 60.0,
+        timeout_seconds: float = 300.0,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key

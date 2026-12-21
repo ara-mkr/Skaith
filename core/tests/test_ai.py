@@ -84,7 +84,8 @@ def test_all_four_rest_providers_via_mock_transport() -> None:
                 },
             )
         if "generativelanguage.googleapis.com" in url:
-            assert "key=dummy-gem" in url
+            assert "dummy-gem" not in url, "keys must never appear in a URL"
+            assert request.headers["x-goog-api-key"] == "dummy-gem"
             return httpx.Response(
                 200,
                 json={

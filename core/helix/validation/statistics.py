@@ -182,7 +182,7 @@ class PBOResult(BaseModel):
 def _col_sharpe(mat: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
     means = np.mean(mat, axis=0)
     stds = np.std(mat, axis=0, ddof=1)
-    return np.where(stds > 1e-12, means / stds, 0.0)
+    return np.divide(means, stds, out=np.zeros_like(means), where=stds > 1e-12)
 
 
 def probability_of_backtest_overfitting(
