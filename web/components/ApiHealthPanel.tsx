@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchHealth, getApiBaseUrl, type HealthResponse } from "@/lib/api";
+import { cn } from "@/lib/format";
 
 type HealthState =
   | { kind: "loading" }
@@ -13,110 +14,86 @@ export function ApiHealthPanel() {
 
   useEffect(() => {
     const controller = new AbortController();
-
     fetchHealth(controller.signal)
       .then((data) => setState({ kind: "ok", data }))
       .catch((err: unknown) => {
-        if (controller.signal.aborted) {
-          return;
-        }
+        if (controller.signal.aborted) return;
         const message = err instanceof Error ? err.message : "Unable to reach API";
         setState({ kind: "error", message });
       });
-
     return () => controller.abort();
   }, []);
 
   if (state.kind === "loading") {
     return (
-      <div className="rounded border border-[#23232a] bg-[#0f0f12] p-4">
-        <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-          API Health
+      <section className="rounded border border-[#2A2E39] bg-[#161A25] px-4 py-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#787B86]">
+            System Status
+          </h2>
+          <span className="font-mono text-[10px] text-[#787B86]">Checking…</span>
         </div>
-        <p className="mt-2 font-mono text-xs text-zinc-400">
-          Checking {getApiBaseUrl()}/health…
-        </p>
-      </div>
+      </section>
     );
   }
 
   if (state.kind === "error") {
     return (
-      <div className="rounded border border-amber-500/30 bg-[#0f0f12] p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-            API Health
-          </span>
-          <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
-            OFFLINE
+      <section className="rounded border border-[#2A2E39] bg-[#161A25] px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#787B86]">
+            System Status
+          </h2>
+          <span className="font-mono text-[10px] font-semibold text-[#F23645]">
+            API OFFLINE
           </span>
         </div>
-        <p className="mt-2 font-mono text-xs text-zinc-400">
-          Could not reach {getApiBaseUrl()}/health ({state.message}). Start the API service with{" "}
-          <code className="text-zinc-200">docker compose up</code>.
+        <p className="mt-1.5 font-mono text-[11px] text-[#787B86]">
+          Cannot reach {getApiBaseUrl()}/health ({state.message}). Start backend via{" "}
+          <code className="text-[#D1D4DC]">docker compose up</code>.
         </p>
-      </div>
+      </section>
     );
   }
 
   const { data } = state;
-  const enabledFeatures = Object.entries(data.features)
-    .filter(([, enabled]) => enabled)
-    .map(([name]) => name);
+  const featureEntries = Object.entries(data.features);
+  const enabledCount = featureEntries.filter(([, on]) => on).length;
 
   return (
-    <div className="rounded border border-[#23232a] bg-[#0f0f12] p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-          API Health
-        </span>
-        <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-          OK · v{data.version}
-        </span>
+    <section className="rounded border border-[#2A2E39] bg-[#161A25]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2A2E39] px-4 py-2.5">
+        <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#B2B5BE]">
+          System &amp; Integrations
+        </h2>
+        <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+          <span className="inline-flex items-center gap-1.5 text-[#D1D4DC]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#089981]" aria-hidden="true" />
+            v{data.version}
+          </span>
+          <span className="text-[#787B86]">
+            DB: <span className="text-[#D1D4DC]">{data.database.dialect}</span>
+          </span>
+          <span className="text-[#787B86]">
+            Keys: <span className="text-[#D1D4DC]">{enabledCount}/{featureEntries.length}</span>
+          </span>
+        </div>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-        <div>
-          <dt className="text-zinc-500">Mode</dt>
-          <dd className="mt-0.5 font-mono uppercase text-zinc-100">{data.mode}</dd>
-        </div>
-        <div>
-          <dt className="text-zinc-500">Database</dt>
-          <dd className="mt-0.5 font-mono text-zinc-100">
-            {data.database.dialect} ({data.database.status})
-          </dd>
-        </div>
-        <div>
-          <dt className="text-zinc-500">Enabled Keys</dt>
-          <dd className="mt-0.5 font-mono tabular-nums text-zinc-100">
-            {enabledFeatures.length}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-zinc-500">Endpoint</dt>
-          <dd className="mt-0.5 truncate font-mono text-zinc-300">{getApiBaseUrl()}</dd>
-        </div>
-      </dl>
-
-      <div className="mt-3 border-t border-[#23232a] pt-3">
-        <div className="text-[10px] uppercase tracking-wider text-zinc-500">
-          Integration Flags
-        </div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {Object.entries(data.features).map(([name, enabled]) => (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5">
+        {featureEntries.map(([name, enabled]) => (
+          <div key={name} className="flex items-center gap-1.5 font-mono text-[11px]">
             <span
-              key={name}
-              className={`rounded border px-2 py-0.5 font-mono text-[10px] ${
-                enabled
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                  : "border-[#23232a] bg-zinc-900 text-zinc-500"
-              }`}
-            >
-              {name}: {enabled ? "on" : "off"}
-            </span>
-          ))}
-        </div>
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                enabled ? "bg-[#089981]" : "bg-[#363A45]"
+              )}
+              aria-hidden="true"
+            />
+            <span className={enabled ? "text-[#D1D4DC]" : "text-[#787B86]"}>{name}</span>
+          </div>
+        ))}
       </div>
-    </div>
+    </section>
   );
 }

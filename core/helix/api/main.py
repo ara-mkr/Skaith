@@ -21,7 +21,9 @@ from helix.api.auth import create_session_token, verify_password, verify_totp
 from helix.api.secrets_store import EncryptedSettingsStore
 from helix.api.state import (
     MANAGED_SECRET_KEYS,
+    TIMEFRAME_STEPS,
     DashboardState,
+    build_demo_watchlist,
     generate_demo_bars,
     is_risk_loosened,
     run_demo_backtest,
@@ -244,14 +246,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     @app.get("/api/v1/bars", tags=["dashboard"])
-    def bars(symbol: str = "SPY", count: int = 500) -> dict[str, Any]:
-        items = generate_demo_bars(symbol, count=count)
+    def bars(symbol: str = "SPY", count: int = 500, timeframe: str = "1D") -> dict[str, Any]:
+        tf = timeframe if timeframe in TIMEFRAME_STEPS else "1D"
+        items = generate_demo_bars(symbol, count=count, timeframe=tf)
         return {
             "symbol": symbol.upper(),
+            "timeframe": tf,
             "count": len(items),
             "demo": True,
             "bars": items,
         }
+
+    @app.get("/api/v1/watchlist", tags=["dashboard"])
+    def watchlist() -> dict[str, Any]:
+        return {"items": build_demo_watchlist(), "demo": True}
 
     @app.get("/api/v1/backtests", tags=["backtests"])
     def list_backtests(request: Request) -> dict[str, Any]:

@@ -66,14 +66,22 @@ def test_dashboard_rest_and_websocket_endpoints(
     client = TestClient(create_app(settings))
 
     assert client.get("/api/v1/overview").status_code == 200
-    assert client.get("/api/v1/bars?symbol=SPY&count=50").json()["count"] == 50
+    bars_res = client.get("/api/v1/bars?symbol=SPY&count=50&timeframe=15m").json()
+    assert bars_res["count"] == 50 and bars_res["timeframe"] == "15m"
+    wl_res = client.get("/api/v1/watchlist").json()
+    assert len(wl_res["items"]) == 12 and wl_res["demo"] is True
 
     run = client.post(
         "/api/v1/backtests/run",
         json={"strategy_id": "ts_momentum", "symbol": "SPY", "bars": 280},
     )
     assert run.status_code == 200
-    assert "metrics" in run.json()
+    run_body = run.json()
+    assert "metrics" in run_body
+    assert "benchmark_curve" in run_body
+    assert "drawdown_curve" in run_body
+    assert "monthly_returns" in run_body
+    assert "trades" in run_body
     assert len(client.get("/api/v1/backtests").json()["runs"]) == 1
 
     assert len(client.get("/api/v1/strategies").json()["strategies"]) == 8

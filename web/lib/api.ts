@@ -1,3 +1,5 @@
+export type Timeframe = "1m" | "5m" | "15m" | "1h" | "4h" | "1D" | "1W";
+
 export interface DatabaseHealth {
   dialect: string;
   status: "ok" | "unavailable";
@@ -59,14 +61,53 @@ export interface BarItem {
 
 export interface BarsResponse {
   symbol: string;
+  timeframe: Timeframe;
   count: number;
   demo: boolean;
   bars: BarItem[];
 }
 
+export interface WatchlistItem {
+  symbol: string;
+  name: string;
+  asset_class: "ETF" | "Equity" | "Crypto";
+  last: number;
+  change: number;
+  change_pct: number;
+  volume: number;
+  rvol: number;
+  rsi14: number;
+  high: number;
+  low: number;
+  sparkline: number[];
+  demo: boolean;
+}
+
+export interface WatchlistResponse {
+  items: WatchlistItem[];
+  demo: boolean;
+}
+
+export interface BacktestTrade {
+  fill_id: string;
+  timestamp: string;
+  symbol: string;
+  side: string;
+  quantity: number;
+  price: number;
+  total_cost: number;
+}
+
+export interface MonthlyReturn {
+  year: number;
+  month: number;
+  return_pct: number;
+}
+
 export interface BacktestRun {
   strategy_id: string;
   symbol: string;
+  bars_count?: number;
   demo_data: boolean;
   created_at: string;
   metrics: {
@@ -75,14 +116,22 @@ export interface BacktestRun {
     annual_volatility: number;
     sharpe: number;
     sortino: number;
+    calmar?: number;
     max_drawdown: number;
     hit_rate: number;
+    profit_factor?: number;
     total_trades: number;
     total_costs: number;
+    turnover?: number;
+    exposure?: number;
   };
   dsr: number;
   pbo_estimate: number | null;
   equity_curve: Array<{ timestamp: string; equity: number }>;
+  benchmark_curve?: Array<{ timestamp: string; equity: number }>;
+  drawdown_curve?: Array<{ timestamp: string; drawdown: number }>;
+  monthly_returns?: MonthlyReturn[];
+  trades?: BacktestTrade[];
 }
 
 export interface StrategyInfo {
@@ -114,6 +163,37 @@ export interface SpendPayload {
   daily_budget_usd: number;
   spend_by_provider: Record<string, number>;
   total_usd: number;
+}
+
+export interface PromotionInput {
+  strategy_id: string;
+  version: string;
+  oos_sharpe_after_costs: number;
+  dsr: number;
+  pbo: number;
+  holdout_passed: boolean;
+  holdout_logged: boolean;
+  mc_p95_drawdown: number;
+  paper_trading_days: number;
+  paper_in_expected_range: boolean;
+  user_signed_off: boolean;
+  live_days_in_range: number;
+}
+
+export interface PromotionReport {
+  strategy_id: string;
+  version: string;
+  checks: Record<string, boolean>;
+  passed: boolean;
+  recommended_size_fraction: number;
+  stage: string;
+}
+
+export interface LiveGateResult {
+  allowed: boolean;
+  effective_mode: "paper" | "live";
+  reasons?: string[];
+  checks?: Record<string, boolean>;
 }
 
 const DEFAULT_API_URL = "http://localhost:8000";
@@ -156,8 +236,11 @@ export const resetKillSwitch = (confirmation: string) =>
     method: "POST",
     body: JSON.stringify({ confirmation }),
   });
-export const fetchBars = (symbol: string, count: number) =>
-  apiJson<BarsResponse>(`/api/v1/bars?symbol=${encodeURIComponent(symbol)}&count=${count}`);
+export const fetchBars = (symbol: string, count: number, timeframe: Timeframe = "1D") =>
+  apiJson<BarsResponse>(
+    `/api/v1/bars?symbol=${encodeURIComponent(symbol)}&count=${count}&timeframe=${encodeURIComponent(timeframe)}`
+  );
+export const fetchWatchlist = () => apiJson<WatchlistResponse>("/api/v1/watchlist");
 export const fetchBacktests = () => apiJson<{ runs: BacktestRun[] }>("/api/v1/backtests");
 export const launchBacktest = (strategy_id: string, symbol: string, bars: number) =>
   apiJson<BacktestRun>("/api/v1/backtests/run", {
@@ -198,4 +281,14 @@ export const saveRiskLimits = (limits: RiskLimits, confirm_loosen: boolean) =>
   apiJson<{ risk_limits: RiskLimits }>("/api/v1/settings/risk", {
     method: "PUT",
     body: JSON.stringify({ limits, confirm_loosen }),
+  });
+export const evaluatePromotion = (input: PromotionInput) =>
+  apiJson<PromotionReport>("/api/v1/promotion/evaluate", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+export const checkLiveGate = (promotion_passed: boolean, confirmation_text: string) =>
+  apiJson<LiveGateResult>("/api/v1/promotion/live-check", {
+    method: "POST",
+    body: JSON.stringify({ promotion_passed, confirmation_text }),
   });

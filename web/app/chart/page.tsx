@@ -1,16 +1,16 @@
+import { Suspense } from "react";
 import { TradingChart } from "@/components/chart/TradingChart";
 
 export default function ChartPage() {
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight text-zinc-50">Chart</h1>
-        <p className="mt-1 text-xs text-zinc-400">
-          Interactive canvas chart supporting up to 100,000 bars with volume, SMA, entry/exit
-          markers, AI sentiment overlay, and live WebSocket status.
-        </p>
-      </div>
+    <Suspense
+      fallback={
+        <div className="flex h-full items-center justify-center bg-[#131722] font-mono text-[11px] text-[#787B86]">
+          Loading chart terminal…
+        </div>
+      }
+    >
       <TradingChart />
-    </div>
+    </Suspense>
   );
 }
