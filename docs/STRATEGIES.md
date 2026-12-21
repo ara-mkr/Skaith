@@ -1,4 +1,42 @@
-# Strategy Library, ML Meta-Model, and Ensemble
+# Strategies and results
+
+## Built-in strategies, on real prices
+
+Net of costs, on research data only. The sealed data (roughly 2020 or 2022 onward, depending on the symbols) has **not** been
+opened for any of these, and textbook settings were used without tuning. Produced on 21 December 2026.
+
+| Strategy | Sharpe | Benchmark Sharpe | Return a year | Worst fall | Checks | Verdict |
+|---|---:|---:|---:|---:|---:|---|
+| Crypto trend, volatility targeted | 1.26 | 0.87 | 42.3% | -40% | 11/12 | Promising, with open questions |
+| Cross-asset dual momentum | 0.77 | 0.51 | 9.7% | -19% | 11/12 | Promising, with open questions |
+| Balanced risk portfolio | 0.76 | 0.51 | 5.0% | -18% | 11/11 | Passes every check |
+| Index trend filter | 0.64 | 0.58 | 7.5% | -27% | 9/12 | Weak evidence |
+| Cross-asset breakout | 0.54 | 0.51 | 2.9% | -7% | 10/12 | Promising, with open questions |
+| Sector rotation | 0.54 | 0.47 | 5.6% | -20% | 9/12 | Weak evidence |
+| Short-term pullback | 0.54 | 0.48 | 3.1% | -16% | 11/12 | Promising, with open questions |
+| Machine-learned sector ranking | 0.45 | 0.44 | 7.4% | -51% | 7/12 | Does not hold up |
+
+Read this honestly:
+
+- The benchmark is SPY, or BTC for crypto. Several "better" Sharpes come with lower returns than simply holding it.
+- None reaches the Sharpe of 1.0 on sealed data that real money requires, except possibly crypto, which cannot be sent to
+  the broker. That is the normal state of public strategies.
+- The crypto result rests on seven years and on two coins picked because they survived.
+- The learned model adds nothing over holding the market. It is kept because hiding failures is how people fool themselves.
+
+Limits of the method: daily bars only, long only, cash earns nothing, prices come from a free source, and single-stock lists
+are biased towards today's winners (the app warns about this).
+
+## Adding one
+
+Use the editor in Research, describe it to the copilot, or add a spec to `core/helix/research/catalog.py`. Changing any
+rule makes it a new attempt, and attempts on the same symbols raise the bar for all later ones.
+
+---
+
+# Earlier strategy modules
+
+The classes below predate the spec-based engine. They are tested but not used by the interface.
 
 Every strategy implements the shared `helix.strategies.base.Strategy` protocol and accesses market
 data exclusively through `ctx.data.get(..., as_of=ctx.now)`. Backtesting and live trading run the

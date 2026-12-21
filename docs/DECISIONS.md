@@ -81,3 +81,26 @@
 - **Multi-model combining:** Added `core/helix/ai/ensemble_router.py` supporting `single`, `cascade` (fast/free primary → deep secondary on short/uncertain/failed replies), `blend` (primary draft → secondary red-team critic checking overfitting, costs, and Kelly sizing), and `vote` (parallel responses with lexical agreement score), plus full per-step latency/token trace. Supports any custom model ID (never hardcoding nonexistent fictional model names).
 - **Local models:** Added `OpenAICompatibleProvider` (LM Studio, vLLM, llama.cpp, OpenRouter) and read-only `discover_local_models()` probing Ollama `/api/tags` and optional `LOCAL_LLM_BASE_URL/models` (`1.5s` timeout). Local Ollama models work out of the box at `$0/token`.
 - **Subscriptions honesty & security:** Consumer chat subscriptions (Claude Pro/Max, ChatGPT Plus/Pro, Gemini Advanced) do not expose reusable headless API keys for third-party web apps, and Helix never scrapes browser cookies or reads CLI token/keychain files. `detect_cli_subscriptions()` reports binary presence only (`claude`, `codex`, `gemini`, `ollama`) alongside official docs links; 24/7 headless VPS deployments use developer API keys or free local Ollama.
+
+## 2026-12-21 — One interpreter, real data, and evidence instead of demos (`feat-pro-terminal`)
+- **Problem:** The dashboard ran on a seeded random walk. Its SPY closed at 485 when the real one closed at 731. The chart's "AI sentiment" pane was a sine wave and its trade arrows were fixed positions. Spaces traded invented bars, the overview was hardcoded, nothing ran in the background, and daily-loss and drawdown limits could never trigger.
+- **Fix:** `HistoryStore` provides real adjusted closed bars or an error, never a stand-in. A validated `StrategySpec` is run by one interpreter in both the backtest and the desk. All demo endpoints and generated prices are gone from the API.
+- **`ctx.data.feature(...)`:** `AGENTS.md` says strategies see data only through `ctx.data.get(..., as_of=ctx.now)`. Building a DataFrame per bar is too slow for hundreds of runs, so a second accessor returns one row of a precomputed indicator under the same `as_of` guard. Two tests protect it: indicators must not change when later bars are removed, and neither may any strategy's past decisions.
+- **PBO is reported only for searches.** Among near-identical neighbours of one strategy it tends to 50% whatever the truth, so it would fail good strategies at random. Where no selection happened, the promotion gate treats it as not applicable; the deflated Sharpe still applies.
+- **The seal date is pinned per symbol set** the first time it is studied. A moving 80/20 split would leak a few sealed days into research every week.
+- **Attempts are counted per symbol set, not per strategy type,** because they all draw on the same data.
+
+## 2026-12-21 — Spaces rebuilt; reviews; broker route
+- **Replaced** `spaces/manager.py` and its tests. The new desk decides on closed bars and fills only at a quote struck after the decision while the market is open. Moving money into an existing space was dropped, because it made its return figure meaningless; open another space instead.
+- **Sells skip the desk's loss checks** since spaces are long-only and a sale always reduces risk. Otherwise a loss limit could trap money in the market. The kill switch still blocks ordinary sells; "stop and sell everything" overrides it.
+- **Reviews decide by fixed rules.** The model may explain a loss, not judge it. An answer containing a figure that is not in the facts is discarded.
+- **Real money:** implemented and gated as in Phase 7 and 9, plus a passcode, separate keys, reconciliation and tighter limits. It has been tested only against a fake broker. No request has been sent to Alpaca, paper or live.
+- **Crypto stays off the broker** because Alpaca takes its fee in the coin, which breaks exact reconciliation.
+
+## 2026-12-21 — Interface and desktop app
+- **Rebuilt** the interface with one visual language. Routes are now `/`, `/copilot`, `/research`, `/report`, `/search`, `/spaces`, `/space`, `/chart`, `/activity`, `/settings`. Ids are query parameters so that the site can be exported as static files.
+- **Removed** the service worker, which could serve an outdated page after an update.
+- **The ensemble router** remains available through the API and has no screen; the copilot replaced it.
+- **Desktop:** the engine and a native web view in one process (pywebview, BSD-3-Clause), packaged with PyInstaller. PyInstaller is GPL-2.0 with an exception that allows shipping apps under any license; it is a build tool and none of its source is copied here.
+- **Default Claude model** is now `claude-opus-5-6`, and the answer limit went from 1,024 to 16,000 tokens, since the model's thinking counts towards it.
+

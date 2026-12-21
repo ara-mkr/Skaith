@@ -18,7 +18,15 @@ All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (
 | UI Polish — Multi-Chart & Power Tools (Loop 2) | `ui-terminal-v2` | #13 | Done (4/4 CI green; split grid, MACD, compare, CSV, resize, shortcuts, toasts) |
 | Quant Spaces — Paper Sleeves & Auto-Cooldown | `feat-quant-spaces` | #14 | Done (4/4 CI green; + `127.0.0.1` CORS fix) |
 | Production Hardening — Free Feeds, Firewall, Funding, Playbook, PWA | `feat-production-hardening` | #15 | Done (4/4 CI green) |
-| AI Multi-Model Router — Ensemble, Local Discovery & Subscriptions | `feat-ai-router-ensemble` | Pending | In progress (`cascade`/`blend`/`vote`, Ollama/LM Studio, CLI detection) |
+| AI Multi-Model Router — Ensemble, Local Discovery & Subscriptions | `feat-ai-router-ensemble` | — | Done; included in the next row |
+| Real data, evidence engine, copilot, spaces, reviews, broker route, new interface, Mac app | `feat-pro-terminal` | See GitHub | Done; see the open items below |
+
+## Open after `feat-pro-terminal`
+- The broker route has only been tested against a fake broker. It needs an Alpaca paper key and a few days of running before anyone relies on it.
+- Spaces have not yet run through a live market session.
+- The Mac app is not signed or notarised, which needs a paid Apple developer account.
+- Windows and Linux builds of the desktop app are untested.
+- No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining
 These items require user API keys, a live VPS, Chromium, or elapsed calendar trading days:

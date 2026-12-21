@@ -1,0 +1,186 @@
+"""Helix desktop app: the trading engine and its interface in one native window.
+
+Everything runs inside this process and listens on 127.0.0.1 only. Closing the window stops the
+engine, so spaces trade only while the app is open.
+"""
+
+from __future__ import annotations
+
+import logging
+import logging.handlers
+import os
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+APP_NAME = "Helix"
+PREFERRED_PORT = 47615
+SETTINGS_TEMPLATE = """# Helix settings. Restart the app after changing this file.
+# API keys are better added inside the app, where they are stored encrypted.
+
+# paper: no real-money buying is possible.
+# live:  spaces that pass every check may be opened with real money.
+HELIX_MODE=paper
+
+# Most the copilot may spend per day on hosted AI models, in US dollars.
+LLM_DAILY_BUDGET_USD=5
+
+# Optional Telegram alerts.
+TELEGRAM_CHAT_ID=
+"""
+
+
+def data_home() -> Path:
+    """Per-user folder for records, price history and settings."""
+    if override := os.environ.get("HELIX_HOME"):
+        return Path(override)
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / APP_NAME
+    if sys.platform == "win32":
+        return Path(os.environ.get("APPDATA", str(Path.home()))) / APP_NAME
+    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "helix"
+
+
+def resource(name: str) -> Path:
+    """Path of a bundled file, both frozen and from a source checkout."""
+    bundled = getattr(sys, "_MEIPASS", None)
+    return Path(bundled) / name if bundled else Path(__file__).resolve().parent / "build" / name
+
+
+def pick_port() -> int:
+    """Keep one port so the window's saved state survives restarts; fall back when it is taken."""
+    for port in (PREFERRED_PORT, 0):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return int(s.getsockname()[1])
+    raise RuntimeError("No free local port")
+
+
+def set_up_logging(home: Path) -> None:
+    handler = logging.handlers.RotatingFileHandler(
+        home / "helix.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8"
+    )
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    logging.basicConfig(level=logging.INFO, handlers=[handler], force=True)
+    for noisy in ("httpx", "httpcore", "uvicorn.access"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+
+
+def notify_macos(title: str, body: str) -> None:
+    """Show a system notification. Text is passed as arguments, never as script source."""
+    script = (
+        "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run"
+    )
+    subprocess.run(  # noqa: S603
+        ["/usr/bin/osascript", "-e", script, title, body or " "],
+        check=False,
+        timeout=10,
+        capture_output=True,
+    )
+
+
+def start_engine(home: Path, port: int) -> tuple[object, threading.Thread]:
+    """Boot the API in a background thread and wait until it answers."""
+    settings_file = home / "helix.env"
+    if not settings_file.exists():
+        settings_file.write_text(SETTINGS_TEMPLATE, encoding="utf-8")
+        settings_file.chmod(0o600)
+    os.environ["HELIX_WEB_DIR"] = str(resource("web"))
+    os.environ["HELIX_ALLOWED_HOSTS"] = "127.0.0.1"
+
+    import uvicorn
+
+    from helix.api.main import create_app
+    from helix.config import Settings
+
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=settings_file,
+        helix_data_dir=home / "data",
+        database_url="sqlite:///:memory:",
+        helix_api_cors_origins="",
+    )
+    app = create_app(settings)
+    if sys.platform == "darwin":
+        app.state.services.notices.channels.append(lambda n: notify_macos(n.title, n.body))
+    server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None, access_log=False)
+    )
+    thread = threading.Thread(target=server.run, name="helix-engine", daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1):
+                return server, thread
+        except OSError:
+            if not thread.is_alive():
+                break
+            time.sleep(0.1)
+    raise RuntimeError("The engine did not start")
+
+
+def self_test(port: int) -> int:
+    """Used by the build: prove that the packaged app can serve pages, compute and use LightGBM."""
+    import json
+
+    base = f"http://127.0.0.1:{port}"
+    page = urllib.request.urlopen(f"{base}/research/", timeout=5).read().decode()  # noqa: S310
+    if "Helix" not in page:
+        raise RuntimeError("The interface was not served")
+    listed = json.load(urllib.request.urlopen(f"{base}/api/v1/strategies", timeout=5))  # noqa: S310
+    if len(listed["strategies"]) < 8:
+        raise RuntimeError("The engine did not answer correctly")
+    import lightgbm as lgb
+    import numpy as np
+
+    data = lgb.Dataset(np.random.rand(400, 3), label=np.random.rand(400))
+    lgb.train({"verbose": -1, "num_threads": 1}, data, num_boost_round=2)
+    import alpaca.trading.client  # noqa: F401
+
+    print("self-test passed")
+    return 0
+
+
+def main() -> int:
+    home = data_home()
+    home.mkdir(parents=True, exist_ok=True)
+    set_up_logging(home)
+    port = pick_port()
+    try:
+        server, thread = start_engine(home, port)
+    except Exception:
+        logging.getLogger("helix").exception("Start-up failed")
+        if sys.platform == "darwin":
+            notify_macos("Helix could not start", f"Details are in {home / 'helix.log'}")
+        return 1
+    if "--self-test" in sys.argv:
+        return self_test(port)
+
+    import webview
+
+    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+    webview.settings["ALLOW_DOWNLOADS"] = True
+    webview.create_window(
+        APP_NAME,
+        f"http://127.0.0.1:{port}/",
+        width=1380,
+        height=880,
+        min_size=(900, 600),
+        background_color="#0f181d",
+        text_select=True,
+    )
+    webview.start(private_mode=False, storage_path=str(home / "window"))
+    server.should_exit = True  # type: ignore[attr-defined]
+    thread.join(timeout=8)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

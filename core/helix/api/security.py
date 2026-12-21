@@ -142,6 +142,14 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
         )
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        if response.headers.get("content-type", "").startswith("text/html"):
+            # The page may only talk to this server. Inline scripts are Next.js boot code.
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+                "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            )
         if request.headers.get("x-forwarded-proto") == "https":
             response.headers.setdefault(
                 "Strict-Transport-Security",

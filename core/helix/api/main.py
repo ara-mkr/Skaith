@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
@@ -195,7 +196,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def _ks(cfg: Settings) -> KillSwitch:
         return KillSwitch(cfg.helix_data_dir, audit_log=_audit(cfg))
 
-    @app.get("/", response_model=RootResponse, tags=["meta"])
+    web_dir = os.environ.get("HELIX_WEB_DIR", "").strip()
+
+    @app.get("/api", response_model=RootResponse, tags=["meta"])
     def root(request: Request) -> RootResponse:
         cfg: Settings = request.app.state.settings
         return RootResponse(
@@ -462,6 +465,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except WebSocketDisconnect:
             return
 
+    if web_dir:
+        # Mounted last so that every API route above wins. Used by the desktop app.
+        app.mount("/", StaticFiles(directory=web_dir, html=True), name="web")
+    else:
+        app.add_api_route("/", root, response_model=RootResponse, tags=["meta"])
     return app
 
 

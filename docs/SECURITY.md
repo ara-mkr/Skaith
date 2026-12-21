@@ -1,4 +1,40 @@
-# Security & Firewall Architecture — Helix Quant
+# Security
+
+## What changed on 21 December 2026
+
+These were real gaps, found by testing and closed with a test for each (`core/tests/test_regressions.py`):
+
+- **Forged client address.** `X-Forwarded-For` was trusted from anyone, which bypassed the IP allowlist and rate limits. It
+  now counts only when it comes from an address in `HELIX_TRUSTED_PROXIES`, read from the right.
+- **Cross-site writes.** Any web page could post to an API on localhost. Writes with a foreign `Origin` are refused.
+- **DNS rebinding.** `HELIX_ALLOWED_HOSTS` pins the host name. The desktop app always sets it.
+- **Forgeable sessions.** With no secret key set, sessions were signed with a fixed string. A random key is now created.
+- **Key in a URL.** The Gemini key was sent as a query parameter. It is now a header.
+- **Risk limits that never fired.** Daily loss and drawdown compared equity with itself.
+
+## Real money
+
+- Real-money keys are stored apart from paper keys. The live endpoint cannot be constructed with paper keys or without the gate.
+- A passcode (Argon2id) is needed to save those keys, open or restart a real-money space, and loosen limits. Five wrong tries
+  lock it for 15 minutes, and restarting the app does not reset that.
+- Orders are recorded before they are sent and carry a fixed id, so a crash or lost reply cannot send one twice.
+- If the broker's positions differ from Helix's records, all trading stops.
+- There is no code that withdraws or transfers money.
+
+## The desktop app
+
+It listens on 127.0.0.1 only, on one port, for one host name, and its pages may talk only to it. Saved API keys are
+encrypted, with the key in an owner-only file beside them. That protects against a leaked backup of one file, **not** against
+someone who can already read your user account.
+
+## The copilot
+
+It chooses from six research actions, and no action touches orders, spaces, limits or keys. Strategies are validated data, so
+a bad or manipulated answer can at worst fail validation.
+
+---
+
+# Server deployments
 
 Helix Quant controls trading workflows and API credentials. Treat any exposed instance as a production financial system.
 

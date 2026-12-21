@@ -17,3 +17,7 @@ next-env.d.ts
 *.parquet
 *.duckdb
 .DS_Store
+.next-static/
+web/out/
+desktop/build/
+desktop/dist/

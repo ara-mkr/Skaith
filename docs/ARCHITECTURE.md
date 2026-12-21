@@ -1,31 +1,50 @@
 # Architecture
 
-Helix Quant is built so that **backtesting and live trading execute the exact same feature, strategy, portfolio, and risk code**. Only the clock (`Context.now`) and execution adapter change between simulation, paper, and live execution.
-
-## Current state (Phase 0)
-
-- **`core/` (`helix` Python package):**
-  - `helix/config.py` — `pydantic-settings` configuration with `SecretStr` masking and clean feature-flag disabling when optional keys are omitted.
-  - `helix/api/main.py` — FastAPI app exposing `GET /` and `GET /health` (non-secret status, mode, DB connectivity check, integration flags).
-  - `helix/worker.py` — APScheduler blocking worker process emitting periodic liveness heartbeats.
-  - `helix/cli.py` — `helix` CLI (`version`, `status`).
-  - Reserved package layout matching `PLAN.md` Section 3 (`domain`, `data`, `features`, `labels`, `strategies`, `ml`, `ai`, `portfolio`, `risk`, `backtest`, `validation`, `execution`, `live`, `audit`).
-- **`web/` (Next.js 15 App Router):**
-  - Standalone dark dashboard shell with routes `/`, `/chart`, `/backtests`, `/strategies`, `/ai`, `/orders`, and `/settings`.
-  - Live `ApiHealthPanel` polling `${NEXT_PUBLIC_API_URL}/health`.
-- **Infrastructure:**
-  - `docker-compose.yml` runs `postgres`, `api`, `worker`, and `web`, bound to `127.0.0.1` by default.
-  - `.devcontainer/devcontainer.json` provides a turnkey GitHub Codespaces environment.
-
-## Target pipeline (Phases 1–9)
+One idea shapes the design: **the code that decides in a backtest is the code that decides live.** There is one strategy
+interpreter, one set of indicators and one cost model.
 
 ```
-Data sources (Alpaca, ccxt, Polygon, News, SEC EDGAR, FRED)
-  -> Quality checks -> DuckDB/Parquet (event_time + known_time)
-  -> Feature pipeline (shared backtest & live)
-  -> Rule strategies | ML meta-model | AI analyst agents | Regime model
-  -> Signal combiner / ensemble -> Portfolio construction
-  -> Deterministic risk engine (no AI) -> Execution adapter (paper_sim | alpaca | ccxt)
-  -> Fills -> Ledger -> Reconciliation -> Append-only audit log
-  -> FastAPI + WebSocket -> Next.js dashboard (Vela charts)
+Yahoo / Kraken  ->  HistoryStore          closed, adjusted, fingerprinted daily bars
+                       |
+                 BacktestEngine           event-driven; orders fill at the next open
+                       |
+  StrategySpec -> SpecStrategy.decide     the only place a trading decision is made
+                       |            \
+                 EvidenceLab         PaperDesk            forward in time, every 30 seconds
+                 (reports, seal)     (spaces, breakers) -> RiskEngine -> simulator or your broker
+                       |                    |
+                 StrategySearch       LossReviewer        what went wrong, tested fixes, lessons
+                       \                    /
+                         Copilot (research actions only)
+                                |
+                     FastAPI  ->  Next.js interface  ->  browser or desktop window
 ```
+
+## Where things live
+
+| Path | Job |
+|---|---|
+| `core/helix/data/history.py` | Real prices. Drops unfinished bars. Raises an error rather than inventing data. |
+| `core/helix/features/panel.py` | Indicators over a (time, symbol) table. Each row may use only earlier rows. |
+| `core/helix/research/spec.py` | A strategy as validated data, never code. Identity ignores its name. |
+| `core/helix/research/strategy.py` | Interpreter used by both the backtest and the desk. |
+| `core/helix/research/ranker.py` | Walk-forward gradient boosting for the learned ranking strategy. |
+| `core/helix/research/evidence.py` | Reports, checks, and the sealed holdout. |
+| `core/helix/research/search.py` | Tries many ideas and charges the winner for all of them. |
+| `core/helix/research/jobs.py` | Background work with progress and cancel. |
+| `core/helix/spaces/desk.py` | Spaces: decisions, fills, loss limits, notifications, reconciliation. |
+| `core/helix/spaces/review.py` | Loss review and lessons. |
+| `core/helix/spaces/live.py`, `venue.py` | Conditions for real money, and the broker connection. |
+| `core/helix/ai/copilot.py` | The model's action list, validation loop and number checking. |
+| `core/helix/api/` | HTTP routes, services wiring, firewall, passcode, encrypted keys. |
+| `web/` | The interface. A static export of it is served by the desktop app. |
+| `desktop/` | Native window, packaging recipe and build script. |
+
+Older modules (`helix/strategies`, `helix/live`, the DuckDB store, the ensemble router) still work and are tested. The
+interface does not use them.
+
+## State on disk
+
+Plain files in one data folder, written atomically: `history/` (Parquet prices), `research/` (runs, searches, attempts, seal
+dates and openings), `spaces/`, `copilot/`, `audit.jsonl` (append-only), `lessons.jsonl`, `preferences.json`,
+`secrets.enc.json`. A lock file lets only one process trade a folder.

@@ -30,7 +30,7 @@ jobs:
       - name: Mypy strict type check
         run: uv run mypy
       - name: Pytest
-        run: uv run pytest --cov=helix --cov-report=term-missing
+        run: uv run pytest -n auto --cov=helix --cov-report=term-missing
 
   web:
     name: Web (tsc, eslint, next build)
@@ -80,7 +80,7 @@ jobs:
       - name: Verify API health and dashboard response
         run: |
           curl -fsS http://127.0.0.1:8000/health | grep '"status":"ok"'
-          curl -fsS http://127.0.0.1:3000/ | grep -i "Helix Quant"
+          curl -fsS http://127.0.0.1:3000/ | grep -i "Helix"
       - name: Dump logs on failure
         if: failure()
         run: docker compose logs

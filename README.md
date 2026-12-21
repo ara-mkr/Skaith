@@ -1,42 +1,70 @@
-# Helix Quant
+# Helix
 
-A self-hosted AI quant trading system: honest backtesting, paper and live trading, a bring-your-own-key AI layer
-(Claude, GPT, Gemini, Ollama), a deterministic risk engine, and a dark terminal dashboard with live charts.
+Test trading strategies honestly, then run them inside hard limits. Helix runs on your own computer, uses real
+market prices and needs no account to start.
 
-> **Status: Phases 0–9 implemented** (see [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/DECISIONS.md`](docs/DECISIONS.md)).
-> Live broker pulls, unattended paper trading soaks, VPS deployment, and Lighthouse/Chromium audits require
-> user API keys, a VPS, and elapsed trading days.
+Most strategies that look good in a backtest are luck. Helix is built around that fact: it spends its effort trying to
+prove a strategy wrong, and says so plainly when it succeeds.
 
-## What it does
-- **Point-in-time data (`helix/data/`):** DuckDB + Parquet store enforcing `known_time <= as_of` (Hypothesis property-tested), dynamic split/dividend adjustment without overwriting raw prices, quality checks, survivorship-aware universes, and adapters for Alpaca, ccxt, Polygon, News, SEC EDGAR, and FRED.
-- **Honest backtesting (`helix/backtest/`):** event-driven NumPy `(T, S)` engine, next-bar fills, strict trade-through limits, volume participation cap, realistic costs/slippage/borrow/funding, cash/margin/PDT accounting, look-ahead canary, and JSON/HTML reports (**100% branch coverage on `fills.py`**).
-- **Anti-overfitting validation (`helix/validation/`):** locked 20% single-use holdout, automatic trial registry, Deflated Sharpe Ratio, CSCV Probability of Backtest Overfitting, purged + embargoed K-fold & CPCV, walk-forward OOS curves, Monte Carlo bootstraps, ±20% perturbation checks, and regime breakdowns.
-- **Strategies & ML (`helix/strategies/`, `helix/ml/`):** 8 strategy modules (time-series momentum, cross-sectional 12-1 momentum, mean reversion RSI(2)/Bollinger, pairs/Kalman stat-arb, vol overlay, crypto carry/basis/momentum, LightGBM triple-barrier meta-model with purged CV & native TreeSHAP, GMM regime model) plus a capped ensemble. See honest synthetic walk-forward metrics in [`docs/STRATEGIES.md`](docs/STRATEGIES.md).
-- **AI analysts (`helix/ai/`):** thin REST adapters for Anthropic, OpenAI, Google Gemini, and Ollama, per-role hot-swapping, daily USD budget cap, content-hash caching, prompt-injection hardening, training-cutoff contamination flags, and append-only audit logging. **LLMs never place orders.**
-- **Portfolio & deterministic risk (`helix/portfolio/`, `helix/risk/`):** vol targeting, risk parity, fractional Kelly cap (`≤ 0.25`), exposure caps, rebalance bands, 12-rule deterministic pre-trade engine (**100% branch coverage + Hypothesis fuzzing**), and persistent kill switch (`helix kill`, dashboard modal, API).
-- **Execution & live loop (`helix/execution/`, `helix/live/`):** `PaperSimBroker`, `AlpacaBroker` (paper default), `CcxtBroker` (sandbox default), idempotent persisted order manager, position-drift reconciliation, Telegram/webhook alerts, 3-gate live lock, and Phase 9 promotion gate (10% initial live ramp).
-- **Dashboard (`web/`):** Next.js 15 dark terminal across 7 routes (`/`, `/chart`, `/backtests`, `/strategies`, `/ai`, `/orders`, `/settings`), interactive `lightweight-charts` v5 chart (Apache-2.0, TradingView attribution, 100k-bar selector), WebSocket status, Fernet-encrypted settings store, Argon2id + optional TOTP auth, PWA manifest, and `helix open`.
-- **Deploy (`deploy/`, `docs/RUNBOOK.md`):** Docker Compose + Caddy HTTPS, Fly.io config, daily Postgres backup/restore scripts, and GitHub Codespaces devcontainer.
+![The report page](docs/images/report.jpg)
 
-## Quick start
+## Get the Mac app
 
 ```bash
-cp .env.example .env   # optional for exploration; missing keys disable integrations cleanly
-docker compose up --build
+./desktop/build.sh
 ```
 
-- Dashboard: `http://localhost:3000` (or `helix open`)
-- API + docs: `http://localhost:8000` (`GET /health`, `GET /docs`)
-- Local dev: `cd core && uv sync && uv run pytest` · `cd web && npm ci && npm run dev`
-- Production VPS, Fly.io, backups, and going-live checklist: [`docs/RUNBOOK.md`](docs/RUNBOOK.md)
+This makes `desktop/dist/Helix.dmg`. Open it and drag Helix to Applications. The app is not signed with an Apple
+developer certificate, so the first time you open it, right-click it and choose Open. Everything it stores is in
+`~/Library/Application Support/Helix`.
 
-## Be real about this
-No software can promise profits. Most strategies that look amazing in backtests are overfit and lose money live.
-This project is built to catch that before it costs you money: it forces at least 30 days of paper trading and a
-statistical promotion gate before any real money is used, and live trading starts at 10% size. Use trade-only API
-keys (no withdrawal permission). This is not financial advice.
+Spaces trade only while the app is open. For round-the-clock running, use the server setup in
+[docs/RUNBOOK.md](docs/RUNBOOK.md).
 
-## API keys
-- LLMs need **API keys** from the provider's developer console. A Claude Pro, ChatGPT Plus or Gemini app
-  subscription doesn't include API access. Ollama is free and needs no key.
-- Free tier to start: Alpaca paper account, FRED, SEC EDGAR, exchange testnets.
+## What it does
+
+**Research.** Eight published strategies with textbook settings, an editor for your own, and an automatic search. Every
+test runs on dividend-adjusted daily prices going back as far as 1993, with fees, spread and market impact, and produces
+a report with up to thirteen checks: is it better than just holding the market, does it survive double costs, does it survive
+trading a day late, does it survive small changes to its settings, does the timing beat random timing, and so on.
+
+**The seal.** The newest fifth of history is locked away the first time you study a set of symbols. No report, search or
+AI answer can read it. You can open it once per strategy, which is the closest thing to a fair test of the future.
+
+**Copilot.** Describe an idea in plain words. It becomes exact rules, gets tested, and you get the answer. Works with Claude,
+OpenAI, Gemini, or a free model on your own computer through Ollama, and with a simpler built-in assistant when nothing is
+connected. It can only do research. Any figure it states that is not in a test result is flagged.
+
+**Spaces.** Give a strategy its own money and a loss limit, and it runs forward on real prices. You are told when it gains or
+loses. When it hits its limit it sells everything and stops. A review then works out what went wrong, whether the loss was
+normal for that strategy, and tests possible fixes. It cannot restart before that review is done.
+
+**Your broker.** Spaces can trade in your own Alpaca paper account, and with real money after passing every condition below.
+
+## Real money
+
+Off by default. To open one real-money space, all of this must be true, checked from recorded facts:
+
+- It passed on the sealed data with a Sharpe of at least 1.0, and is not explained by luck or by trying many ideas.
+- It ran for 30 trading days on paper, inside the range its backtest predicted, without ever hitting its loss limit.
+- `HELIX_MODE=live` is set in the settings file, separate real-money keys are saved, and a passcode is set.
+- You type the confirmation sentence and the passcode.
+
+It starts with at most a tenth of the account, never uses leverage, never restarts itself, and only stocks and ETFs are
+supported. Your money stays at the broker. Create keys that can trade but cannot withdraw.
+
+**No software can promise profits, and this one does not.** You can lose money, including with a strategy that passes every
+check. None of this is financial advice.
+
+## Develop
+
+```bash
+cd core && uv sync && uv run pytest -n auto      # engine and API
+cd web && npm ci && npm run dev                  # interface on :3000
+uv run --project core uvicorn helix.api.main:app --app-dir core --port 8000
+docker compose up --build                        # everything, as a server
+```
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together, [docs/STRATEGIES.md](docs/STRATEGIES.md) for
+current results, [docs/SECURITY.md](docs/SECURITY.md) for the protections, and [AGENTS.md](AGENTS.md) for the rules every
+change must follow.
