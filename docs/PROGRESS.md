@@ -1,25 +1,26 @@
 # Helix Quant Build Progress
 
-- **Current phase:** Phase 4 — Strategy library and ML
-- **Branch:** `phase-4-strategies-ml` (stacked on `phase-3-validation` PR #5)
+- **Current phase:** Phase 5 — AI layer
+- **Branch:** `phase-5-ai-layer` (stacked on `phase-4-strategies-ml` PR #6)
 
 ## Done
 - **Phase 0 — Scaffolding** (PR #2 — all 4 CI checks green)
 - **Phase 1 — Data layer** (PR #3 — all 4 CI checks green)
 - **Phase 2 — Backtesting engine** (PR #4 — all 4 CI checks green; 100% branch coverage on `fills.py`)
 - **Phase 3 — Validation and anti-overfitting** (PR #5 — all 4 CI checks green)
-- **Phase 4 — Strategy library and ML**
-  - `helix/features/`: `technical.py`, `cross_sectional.py`, `volatility.py`, `microstructure.py`, `sentiment.py`.
-  - `helix/labels/labeling.py`: forward returns, triple-barrier labeling, meta-labels.
-  - `helix/strategies/`: `ts_momentum.py`, `xs_momentum.py`, `mean_reversion.py`, `pairs_stat_arb.py` (Engle-Granger + Kalman filter), `vol_overlay.py`, `crypto_strategies.py`, `ml_meta.py`, `regime_model.py` (`GaussianMixture`), `ensemble.py`.
-  - `helix/ml/`: `meta_model.py` (LightGBM with purged K-fold CV + native exact TreeSHAP), `registry.py`.
-  - Broke runtime circular import between `backtest/engine.py` and `strategies/base.py` using `TYPE_CHECKING`.
-  - Docs: `docs/STRATEGIES.md` with honest unedited synthetic walk-forward metrics (including losing strategies).
-  - Tests: `core/tests/test_strategies_ml.py` (`46 passed`, 87% total branch coverage).
+- **Phase 4 — Strategy library and ML** (PR #6 — all 4 CI checks green)
+- **Phase 5 — AI layer**
+  - `helix/audit/log.py`: append-only JSONL audit log (`llm`, `risk`, `order`, `kill_switch`, `promotion`, `reconciliation`) with SHA-256 prompt hashing.
+  - `helix/ai/providers/`: single `LLMProvider` protocol with `httpx` REST adapters for Anthropic (`claude-sonnet-5-5`), OpenAI (`gpt-6.2-sol`), Google Gemini (`gemini-4-hydrogen`), and Ollama (`llama3.2`).
+  - `helix/ai/budget.py`: daily UTC spending cap (`LLM_DAILY_BUDGET_USD`), per-provider cost estimator and breakdown (Ollama free).
+  - `helix/ai/guardrails.py`: XML-delimiter untrusted framing, prompt-injection detection, content-hash cache, rate limiter, training-cutoff contamination flagging.
+  - `helix/ai/router.py`: live per-role provider/model hot-swapping without restart, strict JSON validation, error fallback to `None` (no signal — never `"buy"`).
+  - `helix/ai/agents.py`: all 6 strict `extra="forbid"` agents (`NewsAnalyst`, `FilingsAnalyst`, `MacroAnalyst`, `TradeExplainer`, `ResearchAssistant`, `DailyBriefingAgent`).
+  - Tests: `core/tests/test_ai.py` covering all 4 REST providers, hot-swapping, caching, budget cap, audit log, injection rejection, and all 6 agents.
 
 ## Next
-- **Phase 5 — AI layer** (`phase-5-ai-layer`): BYO-key LLM provider adapters (Anthropic, OpenAI, Gemini, Ollama), daily spending cap, audit logging, 6 structured Pydantic analyst agents, prompt-injection hardening, caching, error fallback to no-signal, LLM training-cutoff contamination flagging.
+- **Phase 6 — Portfolio and risk engine** (`phase-6-portfolio-risk`): vol targeting, risk parity, fractional Kelly cap (<= 0.25), asset/sector caps, rebalance bands, deterministic risk engine (**100% branch coverage** + Hypothesis fuzzing), and persistent kill switch (`helix kill` + API).
 
 ## Known Issues / Notes
 - Live 10y daily / 2y 1m Alpaca pull remains pending user `ALPACA_API_KEY` / `ALPACA_SECRET_KEY`.
-- `docs/STRATEGIES.md` walk-forward table uses synthetic bars (`seed=2026`); live-data reports require configured broker/data keys.
+- `docs/STRATEGIES.md` walk-forward table uses synthetic bars (`seed=2026`).

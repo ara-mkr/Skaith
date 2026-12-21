@@ -43,3 +43,7 @@
 ## 2026-12-20 — Phase 4 TreeSHAP via LightGBM native `pred_contrib=True`
 - **Problem:** The standalone `shap` package pulls heavy transitive dependencies (e.g., `numba`/`llvmlite`) that frequently lag behind new Python minor releases.
 - **Fix:** Used LightGBM's built-in exact TreeSHAP engine (`booster.predict(features, pred_contrib=True)`) directly inside `helix/ml/meta_model.py`, keeping dependencies minimal and exact.
+
+## 2026-12-20 — Phase 5 LLM adapters over `httpx` REST endpoints
+- **Problem:** Bundling four vendor SDKs (`anthropic`, `openai`, `google-genai`, `ollama`) adds substantial version churn and transitive dependencies.
+- **Fix:** Implemented thin, strictly typed `httpx` REST adapters behind the single `LLMProvider` protocol in `helix/ai/providers/adapters.py`, using current verified API model IDs (`claude-sonnet-5-5`, `gpt-6.2-sol`, `gemini-4-hydrogen`, Ollama `llama3.2`) and clean `httpx.MockTransport` unit tests.
