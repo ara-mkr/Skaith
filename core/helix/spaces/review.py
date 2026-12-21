@@ -18,6 +18,7 @@ from typing import Any, Literal
 import polars as pl
 from pydantic import BaseModel, Field, ValidationError
 
+from helix.ai.budget import response_cost
 from helix.ai.copilot import ProviderChoice, unverified_numbers
 from helix.ai.providers.base import Message
 from helix.audit.log import AuditLog
@@ -333,6 +334,7 @@ class LossReviewer:
                 "model": resp.model,
                 "input_tokens": resp.input_tokens,
                 "output_tokens": resp.output_tokens,
+                "cost_usd": response_cost(resp),
                 "space": space.id,
             },
         )

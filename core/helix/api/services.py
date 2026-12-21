@@ -8,31 +8,40 @@ import os
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import IO, Any, Literal
 
+import httpx
 from pydantic import BaseModel, Field, ValidationError
 
-from helix.ai.copilot import Copilot, ProviderChoice
+from helix.ai.copilot import Copilot, ProviderChoice, over_budget
 from helix.ai.ensemble_router import EnsembleConfig
+from helix.ai.fusion import FusedProvider
 from helix.ai.local_discovery import discover_local_models
 from helix.ai.providers.adapters import (
     DEFAULT_ANTHROPIC_MODEL,
     DEFAULT_GEMINI_MODEL,
     DEFAULT_OPENAI_MODEL,
+    DEFAULT_OPENROUTER_MODEL,
     AnthropicProvider,
     GeminiProvider,
     OllamaProvider,
     OpenAICompatibleProvider,
     OpenAIProvider,
+    openrouter,
+    openrouter_models,
 )
 from helix.ai.providers.base import LLMProvider
+from helix.ai.providers.subscription import PLANS
 from helix.api.passcode import Passcode
 from helix.audit.log import AuditLog
 from helix.config import Settings
 from helix.data.history import HistoryStore
 from helix.execution.alerts import AlertDispatcher
 from helix.fsio import atomic_write_text
+from helix.missions.keeper import MissionKeeper
+from helix.missions.models import ModelRef, Team
 from helix.notify import Notice, NotificationCenter, NotifyPreferences
 from helix.research.evidence import EvidenceLab
 from helix.research.jobs import JobRunner
@@ -45,15 +54,30 @@ from helix.spaces.venue import AlpacaVenue, Venue, VenueId
 
 logger = logging.getLogger(__name__)
 AIProviderId = Literal[
-    "auto", "anthropic", "openai", "gemini", "openai_compat", "ollama", "builtin"
+    "auto",
+    "anthropic",
+    "openai",
+    "gemini",
+    "openrouter",
+    "claude_plan",
+    "chatgpt_plan",
+    "openai_compat",
+    "ollama",
+    "builtin",
 ]
+# Subscriptions are left out: using someone's plan limits should be their decision.
+AUTO_ORDER = ("anthropic", "openai", "gemini", "openrouter", "openai_compat", "ollama")
 
 
 class AIChoice(BaseModel):
-    """Which model the copilot uses. `auto` takes the first one that is connected."""
+    """Which model the app uses. `auto` takes the first one that is connected.
+
+    With a partner, both answer every question and the first one merges the two answers.
+    """
 
     provider: AIProviderId = "auto"
     model: str = Field(default="", max_length=120)
+    partner: ModelRef | None = None
 
 
 class Preferences(BaseModel):
@@ -166,9 +190,28 @@ class Services:
             daily_budget_usd=lambda: self.settings.llm_daily_budget_usd,
             lessons=lambda: self.reviewer.lessons(8),
         )
+        self.missions = MissionKeeper(
+            data_dir,
+            desk=self.desk,
+            lab=self.lab,
+            search=self.search,
+            audit=self.audit,
+            notices=self.notices,
+            kill_switch=self.kill_switch,
+            assemble=self.assemble,
+            within_budget=lambda c: (
+                not over_budget(self.audit, c[0].provider_name, self.settings.llm_daily_budget_usd)
+            ),
+            lessons=lambda: self.reviewer.lessons(8),
+            launch=self._launch_round,
+        )
+        self.desk.ledgers = self.missions.ledgers
+        self.desk.after_tick.append(self.missions.tick)
         self.lock = DeskLock(data_dir)
         self.is_primary = False
         self._local: tuple[float, list[dict[str, Any]]] = (0.0, [])
+        self._plans: tuple[float, dict[str, tuple[bool, bool]]] = (0.0, {})
+        self._router_models: tuple[float, list[dict[str, str]]] = (0.0, [])
 
     def start(self) -> None:
         """Begin trading, unless another process already trades this data directory."""
@@ -176,7 +219,7 @@ class Services:
         if self.is_primary:
             self.desk.start()
         else:
-            logger.warning("Another Helix process owns this data directory; the desk stays idle")
+            logger.warning("Another process owns this data directory; the desk stays idle")
 
     def stop(self) -> None:
         self.desk.stop()
@@ -219,6 +262,23 @@ class Services:
         )
         return job.id
 
+    def _launch_round(self, mission_id: str) -> Callable[[], bool]:
+        """Queue one round of thinking and return a check for whether it is still alive."""
+        name = self.missions.get(mission_id).name
+        job = self.jobs.submit(
+            "ai_space",
+            f"{name} is thinking",
+            lambda report: self.missions.run_cycle(mission_id, report),
+        )
+
+        def active() -> bool:
+            try:
+                return self.jobs.get(job.id).status in {"queued", "running"}
+            except KeyError:
+                return False
+
+        return active
+
     # AI connection -------------------------------------------------------------------------
 
     def local_models(self) -> list[dict[str, Any]]:
@@ -246,6 +306,12 @@ class Services:
         if provider == "gemini" and cfg.gemini_enabled:
             built = GeminiProvider(cfg.gemini_api_key.get_secret_value())
             return built, model or DEFAULT_GEMINI_MODEL
+        if provider == "openrouter" and cfg.openrouter_enabled:
+            built = openrouter(cfg.openrouter_api_key.get_secret_value())
+            return built, model or DEFAULT_OPENROUTER_MODEL
+        if provider in PLANS and self.plans()[provider][1]:
+            plan = PLANS[provider]
+            return plan(), model or plan.default_model
         if provider == "openai_compat" and (url := os.environ.get("LOCAL_LLM_BASE_URL", "")):
             built = OpenAICompatibleProvider(url, os.environ.get("LOCAL_LLM_API_KEY", ""))
             return built, model or built.default_model
@@ -254,22 +320,70 @@ class Services:
             return OllamaProvider(cfg.ollama_base_url), model if model in names else names[0]
         return None
 
-    def choose_provider(self) -> ProviderChoice | None:
-        """Resolve the user's preference to a usable model, or None for the built-in assistant."""
+    def plans(self) -> dict[str, tuple[bool, bool]]:
+        """Per subscription: is the vendor's app installed, and is it signed in? Cached briefly."""
+        if os.environ.get("HELIX_ENABLE_PLANS", "1") == "0":
+            return dict.fromkeys(PLANS, (False, False))
+        at, found = self._plans
+        if time.monotonic() - at > 60 or not at:
+            found = {k: (p.path() is not None, p.signed_in()) for k, p in PLANS.items()}
+            self._plans = (time.monotonic(), found)
+        return found
+
+    def _lead(self) -> ProviderChoice | None:
+        """The user's main model, or None for the built-in assistant."""
         want = self.preferences.current.ai
         if want.provider == "builtin":
             return None
         if want.provider != "auto":
             return self.build_provider(want.provider, want.model)
-        for name in ("anthropic", "openai", "gemini", "openai_compat", "ollama"):
+        for name in AUTO_ORDER:
             if choice := self.build_provider(name, ""):
                 return choice
         return None
 
+    def choose_provider(self) -> ProviderChoice | None:
+        """What answers questions right now: one model, a fused pair, or None for the rules."""
+        lead, ref = self._lead(), self.preferences.current.ai.partner
+        partner = self.build_provider(ref.provider, ref.model) if ref else None
+        if lead is None or partner is None:
+            return lead or partner
+        if (lead[0].provider_name, lead[1]) == (partner[0].provider_name, partner[1]):
+            return lead  # a model agreeing with itself adds cost and nothing else
+        fused = FusedProvider(lead, partner)
+        return fused, fused.default_model
+
+    def assemble(self, team: Team) -> list[ProviderChoice]:
+        """The models of one AI space, each separate so that every one brings its own ideas."""
+        own = self.preferences.current.ai
+        lead = self.build_provider(team.lead.provider, team.lead.model) if team.lead else None
+        if team.lead is None:
+            lead = self._lead()
+        ref = team.partner or (own.partner if team.lead is None else None)
+        partner = self.build_provider(ref.provider, ref.model) if ref else None
+        out: list[ProviderChoice] = []
+        for choice in (lead, partner):
+            if choice and all(
+                (choice[0].provider_name, choice[1]) != (c[0].provider_name, c[1]) for c in out
+            ):
+                out.append(choice)
+        return out
+
+    def router_models(self) -> list[dict[str, str]]:
+        """What OpenRouter offers, refreshed every hour. Empty when it cannot be reached."""
+        at, rows = self._router_models
+        if not at or time.monotonic() - at > 3600:
+            try:
+                rows = openrouter_models()
+                self._router_models = (time.monotonic(), rows)
+            except (httpx.HTTPError, ValueError, KeyError) as exc:
+                logger.info("OpenRouter list unavailable: %s", type(exc).__name__)
+        return rows
+
     def ai_status(self) -> dict[str, Any]:
         """What the copilot will use right now, and what else could be connected."""
         cfg, choice = self.settings, self.choose_provider()
-        local = self.local_models()
+        local, plans = self.local_models(), self.plans()
         return {
             "preference": self.preferences.current.ai.model_dump(),
             "active": (
@@ -281,9 +395,25 @@ class Services:
                 _option("anthropic", "Claude", cfg.anthropic_enabled, DEFAULT_ANTHROPIC_MODEL),
                 _option("openai", "OpenAI", cfg.openai_enabled, DEFAULT_OPENAI_MODEL),
                 _option("gemini", "Gemini", cfg.gemini_enabled, DEFAULT_GEMINI_MODEL),
+                _option(
+                    "openrouter", "OpenRouter", cfg.openrouter_enabled, DEFAULT_OPENROUTER_MODEL
+                ),
+                *(
+                    {
+                        **_option(k, name, plans[k][1], PLANS[k].default_model),
+                        "kind": "plan",
+                        "installed": plans[k][0],
+                        "help": PLANS[k].sign_in,
+                    }
+                    for k, name in (
+                        ("claude_plan", "Claude subscription"),
+                        ("chatgpt_plan", "ChatGPT subscription"),
+                    )
+                ),
                 {
                     **_option("ollama", "On this computer (Ollama)", bool(local), ""),
-                    "needs_key": False,
+                    "kind": "local",
+                    "installed": bool(local),
                     "models": [m["name"] for m in local],
                 },
             ],
@@ -319,7 +449,9 @@ def _option(pid: str, label: str, ready: bool, model: str) -> dict[str, Any]:
         "label": label,
         "ready": ready,
         "default_model": model,
-        "needs_key": True,
+        "kind": "key",
+        "installed": True,
+        "help": "",
         "models": [],
     }
 

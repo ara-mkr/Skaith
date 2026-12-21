@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr = SecretStr("")
     openai_api_key: SecretStr = SecretStr("")
     gemini_api_key: SecretStr = SecretStr("")
+    openrouter_api_key: SecretStr = SecretStr("")
     ollama_base_url: str = "http://localhost:11434"
     llm_daily_budget_usd: float = Field(default=5.0, ge=0.0)
 
@@ -137,6 +138,11 @@ class Settings(BaseSettings):
         return _is_set(self.gemini_api_key)
 
     @property
+    def openrouter_enabled(self) -> bool:
+        """Whether OpenRouter access is configured."""
+        return _is_set(self.openrouter_api_key)
+
+    @property
     def ollama_enabled(self) -> bool:
         """Whether an Ollama base URL is configured."""
         return _is_set(self.ollama_base_url)
@@ -175,6 +181,7 @@ class Settings(BaseSettings):
             "anthropic": self.anthropic_enabled,
             "openai": self.openai_enabled,
             "gemini": self.gemini_enabled,
+            "openrouter": self.openrouter_enabled,
             "ollama": self.ollama_enabled,
             "fred": self.fred_enabled,
             "sec_edgar": self.sec_edgar_enabled,

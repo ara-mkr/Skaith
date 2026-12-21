@@ -10,11 +10,13 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
+import numpy.typing as npt
 import polars as pl
 from pydantic import BaseModel, Field, ValidationError
 
@@ -33,6 +35,7 @@ from helix.research.spec import StrategySpec
 from helix.validation.statistics import expected_max_sharpe, probability_of_backtest_overfitting
 
 Progress = Callable[[float, str], None]
+Matrix = npt.NDArray[np.float64]
 
 
 class SearchGoal(BaseModel):
@@ -44,6 +47,7 @@ class SearchGoal(BaseModel):
     max_drawdown: float = Field(default=0.25, gt=0.0, le=0.9)
     attempts: int = Field(default=40, ge=8, le=200)
     seed: int = 1
+    objective: Literal["sharpe", "growth"] = "sharpe"
 
     def resolve(self) -> tuple[list[str], str]:
         if self.symbols:
@@ -53,6 +57,22 @@ class SearchGoal(BaseModel):
             if u.id == self.universe_id:
                 return u.symbols, u.benchmark
         raise ValueError(f"Unknown universe: {self.universe_id}")
+
+
+class Rehearsal(BaseModel):
+    """What following this search would have returned, choosing with past data only.
+
+    Every quarter the best idea so far is picked, and only its *next* quarter counts. That tests the
+    act of picking winners, which is what an AI space does, and not just the final pick.
+    """
+
+    dates: list[datetime]
+    returns: list[float]
+    growth: float
+    sharpe: float
+    max_drawdown: float
+    benchmark_growth: float
+    switches: int
 
 
 class SearchResult(BaseModel):
@@ -66,6 +86,79 @@ class SearchResult(BaseModel):
     winner_run_id: str | None
     met_goal: bool
     summary: str
+    rehearsal: Rehearsal | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Entry:
+    """An idea written by someone, competing against the generated ones."""
+
+    spec: StrategySpec
+    author: str
+
+
+_LEARN_BARS = 504  # two years before the first pick
+_REPICK_BARS = 63
+SWITCH_COST = {False: 0.0005, True: 0.0035}  # one full trade, stocks and crypto
+
+
+def rehearse(
+    returns: Matrix,
+    benchmark: Matrix,
+    dates: list[datetime],
+    *,
+    bars_per_year: int,
+    max_drawdown: float,
+    switch_cost: float,
+) -> Rehearsal | None:
+    """Replay the search through history. `returns` has one column per idea."""
+    n = returns.shape[0]
+    if n < _LEARN_BARS + _REPICK_BARS:
+        return None
+    out = np.zeros(n - _LEARN_BARS)
+    held, switches = -1, 0
+    for at in range(_LEARN_BARS, n, _REPICK_BARS):
+        past = returns[:at]  # nothing from `at` onward may influence this pick
+        equity = np.cumprod(1.0 + past, axis=0)
+        fall = (equity / np.maximum.accumulate(np.maximum(equity, 1.0), axis=0) - 1.0).min(axis=0)
+        scores = growth_floor(past, bars_per_year)
+        scores[fall < -max_drawdown] = -np.inf
+        pick = int(np.argmax(scores))
+        if not np.isfinite(scores[pick]) or scores[pick] <= 0:
+            pick = -1  # nothing worth holding: stay in cash
+        block = slice(at, min(at + _REPICK_BARS, n))
+        chunk = returns[block, pick].copy() if pick >= 0 else np.zeros(block.stop - at)
+        if pick != held:
+            switches += 1
+            chunk[0] -= switch_cost
+        out[at - _LEARN_BARS : block.stop - _LEARN_BARS] = chunk
+        held = pick
+    when = dates[_LEARN_BARS:]
+    mine = compute_stats(out, when, bars_per_year)
+    other = compute_stats(benchmark[_LEARN_BARS:], when, bars_per_year)
+    return Rehearsal(
+        dates=when,
+        returns=[round(float(r), 7) for r in out],
+        growth=mine.cagr,
+        sharpe=mine.sharpe,
+        max_drawdown=mine.max_drawdown,
+        benchmark_growth=other.cagr,
+        switches=switches,
+    )
+
+
+def growth_floor(returns: Matrix, bars_per_year: int) -> Matrix:
+    """Yearly compound growth minus one standard error, per column.
+
+    Ranking by raw growth rewards the luckiest gambler. Taking off the uncertainty prefers ideas
+    that grew steadily enough for the growth to be believable.
+    """
+    logs = np.log1p(np.maximum(returns, -0.99))
+    n = logs.shape[0]
+    growth = logs.mean(axis=0) * bars_per_year
+    error = logs.std(axis=0, ddof=1) * np.sqrt(bars_per_year) / np.sqrt(n / bars_per_year)
+    out: Matrix = np.asarray(growth - error, dtype=np.float64)
+    return out
 
 
 def _ind(name: str, window: int | None = None, mult: float = 1.0) -> dict[str, Any]:
@@ -186,13 +279,21 @@ class StrategySearch:
         goal: SearchGoal,
         *,
         progress: Progress | None = None,
-        extra: list[StrategySpec] | None = None,
+        entries: list[Entry] | None = None,
+        on_idea: Callable[[dict[str, Any]], None] | None = None,
+        exclude: set[str] | None = None,
     ) -> SearchResult:
         """Try ideas in-sample, choose one, then evaluate that one in full."""
         tell = progress or (lambda _f, _m: None)
         symbols, benchmark = goal.resolve()
         rng = np.random.default_rng(goal.seed)
-        ideas: dict[str, StrategySpec] = {s.fingerprint(): s for s in extra or []}
+        ideas: dict[str, StrategySpec] = {}
+        authors: dict[str, str] = {}
+        for entry in entries or []:
+            if set(entry.spec.symbols()) - {*symbols, benchmark}:
+                raise ValueError("An idea may only trade the symbols being searched")
+            ideas.setdefault(entry.spec.fingerprint(), entry.spec)
+            authors.setdefault(entry.spec.fingerprint(), entry.author)
         for _ in range(goal.attempts * 20):
             if len(ideas) >= goal.attempts:
                 break
@@ -200,13 +301,15 @@ class StrategySearch:
                 spec = propose(symbols, benchmark, rng)
             except ValidationError:
                 continue
-            ideas.setdefault(spec.fingerprint(), spec)
+            if spec.fingerprint() not in (exclude or set()):
+                ideas.setdefault(spec.fingerprint(), spec)
         specs = list(ideas.values())
 
         tell(0.01, "Loading price history")
         everything = list(dict.fromkeys(s for spec in specs for s in spec.symbols()))
         bars, _ = self.lab.history.panel(everything)
-        cutoff = self.lab.holdout_cutoff(specs[0], bars)
+        # Ideas on fewer symbols can have an earlier seal. The earliest one binds everybody.
+        cutoff = min(self.lab.holdout_cutoff(spec, bars) for spec in specs)
         research = bars.filter(pl.col("event_time") < cutoff)
         panel = prepare_panel(research, make_config(specs[0]))
         bpy = panel.bars_per_year
@@ -220,7 +323,10 @@ class StrategySearch:
         boundary = window[int(len(window) * (1 - VALIDATION_FRACTION))]
 
         rows: list[dict[str, Any]] = []
-        series: list[np.ndarray[Any, np.dtype[np.float64]]] = []
+        series: list[Matrix] = []
+        full: list[Matrix] = []
+        market: Matrix | None = None
+        when: list[datetime] = []
         for i, spec in enumerate(specs):
             tell(0.03 + 0.62 * i / len(specs), f"Idea {i + 1} of {len(specs)}: {spec.name}")
             try:
@@ -231,8 +337,13 @@ class StrategySearch:
             stats = compute_stats(run.returns[:cut], run.dates[:cut], bpy)
             self.lab.record_trial(spec, run.returns[:cut])
             series.append(run.returns[:cut])
+            full.append(run.returns)
+            if market is None or run.benchmark.size < market.size:
+                market, when = run.benchmark, run.dates
             rows.append(
                 {
+                    "author": authors.get(spec.fingerprint(), "generator"),
+                    "score": float(growth_floor(run.returns[:cut, None], bpy)[0]),
                     "name": spec.name,
                     "kind": spec.signal.kind,
                     "fingerprint": spec.fingerprint(),
@@ -242,6 +353,8 @@ class StrategySearch:
                     "in_bounds": stats.max_drawdown >= -goal.max_drawdown,
                 }
             )
+            if on_idea is not None:
+                on_idea(rows[-1])
         if len(rows) < 2:
             raise ValueError(
                 "No idea could be tested on these symbols; there is too little history"
@@ -255,8 +368,23 @@ class StrategySearch:
         luck = expected_max_sharpe(len(rows), 1.0 / max(length - 1, 1)) * float(np.sqrt(bpy))
 
         order = sorted(
-            range(len(rows)), key=lambda k: (not rows[k]["in_bounds"], -rows[k]["sharpe"])
+            range(len(rows)),
+            key=lambda k: (
+                not rows[k]["in_bounds"],
+                -rows[k]["score" if goal.objective == "growth" else "sharpe"],
+            ),
         )
+        rehearsal = None
+        if market is not None:
+            size = min(f.size for f in full)
+            rehearsal = rehearse(
+                np.column_stack([f[-size:] for f in full]),
+                market[-size:],
+                when[-size:],
+                bars_per_year=bpy,
+                max_drawdown=goal.max_drawdown,
+                switch_cost=2 * SWITCH_COST[is_crypto(symbols[0])],
+            )
         best = rows[order[0]]
         for rank, k in enumerate(order, start=1):
             rows[k]["rank"] = rank
@@ -301,6 +429,7 @@ class StrategySearch:
             winner_run_id=winner_id,
             met_goal=met,
             summary=summary,
+            rehearsal=rehearsal,
         )
         atomic_write_text(self.dir / f"{result.id}.json", result.model_dump_json())
         tell(1.0, "Done")
@@ -319,5 +448,6 @@ class StrategySearch:
         for path in sorted(self.dir.glob("*.json"), reverse=True)[:limit]:
             raw = json.loads(path.read_text(encoding="utf-8"))
             raw["attempts"] = len(raw["attempts"])
+            raw.pop("rehearsal", None)  # long, and the list does not show it
             out.append(raw)
         return out

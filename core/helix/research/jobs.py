@@ -45,7 +45,7 @@ Reporter = Callable[[float, str], None]
 class JobRunner:
     """Runs jobs on a small thread pool. Progress calls double as cancellation points."""
 
-    def __init__(self, data_dir: Path, *, workers: int = 2) -> None:
+    def __init__(self, data_dir: Path, *, workers: int = 3) -> None:
         self._path = Path(data_dir) / "jobs.json"
         self._lock = threading.RLock()
         self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="helix-job")

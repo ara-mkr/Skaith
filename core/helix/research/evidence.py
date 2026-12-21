@@ -457,6 +457,12 @@ class EvidenceLab:
                 bars=int(returns.size),
             )
 
+    def returns_of(self, spec: StrategySpec) -> Run:
+        """Plain backtest on unsealed history, for callers that need the daily returns."""
+        bars, _ = self.history.panel(spec.symbols())
+        research = bars.filter(pl.col("event_time") < self.holdout_cutoff(spec, bars))
+        return simulate(spec, prepare_panel(research, make_config(spec)))
+
     # Full evaluation -----------------------------------------------------------------------
 
     def evaluate(

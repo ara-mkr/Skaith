@@ -13,6 +13,7 @@ from helix.api.passcode import PasscodeError
 from helix.api.services import AIChoice, Services, dump, spend_today
 from helix.data.history import DataUnavailableError
 from helix.execution.live_gate import LiveTradingLockedError
+from helix.missions.models import STYLES, Mission, NewMission, Team
 from helix.notify import NotifyPreferences
 from helix.research.catalog import CATALOG, UNIVERSES, survivorship_warning
 from helix.research.evidence import EvidenceReport
@@ -294,6 +295,7 @@ def _space_row(svc: Services, space: Space) -> dict[str, Any]:
         ],
         "spark": [p.equity for p in space.equity[-60:]],
         "created_at": space.created_at.isoformat(),
+        "mission_id": space.mission_id,
         "last_bar": space.last_bar.isoformat() if space.last_bar else None,
     }
 
@@ -313,9 +315,19 @@ def _space_detail(svc: Services, space: Space) -> dict[str, Any]:
     }
 
 
+def _refuse_if_managed(space: Space) -> None:
+    """A strategy inside an AI space shares its money, so only the AI space may move it."""
+    if space.mission_id is not None:
+        raise HTTPException(
+            status_code=409, detail="An AI space runs this strategy. Use the controls there"
+        )
+
+
 def _space_call(request: Request, action: str, space_id: str) -> dict[str, Any]:
     svc = services(request)
     try:
+        if action != "get":
+            _refuse_if_managed(svc.desk.get(space_id))
         space: Space = getattr(svc.desk, action)(space_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="That space does not exist") from exc
@@ -352,7 +364,8 @@ def overview(request: Request) -> dict[str, Any]:
             "problem": svc.desk.last_error,
         },
         **svc.desk.summary(),
-        "space_rows": [_space_row(svc, s) for s in spaces],
+        "space_rows": [_space_row(svc, s) for s in spaces if s.mission_id is None],
+        "ai_spaces": [_mission_row(svc, m) for m in svc.missions.list_missions()],
         "recent_fills": fills[:12],
         "recent_events": events[:20],
         "recent_runs": svc.lab.list_runs(6),
@@ -363,13 +376,16 @@ def overview(request: Request) -> dict[str, Any]:
 @router.get("/spaces", tags=["desk"])
 def list_spaces(request: Request) -> dict[str, Any]:
     svc = services(request)
-    return {"spaces": [_space_row(svc, s) for s in svc.desk.list_spaces()]}
+    rows = [_space_row(svc, s) for s in svc.desk.list_spaces() if s.mission_id is None]
+    return {"spaces": rows}
 
 
 @router.post("/spaces", status_code=201, tags=["desk"])
 def create_space(body: NewSpaceBody, request: Request) -> dict[str, Any]:
     """Fund a paper space from a tested report or a built-in strategy."""
     svc = services(request)
+    if body.capital < 100:
+        raise HTTPException(status_code=400, detail="Start a space with at least $100")
     grade, spec, sid = "", None, body.strategy_id
     if body.run_id:
         try:
@@ -486,6 +502,143 @@ def go_live(space_id: str, body: GoLiveBody, request: Request) -> dict[str, Any]
     return _space_detail(svc, made)
 
 
+# -- AI spaces -----------------------------------------------------------------------------------
+
+
+def _team_names(svc: Services, team: Team) -> list[str]:
+    """What the space will use next round, or what was asked for when it is not connected."""
+    asked = [r.model or r.provider for r in (team.lead, team.partner) if r]
+    return asked or [c[1] for c in svc.assemble(team)]
+
+
+def _mission_row(svc: Services, m: Mission) -> dict[str, Any]:
+    thinking = svc.missions.thinking(m.id)
+    return {
+        "id": m.id,
+        "name": m.name,
+        "status": m.status,
+        "stage": thinking[0] if thinking else "",
+        "capital": m.capital,
+        "value": m.value,
+        "cash": m.cash,
+        "floor_value": m.floor_value,
+        "peak": m.peak,
+        "total_return": m.value / m.capital - 1,
+        "day_return": m.value / m.day_start - 1 if m.day_start else 0.0,
+        "benchmark_return": (
+            m.benchmark_price / m.benchmark_start - 1
+            if m.benchmark_price and m.benchmark_start
+            else 0.0
+        ),
+        "ai_cost": m.ai_cost,
+        "style": m.style,
+        "team": _team_names(svc, m.team),
+        "strategies": [s.name for s in m.sleeves],
+        "spark": [p.equity for p in m.equity[-80:]],
+        "created_at": m.created_at.isoformat(),
+        "end_reason": m.end_reason,
+        "next_cycle_at": m.next_cycle_at.isoformat() if m.next_cycle_at else None,
+    }
+
+
+def _mission_detail(svc: Services, m: Mission) -> dict[str, Any]:
+    full, thinking = dump(m), svc.missions.thinking(m.id)
+    sleeves = []
+    for raw in full["sleeves"]:
+        space = svc.desk.get(raw["space_id"])
+        sleeves.append(
+            {**raw, "space": _space_row(svc, space), "tracking": svc.desk.tracking(space)}
+        )
+    return {
+        **_mission_row(svc, m),
+        "floor": m.floor,
+        "markets": m.markets,
+        "team_choice": full["team"],
+        "sleeves": sleeves,
+        "plan": full["plan"],
+        "retired": full["retired"][::-1],
+        "cycles": full["cycles"][::-1],
+        "events": full["events"][::-1],
+        "curve": full["equity"],
+        "ended_at": full["ended_at"],
+        "live": dump(thinking[1]) if thinking else None,
+    }
+
+
+def _mission_call(request: Request, action: str, mission_id: str, *args: Any) -> dict[str, Any]:
+    svc = services(request)
+    try:
+        return _mission_detail(svc, getattr(svc.missions, action)(mission_id, *args))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="That AI space does not exist") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get("/missions", tags=["ai spaces"])
+def list_missions(request: Request) -> dict[str, Any]:
+    svc = services(request)
+    return {
+        "missions": [_mission_row(svc, m) for m in svc.missions.list_missions()],
+        "styles": {k: v.model_dump() for k, v in STYLES.items()},
+    }
+
+
+@router.post("/missions", status_code=201, tags=["ai spaces"])
+def create_mission(body: NewMission, request: Request) -> dict[str, Any]:
+    """Give a model, or a pair, a pot of simulated money to grow."""
+    svc = services(request)
+    if not svc.is_primary and svc.desk.running:
+        raise HTTPException(status_code=409, detail="Another window is doing the trading")
+    return _mission_detail(svc, svc.missions.create(body))
+
+
+@router.get("/missions/{mission_id}", tags=["ai spaces"])
+def get_mission(mission_id: str, request: Request) -> dict[str, Any]:
+    return _mission_call(request, "get", mission_id)
+
+
+@router.post("/missions/{mission_id}/think", tags=["ai spaces"])
+def think_mission(mission_id: str, request: Request) -> dict[str, Any]:
+    return _mission_call(request, "think_now", mission_id)
+
+
+@router.post("/missions/{mission_id}/pause", tags=["ai spaces"])
+def pause_mission(mission_id: str, request: Request) -> dict[str, Any]:
+    return _mission_call(request, "pause", mission_id)
+
+
+@router.post("/missions/{mission_id}/resume", tags=["ai spaces"])
+def resume_mission(mission_id: str, request: Request) -> dict[str, Any]:
+    return _mission_call(request, "resume", mission_id)
+
+
+@router.post("/missions/{mission_id}/cash-out", tags=["ai spaces"])
+def cash_out_mission(mission_id: str, request: Request) -> dict[str, Any]:
+    return _mission_call(request, "cash_out", mission_id)
+
+
+@router.put("/missions/{mission_id}/team", tags=["ai spaces"])
+def set_mission_team(mission_id: str, body: Team, request: Request) -> dict[str, Any]:
+    return _mission_call(request, "set_team", mission_id, body)
+
+
+@router.delete("/missions/{mission_id}", tags=["ai spaces"])
+def delete_mission(mission_id: str, request: Request) -> dict[str, str]:
+    try:
+        services(request).missions.delete(mission_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="That AI space does not exist") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"deleted": mission_id}
+
+
+@router.get("/ai/openrouter-models", tags=["copilot"])
+def list_openrouter_models(request: Request) -> dict[str, Any]:
+    return {"models": services(request).router_models()}
+
+
 # -- notifications and passcode ------------------------------------------------------------------
 
 
@@ -541,6 +694,7 @@ def liquidate_space(space_id: str, request: Request) -> dict[str, Any]:
 def delete_space(space_id: str, request: Request) -> dict[str, str]:
     svc = services(request)
     try:
+        _refuse_if_managed(svc.desk.get(space_id))
         svc.desk.delete(space_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="That space does not exist") from exc

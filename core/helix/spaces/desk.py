@@ -22,6 +22,7 @@ import math
 import threading
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -65,6 +66,7 @@ DESK_LIMITS = RiskLimits(
 )
 _QUOTE_TTL = timedelta(seconds=45)
 _POINT_EVERY = timedelta(minutes=5)
+SOLD_BY_USER = "Sold to cash by you"
 _MAX_FILLS = 1000
 _MAX_EVENTS = 300
 _RETRYABLE = {"stale_data", "order_rate_limit_exceeded", "max_daily_loss_exceeded"}
@@ -82,7 +84,7 @@ class SpaceLimits(BaseModel):
 
 class CreateSpace(BaseModel):
     name: str = Field(min_length=1, max_length=60)
-    capital: float = Field(default=10_000.0, ge=100.0, le=10_000_000.0)
+    capital: float = Field(default=10_000.0, ge=10.0, le=10_000_000.0)
     limits: SpaceLimits = Field(default_factory=SpaceLimits)
     venue: Literal["simulated", "broker_paper"] = "simulated"
 
@@ -165,6 +167,7 @@ class Space(BaseModel):
     halted_at: datetime | None = None
     halts: int = 0
     notified_return: float = 0.0
+    mission_id: str | None = Field(default=None, description="The AI space that owns this one")
 
     def value(self) -> float:
         return self.cash + sum(
@@ -173,6 +176,18 @@ class Space(BaseModel):
 
     def log(self, now: datetime, kind: Any, text: str) -> None:
         self.events = [*self.events, Event(at=now, kind=kind, text=text)][-_MAX_EVENTS:]
+
+
+@dataclass(frozen=True, slots=True)
+class Ledger:
+    """One pot in the combined totals. AI spaces report theirs, since they also hold idle cash."""
+
+    capital: float
+    value: float
+    cash: float
+    day_pnl: float
+    equity: list[EquityPoint]
+    running: bool
 
 
 class PaperDesk:
@@ -216,6 +231,8 @@ class PaperDesk:
         self._recent_orders: list[datetime] = []
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self.ledgers: Callable[[], list[Ledger]] = list
+        self.after_tick: list[Callable[[datetime], None]] = []
         self.last_tick: datetime | None = None
         self.last_error = ""
         self._spaces: dict[str, Space] = {}
@@ -257,6 +274,7 @@ class PaperDesk:
         run_id: str | None = None,
         grade: str = "",
         venue: VenueId | None = None,
+        mission_id: str | None = None,
     ) -> Space:
         """Fund a new space. It makes its first decision on the next tick."""
         now = self._clock()
@@ -282,6 +300,7 @@ class PaperDesk:
             peak=body.capital,
             day=now.date().isoformat(),
             day_start=body.capital,
+            mission_id=mission_id,
         )
         money = {
             "simulated": "simulated money",
@@ -369,12 +388,12 @@ class PaperDesk:
             space_id=space.id,
         )
 
-    def liquidate(self, space_id: str) -> Space:
+    def liquidate(self, space_id: str, reason: str = SOLD_BY_USER) -> Space:
         """Sell everything at the next available price and pause."""
         with self._lock:
             space, now = self._own(space_id), self._clock()
-            space.status, space.status_reason = "paused", "Sold to cash by you"
-            self._queue_exit(space, now, "sold to cash by you")
+            space.status, space.status_reason = "paused", reason
+            self._queue_exit(space, now, reason[0].lower() + reason[1:])
             space.strategy_state = {}
             space.log(now, "info", "Selling all holdings")
             self._save(space)
@@ -411,8 +430,9 @@ class PaperDesk:
             if path.exists():
                 path.rename(self.dir / f"closed-{space_id}.json")
             del self._spaces[space_id]
-            self._closed_profit += space.value() - space.capital
-            self._save_totals()
+            if space.mission_id is None:
+                self._closed_profit += space.value() - space.capital
+                self._save_totals()
         self._record("space_removed", space, {"final_equity": round(space.value(), 2)})
 
     # The loop ------------------------------------------------------------------------------
@@ -459,6 +479,8 @@ class PaperDesk:
             self._reconcile()
         except VenueError as exc:
             problems.append(str(exc))
+        for hook in self.after_tick:
+            hook(now)
         self._send_daily(now)
         self.last_tick = now
         self.last_error = problems[0] if problems else ""
@@ -489,6 +511,11 @@ class PaperDesk:
             self._record_equity(space, now)
             self._notify_move(space)
             self._save(space)
+
+    def latest_price(self, symbol: str) -> float | None:
+        """Newest known price, or None when the feed has nothing."""
+        quote = self._fresh_quote(symbol, self._clock())
+        return quote.price if quote else None
 
     def _fresh_quote(self, symbol: str, now: datetime) -> Quote | None:
         cached = self._quotes.get(symbol)
@@ -717,13 +744,23 @@ class PaperDesk:
         space.orders = waiting
 
     def _risk_check(self, space: Space, order: PendingOrder, quote: Quote, now: datetime) -> str:
-        """Evaluate a buy against the desk-wide limits using the combined book."""
+        """Evaluate a buy against the desk-wide limits using the combined book.
+
+        An AI space is judged on its own book. Its money is simulated and it may lose all of it, so
+        neither its losses nor its positions may block, or be hidden by, the rest of the desk.
+        """
         book: dict[str, float] = {}
         for s in self._spaces.values():
+            if s.mission_id != space.mission_id:
+                continue
             for symbol, h in s.holdings.items():
                 price = s.prices.get(symbol, h.average_price)
                 book[symbol] = book.get(symbol, 0.0) + h.quantity * price
-        equity, day_start, peak = self._desk_marks()
+        if space.mission_id is None:
+            equity, day_start, peak = self._desk_marks()
+        else:  # its own breakers and the AI space's floor limit the losses
+            family = [s for s in self._spaces.values() if s.mission_id == space.mission_id]
+            equity = day_start = peak = sum(s.value() for s in family)
         state = RiskState(
             equity=equity,
             day_start_equity=day_start,
@@ -757,7 +794,7 @@ class PaperDesk:
         Tracking profit instead of raw equity means that funding or closing a space can neither
         trip a loss limit nor hide a real loss.
         """
-        spaces = self._spaces.values()
+        spaces = [s for s in self._spaces.values() if s.mission_id is None]
         equity = sum(s.value() for s in spaces)
         profit = self._closed_profit + sum(s.value() - s.capital for s in spaces)
         today = self._clock().date().isoformat()
@@ -853,13 +890,15 @@ class PaperDesk:
                     "halt",
                     "All trading stopped",
                     f"Your broker's {names} position differs from the records here. Check for "
-                    "trades made outside Helix.",
+                    "trades made outside this app.",
                 )
 
     def _notify_move(self, space: Space) -> None:
         """Tell the user each time a space gains or loses another step of its starting money."""
         now_at = space.value() / space.capital - 1
         change = now_at - space.notified_return
+        if space.mission_id is not None:
+            return  # the AI space reports its own total
         if abs(change) < self.notices.preferences.move_step or space.status == "halted":
             return
         dollars = space.value() - space.capital
@@ -1008,14 +1047,7 @@ class PaperDesk:
         )
         if unchanged:
             return
-        # Full detail for a week, then one closing point per day.
-        cutoff = now - timedelta(days=7)
-        daily: dict[str, EquityPoint] = {}
-        for p in space.equity:
-            if p.at < cutoff:
-                daily[p.at.date().isoformat()] = p
-        recent = [p for p in space.equity if p.at >= cutoff]
-        space.equity = [*daily.values(), *recent, point]
+        space.equity = [*thin_points(space.equity, now), point]
 
     def tracking(self, space: Space) -> dict[str, Any] | None:
         """Compare live paper results with what the backtest said to expect."""
@@ -1054,35 +1086,53 @@ class PaperDesk:
         }
 
     def summary(self) -> dict[str, Any]:
-        """Combined book for the overview."""
+        """Combined book for the overview: single-strategy spaces plus every AI space's pot."""
         spaces = self.list_spaces()
-        equity = sum(s.value() for s in spaces)
         today = self._clock().date().isoformat()
-        day_pnl = sum(s.value() - (s.day_start if s.day == today else s.value()) for s in spaces)
+        books = [
+            Ledger(
+                capital=s.capital,
+                value=s.value(),
+                cash=s.cash,
+                day_pnl=s.value() - s.day_start if s.day == today else 0.0,
+                equity=s.equity,
+                running=s.status == "running",
+            )
+            for s in spaces
+            if s.mission_id is None
+        ] + self.ledgers()
+        equity = sum(b.value for b in books)
+        capital = sum(b.capital for b in books)
         invested: dict[str, float] = {}
         for s in spaces:
             for symbol, h in s.holdings.items():
                 price = s.prices.get(symbol, h.average_price)
                 invested[symbol] = invested.get(symbol, 0.0) + h.quantity * price
-        curve = _combine([s for s in spaces if s.equity])
         return {
             "equity": equity,
-            "capital": sum(s.capital for s in spaces),
-            "cash": sum(s.cash for s in spaces),
-            "day_pnl": day_pnl,
-            "total_pnl": equity - sum(s.capital for s in spaces),
+            "capital": capital,
+            "cash": equity - sum(invested.values()),
+            "day_pnl": sum(b.day_pnl for b in books),
+            "total_pnl": equity - capital,
             "exposure": sum(invested.values()) / equity if equity else 0.0,
             "allocations": [
                 {"symbol": k, "value": v, "weight": v / equity}
                 for k, v in sorted(invested.items(), key=lambda kv: -kv[1])
             ],
-            "curve": curve,
-            "spaces": len(spaces),
-            "running": sum(s.status == "running" for s in spaces),
+            "curve": _combine([b for b in books if b.equity]),
+            "spaces": len(books),
+            "running": sum(b.running for b in books),
         }
 
 
-def _combine(spaces: list[Space]) -> list[dict[str, Any]]:
+def thin_points(points: list[EquityPoint], now: datetime) -> list[EquityPoint]:
+    """Full detail for a week, then one closing point per day."""
+    cutoff = now - timedelta(days=7)
+    daily = {p.at.date().isoformat(): p for p in points if p.at < cutoff}
+    return [*daily.values(), *(p for p in points if p.at >= cutoff)]
+
+
+def _combine(spaces: list[Ledger]) -> list[dict[str, Any]]:
     """Sum equity across spaces, counting each one as its starting cash before it existed."""
     stamps = sorted({p.at for s in spaces for p in s.equity})
     if len(stamps) > 600:

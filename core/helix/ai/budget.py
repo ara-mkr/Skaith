@@ -6,6 +6,8 @@ from datetime import UTC, date, datetime
 
 from pydantic import BaseModel
 
+from helix.ai.providers.base import LLMResponse
+
 # Approximate USD per 1M tokens (configurable per deployment; Ollama is self-hosted $0).
 DEFAULT_PRICE_PER_M_TOKENS: dict[str, tuple[float, float]] = {
     "anthropic": (4.0, 20.0),
@@ -13,6 +15,9 @@ DEFAULT_PRICE_PER_M_TOKENS: dict[str, tuple[float, float]] = {
     "gemini": (1.25, 5.0),
     "ollama": (0.0, 0.0),
     "openai_compat": (0.0, 0.0),
+    "claude_plan": (0.0, 0.0),
+    "chatgpt_plan": (0.0, 0.0),
+    "fused_free": (0.0, 0.0),
 }
 
 
@@ -42,6 +47,13 @@ def estimate_cost_usd(
     table = pricing or DEFAULT_PRICE_PER_M_TOKENS
     in_rate, out_rate = table.get(provider.lower(), (5.0, 15.0))
     return (max(0, input_tokens) * in_rate + max(0, output_tokens) * out_rate) / 1_000_000.0
+
+
+def response_cost(resp: LLMResponse) -> float:
+    """What a call cost: the provider's own figure when it gives one, otherwise an estimate."""
+    if resp.cost_usd is not None:
+        return resp.cost_usd
+    return estimate_cost_usd(resp.provider, resp.input_tokens, resp.output_tokens)
 
 
 class BudgetTracker:

@@ -28,6 +28,7 @@ class LLMResponse:
     input_tokens: int
     output_tokens: int
     latency_ms: float
+    cost_usd: float | None = None  # what the provider says it charged, when it says
 
 
 class LLMProvider(Protocol):

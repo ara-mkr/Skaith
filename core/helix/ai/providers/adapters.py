@@ -25,7 +25,7 @@ class LLMRefusedError(RuntimeError):
     """The provider answered, but declined the request for policy reasons."""
 
 
-def _schema_instruction(schema: type[BaseModel] | None) -> str:
+def schema_instruction(schema: type[BaseModel] | None) -> str:
     if schema is None:
         return ""
     return (
@@ -34,7 +34,7 @@ def _schema_instruction(schema: type[BaseModel] | None) -> str:
     )
 
 
-def _split_system(messages: list[Message]) -> tuple[str, list[dict[str, str]]]:
+def split_system(messages: list[Message]) -> tuple[str, list[dict[str, str]]]:
     system_parts: list[str] = []
     chat: list[dict[str, str]] = []
     for msg in messages:
@@ -71,8 +71,8 @@ class AnthropicProvider:
         model: str | None = None,
     ) -> LLMResponse:
         chosen = model or self.default_model
-        system_prompt, chat = _split_system(messages)
-        system_prompt += _schema_instruction(schema)
+        system_prompt, chat = split_system(messages)
+        system_prompt += schema_instruction(schema)
         payload = {
             "model": chosen,
             # Thinking counts towards this limit; a small cap would cut answers off mid-sentence.
@@ -147,7 +147,7 @@ class OpenAIProvider:
         if schema is not None:
             wire_msgs.insert(
                 0,
-                {"role": "system", "content": _schema_instruction(schema).strip()},
+                {"role": "system", "content": schema_instruction(schema).strip()},
             )
         payload: dict[str, object] = {"model": chosen, "messages": wire_msgs}
         if schema is not None:
@@ -210,8 +210,8 @@ class GeminiProvider:
         model: str | None = None,
     ) -> LLMResponse:
         chosen = model or self.default_model
-        system_prompt, chat = _split_system(messages)
-        system_prompt += _schema_instruction(schema)
+        system_prompt, chat = split_system(messages)
+        system_prompt += schema_instruction(schema)
         contents = [
             {
                 "role": "model" if msg["role"] == "assistant" else "user",
@@ -282,7 +282,7 @@ class OllamaProvider:
         if schema is not None:
             wire_msgs.insert(
                 0,
-                {"role": "system", "content": _schema_instruction(schema).strip()},
+                {"role": "system", "content": schema_instruction(schema).strip()},
             )
         payload: dict[str, object] = {
             "model": chosen,
@@ -329,9 +329,11 @@ class OpenAICompatibleProvider:
         api_key: str = "",
         *,
         default_model: str = "local-model",
+        provider_name: str = "openai_compat",
         client: httpx.Client | None = None,
         timeout_seconds: float = 300.0,
     ) -> None:
+        self.provider_name = provider_name
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
         self.default_model = default_model
@@ -350,7 +352,7 @@ class OpenAICompatibleProvider:
         if schema is not None:
             wire_msgs.insert(
                 0,
-                {"role": "system", "content": _schema_instruction(schema).strip()},
+                {"role": "system", "content": schema_instruction(schema).strip()},
             )
         payload: dict[str, object] = {"model": chosen, "messages": wire_msgs}
         headers = {"Content-Type": "application/json"}
@@ -367,12 +369,14 @@ class OpenAICompatibleProvider:
             )
             resp.raise_for_status()
             data = resp.json()
+            if problem := data.get("error"):  # some gateways report failures with status 200
+                raise ValueError(f"The AI provider reported: {str(problem.get('message'))[:160]}")
         finally:
             if owns:
                 client.close()
         latency = (time.perf_counter() - t0) * 1000.0
         choices = data.get("choices") or [{}]
-        text = str((choices[0].get("message") or {}).get("content", ""))
+        text = str((choices[0].get("message") or {}).get("content") or "")
         usage = data.get("usage") or {}
         return LLMResponse(
             provider=self.provider_name,
@@ -381,4 +385,38 @@ class OpenAICompatibleProvider:
             input_tokens=int(usage.get("prompt_tokens", 0)),
             output_tokens=int(usage.get("completion_tokens", 0)),
             latency_ms=latency,
+            cost_usd=float(usage["cost"]) if usage.get("cost") is not None else None,
         )
+
+
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+DEFAULT_OPENROUTER_MODEL = "openrouter/auto"
+
+
+def openrouter(api_key: str, *, client: httpx.Client | None = None) -> OpenAICompatibleProvider:
+    """One key for models from every large vendor."""
+    return OpenAICompatibleProvider(
+        OPENROUTER_URL,
+        api_key,
+        default_model=DEFAULT_OPENROUTER_MODEL,
+        provider_name="openrouter",
+        client=client,
+    )
+
+
+def openrouter_models(*, client: httpx.Client | None = None) -> list[dict[str, str]]:
+    """Text models OpenRouter offers right now. Needs no key."""
+    http = client or httpx.Client(timeout=15.0)
+    try:
+        resp = http.get(f"{OPENROUTER_URL}/models")
+        resp.raise_for_status()
+        rows = resp.json()["data"]
+    finally:
+        if client is None:
+            http.close()
+    return [
+        {"id": str(m["id"]), "name": str(m.get("name") or m["id"])}
+        for m in rows
+        if "text" in ((m.get("architecture") or {}).get("output_modalities") or ["text"])
+        and ":" not in str(m["id"])
+    ]
