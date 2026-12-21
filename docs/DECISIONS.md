@@ -39,3 +39,7 @@
 ## 2026-12-20 — Phase 2 cross-check without adding `vectorbt` dependency
 - **Problem:** `PLAN.md` Section 1 notes `vectorbt` uses Apache-2.0 + Commons Clause (research only), and `AGENTS.md` limits copied/bundled code strictly to MIT, Apache-2.0, or BSD.
 - **Fix:** Verified SMA(5, 20) crossover and buy-and-hold against independent hand-calculation reference loops in `core/tests/test_backtest_engine.py` (< 0.1% and < 0.05% error) without adding `vectorbt` to `core/pyproject.toml`.
+
+## 2026-12-20 — Phase 4 TreeSHAP via LightGBM native `pred_contrib=True`
+- **Problem:** The standalone `shap` package pulls heavy transitive dependencies (e.g., `numba`/`llvmlite`) that frequently lag behind new Python minor releases.
+- **Fix:** Used LightGBM's built-in exact TreeSHAP engine (`booster.predict(features, pred_contrib=True)`) directly inside `helix/ml/meta_model.py`, keeping dependencies minimal and exact.
