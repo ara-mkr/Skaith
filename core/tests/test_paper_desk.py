@@ -22,7 +22,7 @@ from helix.risk.kill_switch import KillSwitch
 from helix.risk.limits import RiskLimits
 from helix.spaces import DESK_LIMITS, CreateSpace, PaperDesk, SpaceLimits
 from helix.spaces.live import LiveReadiness, assess, open_live_space
-from helix.spaces.review import LossReviewer
+from helix.spaces.review import LossReviewer, argues_for_more_risk
 from helix.spaces.venue import AccountState, AlpacaVenue, OrderState, VenueError
 from tests.test_copilot_and_search import ScriptedModel
 from tests.test_evidence import noise_fetcher
@@ -444,6 +444,23 @@ def test_model_may_explain_a_loss_but_not_invent_figures_or_decide(world: World)
     reviewer(world, liar).run(sid, lambda _f, _m: None)
     caught = world.desk.get(sid).review
     assert caught and "invented" in caught["written_by"] and "73.4" not in str(caught["mistakes"])
+
+
+@pytest.mark.parametrize(
+    ("advice", "bad"),
+    [
+        # The first two are what a real local model wrote during a staged crash.
+        ("Exits occurred before the stop limit (15%) was technically breached.", True),
+        ("Trust the backtested drawdown tolerance over emotional early exits.", True),
+        ("Widen the stop to 25% next time.", True),
+        ("The drawdown limit was too tight for this strategy.", True),
+        ("Hold fewer assets that fall together.", False),
+        ("Add a market filter so it moves to cash when the index is falling.", False),
+        ("Most of the loss came from VNQ; cap any single holding.", False),
+    ],
+)
+def test_lessons_that_argue_for_more_risk_are_rejected(advice: str, bad: bool) -> None:
+    assert argues_for_more_risk(advice) is bad
 
 
 def test_cleared_space_restarts_after_cooling_off_but_real_money_never_does(world: World) -> None:

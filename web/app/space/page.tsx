@@ -208,7 +208,7 @@ function Inner() {
         </span>
       </p>
       <p className="mt-1 mb-6 text-soft">
-        <span className={STATUS[s.status].cls}>{STATUS[s.status].label}</span> since {ago(s.created_at)}, started with {money(s.capital)}.{" "}
+        <span className={STATUS[s.status].cls}>{STATUS[s.status].label}</span>. Started {ago(s.created_at)} with {money(s.capital)}.{" "}
         {VENUES[s.venue]}.{" "}
         {s.source_run_id && (
           <Link href={`/report?id=${s.source_run_id}`} className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">

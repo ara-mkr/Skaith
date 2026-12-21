@@ -93,7 +93,7 @@
 ## 2026-12-21 — Spaces rebuilt; reviews; broker route
 - **Replaced** `spaces/manager.py` and its tests. The new desk decides on closed bars and fills only at a quote struck after the decision while the market is open. Moving money into an existing space was dropped, because it made its return figure meaningless; open another space instead.
 - **Sells skip the desk's loss checks** since spaces are long-only and a sale always reduces risk. Otherwise a loss limit could trap money in the market. The kill switch still blocks ordinary sells; "stop and sell everything" overrides it.
-- **Reviews decide by fixed rules.** The model may explain a loss, not judge it. An answer containing a figure that is not in the facts is discarded.
+- **Reviews decide by fixed rules.** The model may explain a loss, not judge it. An answer containing a figure that is not in the facts is discarded. So is one that argues against the loss limit: in a staged crash a local 9B model called a correct stop a mistake and advised trusting larger losses, and lessons are fed to the copilot.
 - **Real money:** implemented and gated as in Phase 7 and 9, plus a passcode, separate keys, reconciliation and tighter limits. It has been tested only against a fake broker. No request has been sent to Alpaca, paper or live.
 - **Crypto stays off the broker** because Alpaca takes its fee in the coin, which breaks exact reconciliation.
 
