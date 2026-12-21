@@ -40,7 +40,7 @@ if [[ "$(uname)" == Darwin ]]; then
   echo "5/5 Disk image"
   codesign --force --deep --sign - dist/quAIntitative.app
   codesign --verify --deep --strict dist/quAIntitative.app
-  stage="build/dmg"; mkdir -p "$stage"
+  stage="build/dmg-quAIntitative"; mkdir -p "$stage"  # its own folder: everything in it ships
   rsync -a --delete dist/quAIntitative.app "$stage/"
   ln -sfn /Applications "$stage/Applications"
   hdiutil create -volname quAIntitative -srcfolder "$stage" -ov -format UDZO dist/quAIntitative.dmg >/dev/null
