@@ -51,6 +51,7 @@ from helix.notify import NotificationCenter
 from helix.research.catalog import CATALOG
 from helix.research.evidence import EvidenceLab
 from helix.research.search import Entry, SearchGoal, SearchResult, StrategySearch
+from helix.research.spec import StrategySpec
 from helix.risk.kill_switch import KillSwitch
 from helix.spaces.desk import (
     SOLD_BY_USER,
@@ -67,6 +68,7 @@ YARDSTICK = "SPY"
 CADENCE = timedelta(days=7)
 RETRY = timedelta(hours=1)  # after a round that could test nothing, usually for lack of prices
 BETTER_THAN_LUCK = 0.5
+RUNNERS_UP = 3
 ATTEMPTS = 24  # per market and round
 MIN_SLEEVE = 10.0
 _POINT_EVERY = timedelta(minutes=5)
@@ -709,7 +711,9 @@ class MissionKeeper:
             return None
         summary = self._verdict(m, market, result)
         if not summary.passed:
-            summary = self._published(m, market, result, summary, burned, report, base + span)
+            hopefuls = [(s, "textbook") for s in textbook(market)]
+            hopefuls += [(s, w.author) for w in written for k, s in w.specs if k == market]
+            summary = self._runner_up(m, result, summary, hopefuls, burned, report, base + span)
 
         def close(c: Cycle) -> None:
             c.markets.append(summary)
@@ -759,50 +763,52 @@ class MissionKeeper:
             out.passed, out.reason = True, verdict.summary
         return out
 
-    def _published(
+    def _runner_up(
         self,
         m: Mission,
-        market: MarketId,
         result: SearchResult,
         failed: MarketResult,
+        hopefuls: list[tuple[StrategySpec, str]],
         burned: set[str],
         report: Reporter,
         at: float,
     ) -> MarketResult:
-        """Fall back to a published strategy that holds up by itself.
+        """When first place fails its checks, give up to three reasoned ideas a full check.
 
-        These were written down before anyone looked at this data, so they do not need to win a
-        contest, only to pass the checks. The best one by the contest's own ranking goes first.
+        Published strategies and the models' own were written down before this contest, so each is a
+        real hypothesis. Generated ideas are not: trying them one by one until something passes
+        would be the very mistake the checks exist to catch.
         """
         ranks = {row["fingerprint"]: row for row in result.attempts}
         options = [
-            s
-            for s in textbook(market)
-            if s.fingerprint() not in burned
-            and s.fingerprint() != failed.fingerprint
-            and (row := ranks.get(s.fingerprint())) is not None
+            (spec, author)
+            for spec, author in hopefuls
+            if spec.fingerprint() not in burned | {failed.fingerprint}
+            and (row := ranks.get(spec.fingerprint())) is not None
             and row["in_bounds"]
             and row["score"] > 0
         ]
-        options.sort(key=lambda s: ranks[s.fingerprint()]["rank"])
-        for spec in options:
-            self._tell(m.id, report, min(at, 0.84), f"Checking a published strategy: {spec.name}")
+        options.sort(key=lambda o: ranks[o[0].fingerprint()]["rank"])
+        for spec, author in options[:RUNNERS_UP]:
+            self._tell(m.id, report, min(at, 0.84), f"Checking a runner-up: {spec.name}")
             evidence = self.lab.evaluate(
                 spec, strategy_id=next((k for k, c in CATALOG.items() if c == spec), None)
             )
             if evidence.verdict.grade not in _PASSING:
+                continue
+            if author != "textbook" and evidence.dsr < BETTER_THAN_LUCK:
                 continue
             run = self.lab.returns_of(spec)
             self._store_track(evidence.id, Track(run.dates, [float(x) for x in run.returns]))
             return failed.model_copy(
                 update={
                     "winner": spec.name,
-                    "author": "textbook",
+                    "author": author,
                     "fingerprint": spec.fingerprint(),
                     "run_id": evidence.id,
                     "grade": evidence.verdict.grade,
                     "passed": True,
-                    "beaten": f"{failed.winner}: {failed.reason}",
+                    "beaten": failed.winner,
                     "reason": evidence.verdict.summary,
                 }
             )

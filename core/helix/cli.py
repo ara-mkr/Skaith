@@ -1,4 +1,4 @@
-"""Command-line entrypoint for Helix Quant (`helix`)."""
+"""Command-line entrypoint for quAIntitative (`helix`)."""
 
 from __future__ import annotations
 
@@ -44,10 +44,10 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the top-level CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="helix",
-        description="Helix Quant CLI (self-hosted AI quant trading system).",
+        description="quAIntitative CLI (self-hosted AI quant trading system).",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
-    subparsers.add_parser("version", help="Print the installed Helix Quant version.")
+    subparsers.add_parser("version", help="Print the installed version.")
     subparsers.add_parser(
         "status",
         help="Print current mode and non-secret integration flags.",
@@ -105,7 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
     reset_parser.add_argument("--data-dir", default=None)
 
     open_parser = subparsers.add_parser(
-        "open", help="Open the Helix Quant dashboard in a standalone Chrome app window."
+        "open", help="Open the dashboard in a standalone Chrome app window."
     )
     open_parser.add_argument("--url", default="http://localhost:3000")
 

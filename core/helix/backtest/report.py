@@ -146,7 +146,7 @@ def render_report_html(result: BacktestResult, metrics: BacktestMetrics | None =
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>Helix Quant Backtest — {title}</title>
+<title>quAIntitative Backtest — {title}</title>
 <style>
   body {{
     background:#09090b; color:#f4f4f5;
@@ -167,7 +167,7 @@ def render_report_html(result: BacktestResult, metrics: BacktestMetrics | None =
 </style>
 </head>
 <body>
-  <h1>Helix Quant — {title}</h1>
+  <h1>quAIntitative — {title}</h1>
   <p style="color:#a1a1aa;font-size:12px;">
     Cost model: {html.escape(result.config.cost_model.name)}
     · Timeframe: {result.config.timeframe.value}

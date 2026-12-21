@@ -421,3 +421,190 @@ export function RangeStrip({ low, mid, high, now, format }: { low: number; mid: 
     </div>
   );
 }
+
+/** Simulated future: the middle half and the middle nine tenths, in one hue, with the median drawn. */
+export function FanChart({
+  fan,
+  start,
+  floor,
+  format,
+}: {
+  fan: { month: number; p05: number; p25: number; p50: number; p75: number; p95: number }[];
+  start: number;
+  floor: number;
+  format: (v: number) => string;
+}) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<number | null>(null);
+  const height = 250;
+  const n = fan.length;
+  const lo = Math.min(...fan.map((f) => f.p05 * start), start * 0.95);
+  const hi = Math.max(...fan.map((f) => f.p95 * start), start * 1.05);
+  const pad = (hi - lo) * 0.06;
+  const showFloor = floor > lo - (hi - lo) * 0.35;
+  const min = showFloor ? Math.min(lo, floor) - pad : lo - pad;
+  const max = hi + pad;
+  const plotW = Math.max(0, width - PAD.left - PAD.right);
+  const plotH = height - PAD.top - PAD.bottom;
+  const x = (i: number) => PAD.left + (i / (n - 1)) * plotW;
+  const y = (v: number) => PAD.top + plotH * (1 - (v - min) / (max - min));
+  const line = (key: "p05" | "p25" | "p50" | "p75" | "p95", back = false) => {
+    const pts = fan.map((f, i) => `${x(i).toFixed(1)},${y(f[key] * start).toFixed(1)}`);
+    return (back ? pts.reverse() : pts).join("L");
+  };
+  const at = hover ?? n - 1;
+  const f = fan[at];
+  return (
+    <figure>
+      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px]">
+        <span className="flex flex-wrap gap-x-5 text-soft">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-[3px] w-4 rounded-full bg-strategy" /> Middle <b className="font-semibold text-ink">{format(f.p50 * start)}</b>
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-3 w-4 rounded-[2px] bg-strategy/40" /> Half end between{" "}
+            <b className="font-semibold text-ink">
+              {format(f.p25 * start)} and {format(f.p75 * start)}
+            </b>
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-3 w-4 rounded-[2px] bg-strategy/15" /> Nine in ten between{" "}
+            <b className="font-semibold text-ink">
+              {format(f.p05 * start)} and {format(f.p95 * start)}
+            </b>
+          </span>
+        </span>
+        <span className="text-muted">{at === 0 ? "Today" : `After ${at} month${at > 1 ? "s" : ""}`}</span>
+      </figcaption>
+      <div ref={ref} style={{ height }}>
+        {width > 0 && (
+          <svg
+            width={width}
+            height={height}
+            role="img"
+            tabIndex={0}
+            aria-label="Range of simulated outcomes over the next year. Use the left and right arrow keys to read values."
+            className="block touch-pan-y"
+            onPointerMove={(e) => {
+              const i = Math.round(((e.clientX - e.currentTarget.getBoundingClientRect().left - PAD.left) / Math.max(plotW, 1)) * (n - 1));
+              setHover(Math.min(n - 1, Math.max(0, i)));
+            }}
+            onPointerLeave={() => setHover(null)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft") setHover(Math.max(0, at - 1));
+              else if (e.key === "ArrowRight") setHover(Math.min(n - 1, at + 1));
+              else return;
+              e.preventDefault();
+            }}
+          >
+            {niceTicks(min, max, 5).map((t) => (
+              <g key={t}>
+                <line x1={PAD.left} x2={PAD.left + plotW} y1={y(t)} y2={y(t)} stroke="var(--line)" />
+                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                  {format(t)}
+                </text>
+              </g>
+            ))}
+            <path d={`M${line("p95")}L${line("p05", true)}Z`} fill="var(--strategy)" opacity={0.15} />
+            <path d={`M${line("p75")}L${line("p25", true)}Z`} fill="var(--strategy)" opacity={0.28} />
+            <line x1={PAD.left} x2={PAD.left + plotW} y1={y(start)} y2={y(start)} stroke="var(--line-strong)" />
+            {showFloor && (
+              <g>
+                <line x1={PAD.left} x2={PAD.left + plotW} y1={y(floor)} y2={y(floor)} stroke="var(--down)" strokeWidth={1.5} />
+                <text x={PAD.left + 6} y={y(floor) - 6} fontSize={11.5} fill="var(--down)">
+                  Shut down
+                </text>
+              </g>
+            )}
+            <path d={`M${line("p50")}`} fill="none" stroke="var(--strategy)" strokeWidth={2} strokeLinejoin="round" />
+            {hover !== null && (
+              <g pointerEvents="none">
+                <line x1={x(at)} x2={x(at)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--soft)" />
+                <circle cx={x(at)} cy={y(f.p50 * start)} r={4} fill="var(--strategy)" stroke="var(--panel)" strokeWidth={2} />
+              </g>
+            )}
+            {fan.map((_, i) =>
+              i % 3 === 0 ? (
+                <text key={i} x={x(i)} y={height - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11.5} fill="var(--muted)">
+                  {i === 0 ? "Today" : `${i} months`}
+                </text>
+              ) : null,
+            )}
+          </svg>
+        )}
+      </div>
+    </figure>
+  );
+}
+
+/** Tested ideas by growth and worst fall. The models' own ideas stand out from the rest. */
+export function IdeaMap({ ideas }: { ideas: { name: string; mine: boolean; winner: boolean; cagr: number; fall: number }[] }) {
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<number | null>(null);
+  const height = 260;
+  const left = 50;
+  const falls = ideas.map((i) => Math.abs(i.fall));
+  const maxX = Math.max(0.1, ...falls) * 1.06;
+  const lo = Math.min(0, ...ideas.map((i) => i.cagr)) * 1.1;
+  const hi = Math.max(0.05, ...ideas.map((i) => i.cagr)) * 1.1;
+  const x = (v: number) => left + (v / maxX) * Math.max(0, width - left - 14);
+  const y = (v: number) => 12 + ((hi - v) / (hi - lo)) * (height - 52);
+  const order = ideas.map((_, i) => i).sort((a, b) => Number(ideas[a].mine) - Number(ideas[b].mine) || Number(ideas[a].winner) - Number(ideas[b].winner));
+  const h = hover === null ? null : ideas[hover];
+  return (
+    <figure>
+      <figcaption className="mb-1 flex min-h-5 flex-wrap justify-between gap-x-6 text-[13px] text-soft">
+        <span className="flex gap-5">
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="size-2.5 rounded-full bg-strategy" /> Written by its models
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="size-2.5 rounded-full bg-muted/60" /> Textbook and generated
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <span aria-hidden className="size-2.5 rounded-full border-2 border-ink" /> Won its market
+          </span>
+        </span>
+        <span className="text-ink">{h ? `${h.name}: ${pct(h.cagr)} a year, worst fall ${pct(Math.abs(h.fall), 0)}` : ""}</span>
+      </figcaption>
+      <div ref={ref} style={{ height }}>
+        {width > 0 && (
+          <svg width={width} height={height} role="img" aria-label={`${ideas.length} tested ideas by yearly growth and worst fall. The table below lists them.`} onPointerLeave={() => setHover(null)}>
+            {niceTicks(lo, hi, 5).map((t) => (
+              <g key={t}>
+                <line x1={left} x2={width - 14} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} />
+                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                  {pct(t, 0)}
+                </text>
+              </g>
+            ))}
+            {niceTicks(0, maxX, 6).map((t) => (
+              <text key={t} x={x(t)} y={height - 22} textAnchor="middle" fontSize={11.5} fill="var(--muted)">
+                {pct(t, 0)}
+              </text>
+            ))}
+            <text x={left} y={height - 4} fontSize={11.5} fill="var(--muted)">
+              Worst fall (left is safer). Up is more growth a year.
+            </text>
+            {order.map((i) => {
+              const d = ideas[i];
+              return (
+                <g key={i} onPointerEnter={() => setHover(i)}>
+                  <circle cx={x(Math.abs(d.fall))} cy={y(d.cagr)} r={13} fill="transparent" />
+                  <circle
+                    cx={x(Math.abs(d.fall))}
+                    cy={y(d.cagr)}
+                    r={d.winner ? 6 : 4.5}
+                    fill={d.mine ? "var(--strategy)" : "color-mix(in srgb, var(--muted) 60%, var(--panel))"}
+                    stroke={d.winner || hover === i ? "var(--ink)" : "var(--panel)"}
+                    strokeWidth={d.winner || hover === i ? 2 : 1.5}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        )}
+      </div>
+    </figure>
+  );
+}

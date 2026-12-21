@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { TimeChart } from "@/components/charts";
+import { AiSpaceCards, NewAiSpace } from "@/components/AiSpaces";
 import { SpaceTable } from "@/components/SpaceTable";
-import { ErrorNote, GradeMark, Loading, Page, Section, buttonClass } from "@/components/ui";
+import { Button, ErrorNote, GradeMark, Loading, Page, Section, buttonClass } from "@/components/ui";
 import type { Overview } from "@/lib/api";
 import { ago, cn, moment, money, moneyChange, pct, pctChange, ratio, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -33,6 +35,7 @@ function FirstSteps({ hasRuns }: { hasRuns: boolean }) {
 
 export default function DeskPage() {
   const { data, error, reload } = useApi<Overview>("/overview", 15_000);
+  const [adding, setAdding] = useState(false);
   if (!data) return <Page title="Desk">{error ? <ErrorNote retry={reload}>{error}</ErrorNote> : <Loading label="Opening the desk" />}</Page>;
   const funded = data.spaces > 0;
   const live = data.space_rows.some((s) => s.venue === "broker_live");
@@ -77,15 +80,31 @@ export default function DeskPage() {
               />
             </div>
           )}
-          <Section title="Spaces">
-            <SpaceTable rows={data.space_rows} />
-          </Section>
+          {data.ai_spaces.length > 0 && (
+            <Section title="AI spaces">
+              <AiSpaceCards rows={data.ai_spaces} />
+            </Section>
+          )}
+          {data.space_rows.length > 0 && (
+            <Section title="Strategies you run yourself">
+              <SpaceTable rows={data.space_rows} />
+            </Section>
+          )}
         </>
       ) : (
         <>
-          <p className="mb-5 max-w-[75ch] text-lg text-soft">
-            Helix tries to prove a strategy wrong before it lets you run it. Nothing is trading yet.
-          </p>
+          <div className="mb-8 rounded-lg border border-line-strong bg-panel p-8">
+            <h2 className="type-wide max-w-[24ch] text-[30px] leading-tight font-semibold">Give an AI $100 and one job: grow it.</h2>
+            <p className="mt-3 max-w-[60ch] text-soft">
+              It writes trading strategies, tests them on decades of real prices and trades the ones that hold up. If it loses the money, it is shut
+              down for good. The money is simulated until a strategy earns more trust than that.
+            </p>
+            <Button look="primary" className="mt-6" onClick={() => setAdding(true)}>
+              Give an AI some money
+            </Button>
+          </div>
+          <p className="mb-4 text-soft">Or do it yourself:</p>
+          {adding && <NewAiSpace onClose={() => setAdding(false)} />}
           <FirstSteps hasRuns={data.recent_runs.length > 0} />
         </>
       )}

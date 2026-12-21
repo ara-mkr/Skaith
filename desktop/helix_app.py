@@ -1,4 +1,4 @@
-"""Helix desktop app: the trading engine and its interface in one native window.
+"""quAIntitative desktop app: the trading engine and its interface in one native window.
 
 Everything runs inside this process and listens on 127.0.0.1 only. Closing the window stops the
 engine, so spaces trade only while the app is open.
@@ -17,9 +17,10 @@ import time
 import urllib.request
 from pathlib import Path
 
-APP_NAME = "Helix"
+APP_NAME = "quAIntitative"
+OLD_NAME = "Helix"  # records made before the app was renamed live under this name
 PREFERRED_PORT = 47615
-SETTINGS_TEMPLATE = """# Helix settings. Restart the app after changing this file.
+SETTINGS_TEMPLATE = """# quAIntitative settings. Restart the app after changing this file.
 # API keys are better added inside the app, where they are stored encrypted.
 
 # paper: no real-money buying is possible.
@@ -39,10 +40,14 @@ def data_home() -> Path:
     if override := os.environ.get("HELIX_HOME"):
         return Path(override)
     if sys.platform == "darwin":
-        return Path.home() / "Library" / "Application Support" / APP_NAME
-    if sys.platform == "win32":
-        return Path(os.environ.get("APPDATA", str(Path.home()))) / APP_NAME
-    return Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "helix"
+        base, old = Path.home() / "Library" / "Application Support", OLD_NAME
+    elif sys.platform == "win32":
+        base, old = Path(os.environ.get("APPDATA", str(Path.home()))), OLD_NAME
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
+        old = OLD_NAME.lower()
+    # Existing records stay where they are. Moving them could lose something; reading them cannot.
+    return base / old if (base / old).exists() else base / APP_NAME
 
 
 def resource(name: str) -> Path:
@@ -134,7 +139,7 @@ def self_test(port: int) -> int:
 
     base = f"http://127.0.0.1:{port}"
     page = urllib.request.urlopen(f"{base}/research/", timeout=5).read().decode()  # noqa: S310
-    if "Helix" not in page:
+    if APP_NAME not in page:
         raise RuntimeError("The interface was not served")
     listed = json.load(urllib.request.urlopen(f"{base}/api/v1/strategies", timeout=5))  # noqa: S310
     if len(listed["strategies"]) < 8:
@@ -160,7 +165,7 @@ def main() -> int:
     except Exception:
         logging.getLogger("helix").exception("Start-up failed")
         if sys.platform == "darwin":
-            notify_macos("Helix could not start", f"Details are in {home / 'helix.log'}")
+            notify_macos(f"{APP_NAME} could not start", f"Details are in {home / 'helix.log'}")
         return 1
     if "--self-test" in sys.argv:
         return self_test(port)

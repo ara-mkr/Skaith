@@ -1,5 +1,5 @@
 {
-  "name": "Helix Quant",
+  "name": "quAIntitative",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
     "ghcr.io/devcontainers/features/python:1": {
@@ -16,11 +16,11 @@
   "forwardPorts": [3000, 8000, 5432],
   "portsAttributes": {
     "3000": {
-      "label": "Helix Dashboard",
+      "label": "quAIntitative dashboard",
       "onAutoForward": "openPreview"
     },
     "8000": {
-      "label": "Helix API",
+      "label": "quAIntitative API",
       "onAutoForward": "notify"
     },
     "5432": {

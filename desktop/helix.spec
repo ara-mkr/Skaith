@@ -29,19 +29,19 @@ a = Analysis(
               "hypothesis", "IPython", "mypy", "ruff"],
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, exclude_binaries=True, name="Helix", console=False,
+exe = EXE(pyz, a.scripts, exclude_binaries=True, name="quAIntitative", console=False,
           icon=str(here / "build" / ("icon.icns" if mac else "icon.ico"))
           if (here / "build" / ("icon.icns" if mac else "icon.ico")).exists() else None)
-coll = COLLECT(exe, a.binaries, a.datas, name="Helix")
+coll = COLLECT(exe, a.binaries, a.datas, name="quAIntitative")
 if mac:
     app = BUNDLE(
         coll,
-        name="Helix.app",
+        name="quAIntitative.app",
         icon=str(here / "build" / "icon.icns"),
         bundle_identifier="app.helix.desktop",
-        version="1.0.0",
+        version="1.1.0",
         info_plist={
-            "CFBundleShortVersionString": "1.0.0",
+            "CFBundleShortVersionString": "1.1.0",
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "LSApplicationCategoryType": "public.app-category.finance",

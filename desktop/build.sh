@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the desktop app. On macOS this produces dist/Helix.app and dist/Helix.dmg.
+# Build the desktop app. On macOS this produces dist/quAIntitative.app and dist/quAIntitative.dmg.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
@@ -30,19 +30,19 @@ echo "3/5 App"
 
 echo "4/5 Self-test"
 if [[ "$(uname)" == Darwin ]]; then
-  bin="dist/Helix.app/Contents/MacOS/Helix"
+  bin="dist/quAIntitative.app/Contents/MacOS/quAIntitative"
 else
-  bin="dist/Helix/Helix"
+  bin="dist/quAIntitative/quAIntitative"
 fi
 HELIX_HOME="$here/build/selftest" "$bin" --self-test
 
 if [[ "$(uname)" == Darwin ]]; then
   echo "5/5 Disk image"
-  codesign --force --deep --sign - dist/Helix.app
-  codesign --verify --deep --strict dist/Helix.app
+  codesign --force --deep --sign - dist/quAIntitative.app
+  codesign --verify --deep --strict dist/quAIntitative.app
   stage="build/dmg"; mkdir -p "$stage"
-  rsync -a --delete dist/Helix.app "$stage/"
+  rsync -a --delete dist/quAIntitative.app "$stage/"
   ln -sfn /Applications "$stage/Applications"
-  hdiutil create -volname Helix -srcfolder "$stage" -ov -format UDZO dist/Helix.dmg >/dev/null
+  hdiutil create -volname quAIntitative -srcfolder "$stage" -ov -format UDZO dist/quAIntitative.dmg >/dev/null
 fi
-du -sh dist/*
+du -sh dist/quAIntitative*

@@ -1,3 +1,3 @@
-"""Helix Quant core package."""
+"""quAIntitative core package."""
 
 __version__ = "0.1.0"

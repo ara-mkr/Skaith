@@ -34,7 +34,7 @@ function SearchDialog({ onClose, onStart }: { onClose: () => void; onStart: (goa
         }}
       >
         <p className="text-soft">
-          Helix tries many ideas on the earlier data, picks one, and checks that one on later data. Every idea counts against the
+          It tries many ideas on the earlier data, picks one, and checks that one on later data. Every idea counts against the
           final score, so more tries mean a higher bar.
         </p>
         <Field label="Trade" hint={picked?.warning || picked?.symbols.join(", ")}>

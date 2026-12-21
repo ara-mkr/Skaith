@@ -12,7 +12,8 @@ import pytest
 
 from helix.ai.providers.base import LLMResponse
 from helix.missions import keeper as keeper_module
-from helix.missions.keeper import CADENCE, MissionKeeper
+from helix.missions.authors import textbook
+from helix.missions.keeper import CADENCE, RUNNERS_UP, MissionKeeper
 from helix.missions.models import Mission, NewMission, Planned, Team
 from helix.missions.odds import Track, align, risk_weights, year_ahead
 from helix.research.catalog import CATALOG
@@ -529,3 +530,49 @@ def test_settings_are_checked() -> None:
         with pytest.raises(ValueError):
             NewMission(**{"name": "ok", **bad})
     assert Team().lead is None and keeper_module.MIN_SLEEVE == 10.0
+
+
+def test_a_reasoned_runner_up_gets_a_hearing_but_a_generated_one_does_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pot = Pot(
+        tmp_path, ScriptedModel({"view": "", "ideas": [{"market": "us_index", "strategy": TREND}]})
+    )
+    lab, real = pot.world.desk.lab, pot.world.desk.lab.evaluate
+    mine = StrategySpec.model_validate(TREND).fingerprint()
+    checked: list[str] = []
+    luck = {"dsr": 0.9}
+
+    def picky(spec: StrategySpec, **kw: Any) -> EvidenceReport:
+        """Only the model's own idea passes."""
+        checked.append(spec.fingerprint())
+        out = real(spec, **kw)
+        grade = "promising" if spec.fingerprint() == mine else "weak"
+        out = out.model_copy(
+            update={"verdict": out.verdict.model_copy(update={"grade": grade}), **luck}
+        )
+        lab._write(out)
+        return out
+
+    def ranked(goal: SearchGoal, **kw: Any) -> Any:
+        """Put a generated idea first and make every idea look profitable."""
+        out = StrategySearch.run(pot.keeper.search, goal, **kw)
+        rows = sorted(out.attempts, key=lambda r: r["author"] != "generator")
+        rows = [{**r, "rank": i, "score": 1.0, "in_bounds": True} for i, r in enumerate(rows)]
+        return out.model_copy(update={"attempts": rows, "winner_run_id": real(HOLD).id})
+
+    monkeypatch.setattr(lab, "evaluate", picky)
+    monkeypatch.setattr(pot.keeper.search, "run", ranked)
+    mid = pot.open()
+    m = pot.think(mid)
+    verdict = m.cycles[0].markets[0]
+    assert verdict.passed and verdict.author == "scripted" and verdict.beaten
+    assert [p.fingerprint for p in m.plan] == [mine]
+    allowed = {s.fingerprint() for s in textbook("us_index")} | {mine}
+    assert len([c for c in checked if c in allowed]) <= RUNNERS_UP + 1
+
+    # The same idea is turned away when so much was tried that luck explains it.
+    luck["dsr"] = 0.2
+    pot.models = [ScriptedModel({"view": "", "ideas": [{"market": "us_index", "strategy": TREND}]})]
+    m = pot.think(pot.open())
+    assert m.plan == [] and not m.cycles[0].markets[0].passed

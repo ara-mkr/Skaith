@@ -1,5 +1,5 @@
 # ruff: noqa: E501 - SVG fragments read better unbroken
-"""Generate the Helix logo: a connectome in the shape of a brain, crossed by a rising price path.
+"""Generate the quAIntitative logo: a connectome in the shape of a brain, crossed by a rising price path.
 
 The layout is original and deterministic. Run it from `core/` after changing a constant:
     uv run python ../desktop/brand/make_logo.py

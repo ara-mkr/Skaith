@@ -1,4 +1,4 @@
-# Helix Quant Runbook
+# quAIntitative Runbook
 
 Covers **(a)** GitHub Codespaces, **(b)** VPS with Docker Compose + Caddy HTTPS + daily Postgres
 backups, **(c)** Fly.io deployment, uptime monitoring, key rotation, going live, and emergency

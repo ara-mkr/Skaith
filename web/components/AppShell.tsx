@@ -16,6 +16,7 @@ import {
   Settings,
 } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
+import { APP_NAME, Wordmark } from "@/components/Wordmark";
 import { ToastProvider, useToast } from "@/components/ToastProvider";
 import { Button, Dialog, ErrorNote } from "@/components/ui";
 import { post, type Notice, type Overview } from "@/lib/api";
@@ -36,7 +37,7 @@ function isActive(path: string, href: string): boolean {
   const clean = path.replace(/\/$/, "") || "/";
   if (href === "/") return clean === "/";
   if (href === "/research" && /^\/(report|search)$/.test(clean)) return true;
-  if (href === "/spaces" && clean === "/space") return true;
+  if (href === "/spaces" && /^\/(space|ai-space)$/.test(clean)) return true;
   return clean === href;
 }
 
@@ -49,6 +50,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     const q = query.trim().toLowerCase();
     const all = [
       ...NAV.map((n) => ({ label: n.label, note: "Go to", href: n.href })),
+      ...(data?.ai_spaces ?? []).map((s) => ({ label: s.name, note: "AI space", href: `/ai-space?id=${s.id}` })),
       ...(data?.space_rows ?? []).map((s) => ({ label: s.name, note: "Space", href: `/space?id=${s.id}` })),
       ...(data?.recent_runs ?? []).map((r) => ({ label: r.name, note: "Report", href: `/report?id=${r.id}` })),
     ].filter((o) => o.label.toLowerCase().includes(q));
@@ -236,9 +238,9 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-dvh">
       <nav aria-label="Main" className="flex w-14 shrink-0 flex-col border-r border-line bg-panel py-4 lg:w-52">
-        <Link href="/" className="mb-4 flex items-center justify-center gap-2 lg:justify-start lg:px-4" aria-label="Helix, go to the desk">
+        <Link href="/" className="mb-4 flex items-center justify-center gap-2 lg:justify-start lg:px-4" aria-label={`${APP_NAME}, go to the desk`}>
           <BrandMark className="size-9 shrink-0" />
-          <span className="type-wide hidden text-[17px] font-semibold lg:inline">Helix</span>
+          <Wordmark className="hidden text-[17px] lg:inline" />
         </Link>
         <ul className="flex-1 space-y-0.5 px-2">
           {NAV.map(({ href, label, icon: Icon }) => (
@@ -265,7 +267,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             <p className={data.desk.problem ? "text-warn" : "text-muted"}>
               {data.desk.problem ||
                 (!data.desk.primary
-                  ? "Another Helix window is doing the trading."
+                  ? "Another window is doing the trading."
                   : data.desk.last_update
                     ? `Prices checked ${ago(data.desk.last_update)}`
                     : "Starting up")}

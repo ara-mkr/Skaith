@@ -1,4 +1,4 @@
-/** Typed client for the Helix API. Same-origin when served by the desktop app. */
+/** Typed client for the engine. Same-origin when served by the desktop app. */
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -22,7 +22,7 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
       cache: "no-store",
     });
   } catch {
-    throw new ApiError("The Helix engine is not answering. Check that it is running.", 0);
+    throw new ApiError("The engine is not answering. Check that it is running.", 0);
   }
   if (res.ok) return (await res.json()) as T;
   const data: unknown = await res.json().catch(() => null);
@@ -287,6 +287,7 @@ export interface SpaceRow {
   drawdown: number;
   limits: { max_drawdown: number; max_daily_loss: number; auto_restart: boolean };
   waiting_orders: number;
+  mission_id: string | null;
   holdings: Holding[];
   spark: number[];
   created_at: string;
@@ -358,6 +359,110 @@ export interface SpaceDetail extends SpaceRow {
     expected_high?: number;
   } | null;
 }
+export type Market = "crypto" | "cross_asset" | "sectors" | "us_index";
+export type StyleId = "careful" | "balanced" | "bold";
+export interface AiSpaceRow {
+  id: string;
+  name: string;
+  status: "alive" | "paused" | "cashed_out" | "dead";
+  stage: string;
+  capital: number;
+  value: number;
+  cash: number;
+  floor_value: number;
+  peak: number;
+  total_return: number;
+  day_return: number;
+  benchmark_return: number;
+  ai_cost: number;
+  style: StyleId;
+  team: string[];
+  strategies: string[];
+  spark: number[];
+  created_at: string;
+  end_reason: string;
+  next_cycle_at: string | null;
+}
+export interface Idea {
+  name: string;
+  author: string;
+  market: Market;
+  fingerprint: string;
+  rules: string[];
+  code: Record<string, unknown> | null;
+  status: "waiting" | "tested" | "rejected";
+  problem: string;
+  sharpe: number | null;
+  cagr: number | null;
+  max_drawdown: number | null;
+  score: number | null;
+  winner: boolean;
+}
+export interface MarketResult {
+  market: Market;
+  tried: number;
+  luck_sharpe: number;
+  winner: string;
+  author: string;
+  beaten: string;
+  run_id: string | null;
+  search_id: string;
+  grade: Grade | "";
+  passed: boolean;
+  reason: string;
+  rehearsal_growth: number | null;
+  rehearsal_benchmark: number | null;
+}
+export interface Odds {
+  shut_down: number;
+  lose_money: number;
+  double: number;
+  low: number;
+  middle: number;
+  high: number;
+  fan: { month: number; p05: number; p25: number; p50: number; p75: number; p95: number }[];
+  exposure: number;
+  years_of_data: number;
+}
+export interface Cycle {
+  id: string;
+  at: string;
+  trigger: "start" | "schedule" | "stop" | "asked";
+  models: string[];
+  views: { author: string; text: string }[];
+  ideas: Idea[];
+  markets: MarketResult[];
+  decision: string;
+  decided_by: string;
+  vetoed: { name: string; by: string; reason: string }[];
+  chosen: string[];
+  odds: Odds | null;
+  notes: string[];
+  cost_usd: number;
+  seconds: number;
+}
+export interface AiSpace extends AiSpaceRow {
+  floor: number;
+  markets: Market[];
+  team_choice: Team;
+  sleeves: {
+    space_id: string;
+    market: Market;
+    name: string;
+    author: string;
+    run_id: string;
+    weight: number;
+    opened_at: string;
+    space: SpaceRow;
+    tracking: SpaceDetail["tracking"];
+  }[];
+  plan: { name: string; weight: number }[];
+  retired: { name: string; author: string; market: Market; closed_at: string; put_in: number; came_out: number; reason: string }[];
+  cycles: Cycle[];
+  events: { at: string; kind: "info" | "decision" | "good" | "warning" | "end"; text: string }[];
+  curve: MoneyPoint[];
+  live: Cycle | null;
+}
 export interface LiveReadiness {
   checks: { id: string; label: string; passed: boolean; detail: string }[];
   ready: boolean;
@@ -381,6 +486,7 @@ export interface Overview {
   spaces: number;
   running: number;
   space_rows: SpaceRow[];
+  ai_spaces: AiSpaceRow[];
   recent_fills: Fill[];
   recent_events: SpaceEvent[];
   recent_runs: RunRow[];
@@ -401,15 +507,25 @@ export interface NotifyPrefs {
   trades: boolean;
   daily: boolean;
 }
+export interface ModelRef {
+  provider: string;
+  model: string;
+}
+export interface Team {
+  lead: ModelRef | null;
+  partner: ModelRef | null;
+}
 export interface AIStatus {
-  preference: { provider: string; model: string };
+  preference: ModelRef & { partner: ModelRef | null };
   active: { provider: string; model: string };
   providers: {
     id: string;
     label: string;
     ready: boolean;
     default_model: string;
-    needs_key: boolean;
+    kind: "key" | "plan" | "local";
+    installed: boolean;
+    help: string;
     models: string[];
   }[];
   daily_budget_usd: number;

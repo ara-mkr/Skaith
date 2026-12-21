@@ -94,7 +94,7 @@ class MarketResult(BaseModel):
     winner: str = ""
     author: str = ""
     fingerprint: str = ""
-    beaten: str = ""  # the contest winner this one replaced, and why that failed
+    beaten: str = ""  # who came first but failed the checks
     run_id: str | None = None
     search_id: str = ""
     grade: str = ""

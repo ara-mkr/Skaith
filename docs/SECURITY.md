@@ -18,7 +18,7 @@ These were real gaps, found by testing and closed with a test for each (`core/te
 - A passcode (Argon2id) is needed to save those keys, open or restart a real-money space, and loosen limits. Five wrong tries
   lock it for 15 minutes, and restarting the app does not reset that.
 - Orders are recorded before they are sent and carry a fixed id, so a crash or lost reply cannot send one twice.
-- If the broker's positions differ from Helix's records, all trading stops.
+- If the broker's positions differ from the app's records, all trading stops.
 - There is no code that withdraws or transfers money.
 
 ## The desktop app
@@ -36,10 +36,10 @@ a bad or manipulated answer can at worst fail validation.
 
 # Server deployments
 
-Helix Quant controls trading workflows and API credentials. Treat any exposed instance as a production financial system.
+quAIntitative controls trading workflows and API credentials. Treat any exposed instance as a production financial system.
 
 ## Defense-in-Depth Layers
-1. **Zero-Custody Funding:** Helix never collects credit card details, ACH credentials, or customer deposits. Fund accounts directly inside regulated brokerages (Alpaca, Interactive Brokers, Kraken, Coinbase) and connect **trade-only** API keys with withdrawals **disabled**.
+1. **Zero-Custody Funding:** quAIntitative never collects credit card details, ACH credentials, or customer deposits. Fund accounts directly inside regulated brokerages (Alpaca, Interactive Brokers, Kraken, Coinbase) and connect **trade-only** API keys with withdrawals **disabled**.
 2. **Hardcoded Live Lock:** Real-money trading requires all three gates simultaneously: `HELIX_MODE=live`, a passed Phase 9 promotion report, and the exact confirmation phrase `"I UNDERSTAND THIS USES REAL MONEY"`.
 3. **API Firewall Middleware (`core/helix/api/security.py`):**
    - Optional CIDR IP allowlist (`HELIX_ALLOWED_IPS="100.64.0.0/10,127.0.0.1/32"` — ideal for Tailscale).

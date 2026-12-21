@@ -13,6 +13,7 @@ from helix.api.passcode import PasscodeError
 from helix.api.services import AIChoice, Services, dump, spend_today
 from helix.data.history import DataUnavailableError
 from helix.execution.live_gate import LiveTradingLockedError
+from helix.missions.authors import label, model_label
 from helix.missions.models import STYLES, Mission, NewMission, Team
 from helix.notify import NotifyPreferences
 from helix.research.catalog import CATALOG, UNIVERSES, survivorship_warning
@@ -507,8 +508,8 @@ def go_live(space_id: str, body: GoLiveBody, request: Request) -> dict[str, Any]
 
 def _team_names(svc: Services, team: Team) -> list[str]:
     """What the space will use next round, or what was asked for when it is not connected."""
-    asked = [r.model or r.provider for r in (team.lead, team.partner) if r]
-    return asked or [c[1] for c in svc.assemble(team)]
+    asked = [model_label(r.provider, r.model) for r in (team.lead, team.partner) if r]
+    return asked or [label(c) for c in svc.assemble(team)]
 
 
 def _mission_row(svc: Services, m: Mission) -> dict[str, Any]:

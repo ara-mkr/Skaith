@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch Helix Quant as a standalone desktop app window on Linux.
+# Launch quAIntitative as a standalone desktop app window on Linux.
 URL="${HELIX_URL:-http://127.0.0.1:3000}"
 
 for bin in google-chrome chromium chromium-browser brave-browser; do

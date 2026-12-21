@@ -6,8 +6,8 @@ import "./globals.css";
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", axes: ["wdth"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Helix",
-  description: "Test trading strategies honestly, then run them inside hard limits.",
+  title: "quAIntitative",
+  description: "Give an AI a little money and one job: grow it.",
 };
 
 export const viewport: Viewport = { themeColor: "#0f181d", colorScheme: "dark" };

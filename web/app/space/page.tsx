@@ -113,7 +113,7 @@ function GoLive({ space, onClose }: { space: SpaceDetail; onClose: () => void })
   return (
     <Dialog title="Trade this with real money" onClose={onClose}>
       <p className="text-soft">
-        Helix sends orders to your own Alpaca account. Your money stays at the broker, and Helix cannot withdraw it. Every line below
+        Orders go to your own Alpaca account. Your money stays at the broker, and this app cannot withdraw it. Every line below
         must pass first.
       </p>
       <ErrorNote>{error}</ErrorNote>
@@ -184,14 +184,19 @@ function Inner() {
       title={s.name}
       actions={
         <>
-          {s.status === "running" && <Button onClick={() => act("pause", {}, "Paused")}>Pause</Button>}
-          {s.status === "paused" && s.venue !== "broker_live" && (
+          {s.mission_id && (
+            <Link href={`/ai-space?id=${s.mission_id}`} className={buttonClass("primary")}>
+              Open its AI space
+            </Link>
+          )}
+          {!s.mission_id && s.status === "running" && <Button onClick={() => act("pause", {}, "Paused")}>Pause</Button>}
+          {!s.mission_id && s.status === "paused" && s.venue !== "broker_live" && (
             <Button look="primary" onClick={() => act("resume", {}, "Trading again")}>
               Resume
             </Button>
           )}
-          {s.holdings.length > 0 && <Button onClick={() => setAsk("sell")}>Sell everything</Button>}
-          {s.status !== "running" && !s.holdings.length && (
+          {!s.mission_id && s.holdings.length > 0 && <Button onClick={() => setAsk("sell")}>Sell everything</Button>}
+          {!s.mission_id && s.status !== "running" && !s.holdings.length && (
             <Button look="danger" onClick={() => setAsk("remove")}>
               Remove
             </Button>

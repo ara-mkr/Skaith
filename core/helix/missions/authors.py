@@ -77,8 +77,19 @@ class Written:
 Charge = Callable[[LLMResponse], None]
 
 
+_PLAN_NAMES = {"claude_plan": "Claude", "chatgpt_plan": "ChatGPT"}
+
+
+def model_label(provider: str, model: str) -> str:
+    """How a model is named on screen, and how its ideas are signed."""
+    if provider in _PLAN_NAMES:
+        name = "" if model in {"", "plan default"} else f" {model}"
+        return f"{_PLAN_NAMES[provider]}{name} (your plan)"
+    return model or provider
+
+
 def label(choice: ProviderChoice) -> str:
-    return choice[1] or choice[0].default_model
+    return model_label(choice[0].provider_name, choice[1] or choice[0].default_model)
 
 
 def _object(raw: str) -> dict[str, Any]:
@@ -223,7 +234,7 @@ def judge(
     summary, by = "", ""
     evidence = json.dumps(facts)
     for provider, model in team:
-        who = model or provider.default_model
+        who = label((provider, model))
         try:
             resp = provider.complete(
                 [Message("system", _JUDGE), Message("user", f"FACTS: {evidence}")],

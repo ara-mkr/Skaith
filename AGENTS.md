@@ -1,4 +1,4 @@
-# Rules for the AI agent building Helix Quant
+# Rules for the AI agent building quAIntitative
 
 You are building the system described in `PLAN.md`. Read it fully before writing code.
 

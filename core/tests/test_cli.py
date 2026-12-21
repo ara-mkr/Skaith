@@ -1,4 +1,4 @@
-"""Tests for the Helix Quant CLI scaffold."""
+"""Tests for the quAIntitative CLI scaffold."""
 
 from __future__ import annotations
 

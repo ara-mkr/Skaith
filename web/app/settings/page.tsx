@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ModelPicker } from "@/components/TeamPicker";
 import { useToast } from "@/components/ToastProvider";
 import { Button, ErrorNote, Field, Loading, Page, Section, inputBase, inputClass } from "@/components/ui";
 import { put, type AppSettings, type NotifyPrefs, type RiskLimits } from "@/lib/api";
@@ -160,42 +161,54 @@ export default function SettingsPage() {
   if (!data) return <Page title="Settings">{error ? <ErrorNote retry={reload}>{error}</ErrorNote> : <Loading />}</Page>;
   const keys = data.encrypted_keys;
   const current = data.ai.preference;
-  const chosen = data.ai.providers.find((p) => p.id === current.provider);
 
   return (
     <Page title="Settings">
       <ErrorNote>{problem}</ErrorNote>
       <div className="max-w-2xl">
         <Section title="AI model" className="mt-0" note={`In use now: ${data.ai.active.provider === "builtin" ? "the built-in assistant" : data.ai.active.model}.`}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Use">
-              <select className={inputClass} value={current.provider} onChange={(e) => void save("/settings/ai", { provider: e.target.value, model: "" }, "Model changed")}>
-                <option value="auto">Best one connected</option>
-                {data.ai.providers.map((p) => (
-                  <option key={p.id} value={p.id} disabled={!p.ready}>
-                    {p.label}
-                    {p.ready ? "" : p.needs_key ? " (needs a key)" : " (not running)"}
-                  </option>
-                ))}
-                <option value="builtin">Built-in assistant only</option>
-              </select>
-            </Field>
-            {chosen &&
-              (chosen.models.length ? (
-                <Field label="Model">
-                  <select className={inputClass} value={current.model || data.ai.active.model} onChange={(e) => void save("/settings/ai", { provider: current.provider, model: e.target.value }, "Model changed")}>
-                    {chosen.models.map((m) => (
-                      <option key={m}>{m}</option>
-                    ))}
-                  </select>
-                </Field>
-              ) : (
-                <Field label="Model" hint={`Leave empty for ${chosen.default_model}`}>
-                  <input className={inputClass} defaultValue={current.model} placeholder={chosen.default_model} onBlur={(e) => e.target.value !== current.model && void save("/settings/ai", { provider: current.provider, model: e.target.value }, "Model changed")} />
-                </Field>
-              ))}
+          <div className="space-y-4">
+            <ModelPicker
+              label="Lead model"
+              ai={data.ai}
+              value={current.provider === "auto" ? null : { provider: current.provider, model: current.model }}
+              empty="Best one connected"
+              extra={[{ id: "builtin", label: "Built-in assistant only" }]}
+              onChange={(v) => void save("/settings/ai", { provider: v?.provider ?? "auto", model: v?.model ?? "", partner: current.partner }, "Model changed")}
+            />
+            <ModelPicker
+              label="Connect a second model"
+              ai={data.ai}
+              value={current.partner}
+              empty="None"
+              onChange={(partner) => void save("/settings/ai", { provider: current.provider, model: current.model, partner }, partner ? "Models connected" : "Using one model")}
+            />
+            <p className="text-[13px] text-muted">
+              With two, both answer every question on their own and the lead merges the answers. It takes about twice as long and uses both.
+            </p>
           </div>
-          <div className="mt-2">
+
+          <h3 className="mt-6 font-semibold">Subscriptions</h3>
+          <ul className="mt-1">
+            {data.ai.providers
+              .filter((p) => p.kind === "plan")
+              .map((p) => (
+                <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-3">
+                  <span>{p.label}</span>
+                  <span className={cn("text-[13.5px]", p.ready ? "text-up" : "text-muted")}>
+                    {p.ready ? "Connected" : p.installed ? `Signed out. ${p.help}` : `Install ${p.id === "claude_plan" ? "Claude Code" : "Codex"} to use it`}
+                  </span>
+                </li>
+              ))}
+          </ul>
+          <p className="mt-2 text-[13px] text-muted">
+            Uses the company&apos;s own app on this computer, with your sign-in. It counts towards your plan&apos;s limits. Google does not allow this for
+            Gemini, so Gemini needs a key.
+          </p>
+
+          <h3 className="mt-6 font-semibold">Keys</h3>
+          <div>
+            <KeyRow name="OPENROUTER_API_KEY" label="OpenRouter API key" hint="One key for hundreds of models from every large vendor." saved={!!keys.OPENROUTER_API_KEY} save={save} />
             <KeyRow name="ANTHROPIC_API_KEY" label="Claude API key" saved={!!keys.ANTHROPIC_API_KEY} save={save} />
             <KeyRow name="OPENAI_API_KEY" label="OpenAI API key" saved={!!keys.OPENAI_API_KEY} save={save} />
             <KeyRow name="GEMINI_API_KEY" label="Gemini API key" saved={!!keys.GEMINI_API_KEY} save={save} />

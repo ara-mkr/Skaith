@@ -155,7 +155,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logging.basicConfig(level=getattr(logging, resolved.helix_log_level, logging.INFO))
         logger.info(
-            "Starting Helix Quant API version=%s mode=%s features=%s",
+            "Starting quAIntitative API version=%s mode=%s features=%s",
             __version__,
             resolved.helix_mode,
             resolved.feature_flags(),
@@ -165,10 +165,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             svc.stop()
-        logger.info("Shutting down Helix Quant API")
+        logger.info("Shutting down quAIntitative API")
 
     app = FastAPI(
-        title="Helix Quant API",
+        title="quAIntitative API",
         version=__version__,
         description=(
             "Self-hosted AI quant trading system. Default mode is paper; "
