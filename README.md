@@ -1,3 +1,5 @@
+<img src="desktop/brand/app-icon.png" width="112" alt="">
+
 # Helix
 
 Test trading strategies honestly, then run them inside hard limits. Helix runs on your own computer, uses real

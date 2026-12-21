@@ -17,10 +17,9 @@ rsync -a --delete "$site/out/" build/web/
 echo "2/5 Icon and libraries"
 if [[ "$(uname)" == Darwin ]]; then
   set="build/icon.iconset"; mkdir -p "$set"
-  qlmanage -t -s 1024 -o build "$root/web/public/icon.svg" >/dev/null 2>&1
   for s in 16 32 128 256 512; do
-    sips -z $s $s build/icon.svg.png --out "$set/icon_${s}x${s}.png" >/dev/null
-    sips -z $((s * 2)) $((s * 2)) build/icon.svg.png --out "$set/icon_${s}x${s}@2x.png" >/dev/null
+    sips -z $s $s brand/app-icon.png --out "$set/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s * 2)) $((s * 2)) brand/app-icon.png --out "$set/icon_${s}x${s}@2x.png" >/dev/null
   done
   iconutil -c icns "$set" -o build/icon.icns
 fi

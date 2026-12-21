@@ -236,8 +236,8 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-dvh">
       <nav aria-label="Main" className="flex w-14 shrink-0 flex-col border-r border-line bg-panel py-4 lg:w-52">
-        <Link href="/" className="mb-5 flex items-center gap-2.5 px-4 lg:px-5" aria-label="Helix, go to the desk">
-          <BrandMark />
+        <Link href="/" className="mb-4 flex items-center justify-center gap-2 lg:justify-start lg:px-4" aria-label="Helix, go to the desk">
+          <BrandMark className="size-9 shrink-0" />
           <span className="type-wide hidden text-[17px] font-semibold lg:inline">Helix</span>
         </Link>
         <ul className="flex-1 space-y-0.5 px-2">
