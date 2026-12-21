@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from helix.api.main import create_app
-from helix.api.services import DeskLock
+from helix.api.services import DeskLock, rank_local_models
 from helix.config import Settings
 from helix.data.history import Quote
 from tests.test_evidence import NOW, noise_fetcher
@@ -111,6 +111,13 @@ def test_preferences_persist(tmp_path: Path) -> None:
     reloaded = client_for(tmp_path).get("/api/v1/settings").json()
     assert reloaded["risk_limits"]["max_daily_loss_pct"] == 0.01
     assert reloaded["ai"]["preference"]["provider"] == "builtin"
+
+
+def test_automatic_local_model_leaves_room_for_the_rest_of_the_computer() -> None:
+    rows = [{"name": n, "size_gb": g} for n, g in (("9b", 6.1), ("4b", 3.2), ("2b", 2.6))]
+    assert [m["name"] for m in rank_local_models(rows, 16)] == ["4b", "2b", "9b"]
+    assert rank_local_models(rows, 64)[0]["name"] == "9b"
+    assert rank_local_models(rows, 4)[0]["name"] == "2b", "nothing fits, so take the smallest"
 
 
 def test_only_one_process_may_trade_a_data_directory(tmp_path: Path) -> None:

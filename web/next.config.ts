@@ -5,8 +5,6 @@ import type { NextConfig } from "next";
 const isStatic = process.env.HELIX_STATIC === "1";
 
 const nextConfig: NextConfig = {
-  // A separate build folder, so packaging never disturbs a running dev server.
-  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   output: isStatic ? "export" : "standalone",
   trailingSlash: isStatic,
   images: { unoptimized: true },

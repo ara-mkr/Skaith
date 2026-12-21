@@ -274,17 +274,18 @@ function Frame({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-13 shrink-0 items-center gap-3 border-b border-line px-5">
+        <header className="flex h-13 shrink-0 items-center gap-3 border-b border-line px-3 sm:px-5">
           <button
             type="button"
             onClick={() => setOpen("palette")}
-            className="flex h-8 w-full max-w-sm items-center gap-2 rounded-md border border-line px-3 text-[13.5px] text-muted hover:border-line-strong hover:text-soft"
+            aria-label="Search or ask"
+            className="flex h-8 max-w-sm items-center gap-2 rounded-md border border-line px-2 text-[13.5px] sm:w-full sm:px-3 text-muted hover:border-line-strong hover:text-soft"
           >
             <SearchIcon className="size-4" aria-hidden />
-            Search or ask
-            <kbd className="ml-auto font-sans text-[12px]">⌘K</kbd>
+            <span className="hidden sm:inline">Search or ask</span>
+            <kbd className="ml-auto hidden font-sans text-[12px] sm:inline">⌘K</kbd>
           </button>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             {data && data.spaces > 0 && (
               <span className="hidden text-[13.5px] sm:inline">
                 {money(data.equity)} <span className={tone(data.day_pnl)}>{moneyChange(data.day_pnl)} today</span>
@@ -307,7 +308,8 @@ function Frame({ children }: { children: React.ReactNode }) {
             </button>
             <Button small look="danger" onClick={() => setOpen("stop")} className={data?.halted ? "bg-down text-ground hover:bg-down" : ""}>
               <OctagonX className="size-4" aria-hidden />
-              {data?.halted ? "Stopped" : "Stop trading"}
+              {data?.halted ? "Stopped" : "Stop"}
+              {!data?.halted && <span className="-ml-1 hidden sm:inline">trading</span>}
             </Button>
           </div>
         </header>

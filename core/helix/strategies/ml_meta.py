@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from helix.domain.trading import Signal
 from helix.features.technical import realized_volatility, rolling_return, volume_zscore
-from helix.ml.meta_model import MetaModelTrainer
 from helix.strategies.base import BarSlice, Context, Strategy
+
+if TYPE_CHECKING:  # helix.ml imports the strategies package, so a real import would be circular
+    from helix.ml.meta_model import MetaModelTrainer
 
 
 class MLMetaSizingStrategy:

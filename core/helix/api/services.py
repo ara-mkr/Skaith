@@ -229,7 +229,7 @@ class Services:
         if time.monotonic() - at > 20 or not at:
             found = discover_local_models(self.settings.ollama_base_url)["models"]
             rows = [m for m in found if "embed" not in m["name"].lower()]
-            rows.sort(key=lambda m: (-m["size_gb"], m["name"]))
+            rows = rank_local_models(rows, total_memory_gb())
             self._local = (time.monotonic(), rows)
         return rows
 
@@ -289,6 +289,28 @@ class Services:
             ],
             "daily_budget_usd": cfg.llm_daily_budget_usd,
         }
+
+
+def total_memory_gb() -> float:
+    """Installed memory, or 16 when it cannot be read."""
+    try:
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1024**3
+    except (AttributeError, ValueError, OSError):  # Windows has no sysconf
+        return 16.0
+
+
+def rank_local_models(rows: list[dict[str, Any]], memory_gb: float) -> list[dict[str, Any]]:
+    """Largest comfortable model first; ones that would push the computer into swapping go last.
+
+    A model needs roughly its file size plus working space, and everything else on the computer
+    still needs room, so a quarter of memory is the most the automatic choice will take.
+    """
+    fits = [m for m in rows if m["size_gb"] <= memory_gb / 4]
+    heavy = [m for m in rows if m["size_gb"] > memory_gb / 4]
+    return [
+        *sorted(fits, key=lambda m: (-m["size_gb"], m["name"])),
+        *sorted(heavy, key=lambda m: (m["size_gb"], m["name"])),
+    ]
 
 
 def _option(pid: str, label: str, ready: bool, model: str) -> dict[str, Any]:

@@ -7,9 +7,12 @@ cd "$here"
 mkdir -p build/lib build/web dist
 
 echo "1/5 Interface"
-(cd "$root/web" && HELIX_STATIC=1 NEXT_PUBLIC_API_URL="" NEXT_DIST_DIR=.next-static npm run build >/dev/null)
-# With a custom build folder, Next writes the exported site into that folder.
-rsync -a --delete "$root/web/.next-static/" build/web/
+# Built from a copy: a static export always writes to .next, which would break a running dev server.
+site="$here/build/site"; mkdir -p "$site"
+rsync -a --delete --exclude .next --exclude node_modules --exclude out "$root/web/" "$site/"
+ln -sfn "$root/web/node_modules" "$site/node_modules"
+(cd "$site" && HELIX_STATIC=1 NEXT_PUBLIC_API_URL="" npm run build >/dev/null)
+rsync -a --delete "$site/out/" build/web/
 
 echo "2/5 Icon and libraries"
 if [[ "$(uname)" == Darwin ]]; then
