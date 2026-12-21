@@ -14,6 +14,7 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
 COPY helix ./helix
+COPY docker-entrypoint.sh /usr/local/bin/
 
 RUN uv sync --no-dev --frozen \
     && mkdir -p /app/data \
@@ -21,8 +22,8 @@ RUN uv sync --no-dev --frozen \
 
 ENV PATH="/app/.venv/bin:$PATH"
 
-USER helix
-
 EXPOSE 8000
 
+# Starts as root only to fix folder ownership; the app itself runs as `helix`.
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["uvicorn", "helix.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
