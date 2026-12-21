@@ -7,8 +7,12 @@ __pycache__/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.coverage
+htmlcov/
 node_modules/
 .next/
+*.tsbuildinfo
+next-env.d.ts
 data/
 *.parquet
 *.duckdb

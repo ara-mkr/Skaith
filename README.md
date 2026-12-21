@@ -3,10 +3,11 @@
 A self-hosted AI quant trading system: honest backtesting, paper and live trading, a bring-your-own-key AI layer
 (Claude, GPT, Gemini, Ollama), a deterministic risk engine, and a dashboard with live charts.
 
-> **Status: plan only.** Nothing is built yet. The full build plan is in [`PLAN.md`](PLAN.md). Any coding agent
-> can carry it out: point it at this repo and tell it to follow [`AGENTS.md`](AGENTS.md).
+> **Status: Phase 0 complete (scaffolding).** See [`docs/PROGRESS.md`](docs/PROGRESS.md) for current phase
+> progress and [`PLAN.md`](PLAN.md) for the full master build plan. Any coding agent can continue it by
+> following [`AGENTS.md`](AGENTS.md).
 
-## What it will do
+## What it does (planned across Phases 0–9)
 - **Real backtesting:** event-driven, next-bar fills, fees and slippage, no look-ahead (enforced by tests),
   walk-forward, deflated Sharpe, overfitting checks, and a locked holdout set.
 - **Strategies:** trend, momentum, mean reversion, pairs, crypto carry, an ML meta-model and a regime model,
@@ -18,6 +19,25 @@ A self-hosted AI quant trading system: honest backtesting, paper and live tradin
 - **Dashboard:** Vela charts with trades drawn on them, P&L, the AI's reasoning, an audit trail, and a kill
   switch. Opens as its own Chrome app window.
 - **No laptop needed:** runs in GitHub Codespaces or on a cheap VPS with Docker Compose.
+
+## Quick start (Phase 0)
+
+```bash
+cp .env.example .env   # optional in Phase 0; missing keys disable integrations cleanly
+docker compose up --build
+```
+
+Services:
+- Dashboard: `http://localhost:3000`
+- API + docs: `http://localhost:8000` (`GET /health`, `GET /docs`)
+- Postgres: `127.0.0.1:5432`
+- Worker: background APScheduler heartbeat process
+
+Local development without Docker:
+```bash
+cd core && uv sync && uv run pytest
+cd web && npm ci && npm run dev
+```
 
 ## Be real about this
 No software can promise profits. Most strategies that look amazing in backtests are overfit and lose money live.
