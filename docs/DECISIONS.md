@@ -19,3 +19,19 @@
 ## 2026-12-20 — `core/Dockerfile` `uv` version pinning
 - **Problem:** Local `uv` is `0.12.4`; pinning an older `uv` binary inside `core/Dockerfile` could fail to read newer `uv.lock` revisions.
 - **Fix:** `core/Dockerfile` installs `uv==0.12.4` via `pip` and runs `uv sync --no-dev --frozen` against the committed `core/uv.lock`.
+
+## 2026-12-20 — Phase 1 live Alpaca pull vs credentials
+- **Problem:** No `ALPACA_API_KEY`/`ALPACA_SECRET_KEY` are present in this environment, so pulling 10y daily / 2y 1m equity data from Alpaca cannot run unauthenticated here.
+- **Fix:** Implemented `AlpacaDataSource` (`alpaca-py`, `Adjustment.RAW`), `CcxtDataSource` (public, no key needed), `PolygonDataSource`, `news.py`, `SecEdgarSource`, and `FredDataSource` with comprehensive mock-transport/fake-client tests and a Hypothesis property test proving `known_time <= as_of`. Live pull acceptance remains documented as pending user credentials (and `ccxt` public connectivity tested where available).
+
+## 2026-12-20 — Conservative `known_time` defaults for bars, filings, and FRED
+- **Problem:** Market bars, SEC filings without `acceptanceDateTime`, and FRED observations only carry open/date timestamps; setting `known_time = event_time` introduces intra-bar / intra-day look-ahead.
+- **Fix:** Bars set `known_time = event_time + timeframe.duration` (and `ccxt` drops unclosed trailing candles). Filings without `acceptanceDateTime` and FRED observations set `known_time` to `23:59:59Z` of their filing/vintage date (`max(obs_date, realtime_start)`).
+
+## 2026-12-20 — Stacked PRs (`phase-1-data-layer` off `phase-0-scaffolding`)
+- **Problem:** PR #1 (`initial-plan`) and PR #2 (`phase-0-scaffolding`) are open and unmerged.
+- **Fix:** Branched `phase-1-data-layer` from `phase-0-scaffolding` without force-merging earlier PRs.
+
+## 2026-12-20 — `.gitignore` `data/` masked `core/helix/data/`
+- **Problem:** The original unanchored `data/` pattern in `.gitignore` matched the Python package `core/helix/data/`, preventing it from being tracked in git.
+- **Fix:** Anchored it to `/data/` (and keep `core/data/` ignored if created) so only runtime Parquet/DuckDB directories are ignored.
