@@ -13,6 +13,8 @@ from helix.risk.limits import RiskLimits
 MANAGED_SECRET_KEYS = [
     "ALPACA_API_KEY",
     "ALPACA_SECRET_KEY",
+    "ALPACA_LIVE_API_KEY",
+    "ALPACA_LIVE_SECRET_KEY",
     "CCXT_API_KEY",
     "CCXT_SECRET",
     "ANTHROPIC_API_KEY",

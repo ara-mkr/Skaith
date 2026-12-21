@@ -27,17 +27,21 @@ from helix.ai.providers.adapters import (
     OpenAIProvider,
 )
 from helix.ai.providers.base import LLMProvider
+from helix.api.passcode import Passcode
 from helix.audit.log import AuditLog
 from helix.config import Settings
 from helix.data.history import HistoryStore
 from helix.execution.alerts import AlertDispatcher
 from helix.fsio import atomic_write_text
+from helix.notify import Notice, NotificationCenter, NotifyPreferences
 from helix.research.evidence import EvidenceLab
 from helix.research.jobs import JobRunner
 from helix.research.search import StrategySearch
 from helix.risk.kill_switch import KillSwitch
 from helix.risk.limits import RiskLimits
 from helix.spaces.desk import DESK_LIMITS, PaperDesk
+from helix.spaces.review import LossReviewer
+from helix.spaces.venue import AlpacaVenue, Venue, VenueId
 
 logger = logging.getLogger(__name__)
 AIProviderId = Literal[
@@ -58,6 +62,7 @@ class Preferences(BaseModel):
     risk_limits: RiskLimits = Field(default_factory=lambda: DESK_LIMITS.model_copy())
     ai: AIChoice = Field(default_factory=AIChoice)
     ensemble: EnsembleConfig = Field(default_factory=EnsembleConfig)
+    notify: NotifyPreferences = Field(default_factory=NotifyPreferences)
 
 
 class PreferenceStore:
@@ -126,6 +131,11 @@ class Services:
         self.lab = EvidenceLab(data_dir, self.history)
         self.search = StrategySearch(data_dir, self.lab)
         self.jobs = JobRunner(data_dir)
+        self.passcode = Passcode(data_dir)
+        self.notices = NotificationCenter(
+            data_dir, preferences=lambda: self.preferences.current.notify
+        )
+        self.notices.channels.append(self._send_outside)
         self.desk = PaperDesk(
             data_dir,
             history=self.history,
@@ -133,7 +143,18 @@ class Services:
             audit=self.audit,
             kill_switch=self.kill_switch,
             limits=lambda: self.preferences.current.risk_limits,
-            alerts=lambda: AlertDispatcher.from_settings(self.settings),
+            notices=self.notices,
+            venues=self.venue,
+            on_halt=self._review_after_halt,
+            live_allowed=lambda: self.settings.helix_mode == "live",
+        )
+        self.reviewer = LossReviewer(
+            data_dir,
+            desk=self.desk,
+            lab=self.lab,
+            audit=self.audit,
+            notices=self.notices,
+            choose_provider=self.choose_provider,
         )
         self.copilot = Copilot(
             data_dir=data_dir,
@@ -143,6 +164,7 @@ class Services:
             audit=self.audit,
             choose_provider=self.choose_provider,
             daily_budget_usd=lambda: self.settings.llm_daily_budget_usd,
+            lessons=lambda: self.reviewer.lessons(8),
         )
         self.lock = DeskLock(data_dir)
         self.is_primary = False
@@ -160,6 +182,42 @@ class Services:
         self.desk.stop()
         self.jobs.shutdown()
         self.lock.release()
+
+    # Trading connections -------------------------------------------------------------------
+
+    def _send_outside(self, notice: Notice) -> None:
+        AlertDispatcher.from_settings(self.settings).send(f"{notice.title}\n{notice.body}".strip())
+
+    def _review_after_halt(self, space_id: str) -> None:
+        self.start_review(space_id)
+
+    def venue(self, where: VenueId) -> Venue:
+        """Connect to the user's broker. The live endpoint takes only the live keys."""
+        cfg = self.settings
+        if where == "broker_live":
+            if not cfg.alpaca_live_enabled:
+                raise ValueError("Add your real-money Alpaca keys in Settings")
+            # A space opened earlier must still be able to sell after live mode is switched off.
+            opened = any(s.venue == "broker_live" for s in self.desk.list_spaces())
+            return AlpacaVenue(
+                cfg.alpaca_live_api_key.get_secret_value(),
+                cfg.alpaca_live_secret_key.get_secret_value(),
+                live=True,
+                gate_open=cfg.helix_mode == "live" or opened,
+            )
+        if not cfg.alpaca_enabled:
+            raise ValueError("Add your Alpaca paper keys in Settings")
+        return AlpacaVenue(
+            cfg.alpaca_api_key.get_secret_value(), cfg.alpaca_secret_key.get_secret_value()
+        )
+
+    def start_review(self, space_id: str) -> str:
+        """Queue a loss review and return its job id."""
+        name = self.desk.get(space_id).name
+        job = self.jobs.submit(
+            "review", f"Reviewing {name}", lambda report: self.reviewer.run(space_id, report)
+        )
+        return job.id
 
     # AI connection -------------------------------------------------------------------------
 

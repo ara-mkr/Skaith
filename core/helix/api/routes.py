@@ -9,14 +9,19 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 
 from helix.ai.copilot import Conversation, market_snapshot
+from helix.api.passcode import PasscodeError
 from helix.api.services import AIChoice, Services, dump, spend_today
 from helix.data.history import DataUnavailableError
+from helix.execution.live_gate import LiveTradingLockedError
+from helix.notify import NotifyPreferences
 from helix.research.catalog import CATALOG, UNIVERSES, survivorship_warning
 from helix.research.evidence import EvidenceReport
 from helix.research.jobs import Job
 from helix.research.search import SearchGoal, SearchResult
 from helix.research.spec import StrategySpec
 from helix.spaces import CreateSpace, Space
+from helix.spaces.live import LiveReadiness, assess, in_cooldown, open_live_space
+from helix.spaces.venue import VenueError
 from helix.validation.holdout import HoldoutAlreadyUsedError
 
 router = APIRouter(prefix="/api/v1")
@@ -260,6 +265,7 @@ def _space_row(svc: Services, space: Space) -> dict[str, Any]:
         "source_run_id": space.source_run_id,
         "status": space.status,
         "status_reason": space.status_reason,
+        "venue": space.venue,
         "capital": space.capital,
         "equity": value,
         "cash": space.cash,
@@ -302,6 +308,7 @@ def _space_detail(svc: Services, space: Space) -> dict[str, Any]:
         "events": full["events"][::-1][:150],
         "curve": full["equity"],
         "post_mortem": space.post_mortem,
+        "review": space.review,
         "tracking": svc.desk.tracking(space),
     }
 
@@ -335,6 +342,7 @@ def overview(request: Request) -> dict[str, Any]:
     halt = svc.kill_switch.state()
     return {
         "mode": svc.settings.helix_mode,
+        "unread": svc.notices.unread(),
         "halted": halt.halted,
         "halt_reason": halt.reason if halt.halted else "",
         "desk": {
@@ -373,7 +381,10 @@ def create_space(body: NewSpaceBody, request: Request) -> dict[str, Any]:
         spec = CATALOG[body.strategy_id]
     if spec is None:
         raise HTTPException(status_code=400, detail="Choose a strategy to run")
-    space = svc.desk.create(body, spec, strategy_id=sid, run_id=body.run_id, grade=grade)
+    try:
+        space = svc.desk.create(body, spec, strategy_id=sid, run_id=body.run_id, grade=grade)
+    except (ValueError, VenueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return _space_detail(svc, space)
 
 
@@ -387,9 +398,138 @@ def pause_space(space_id: str, request: Request) -> dict[str, Any]:
     return _space_call(request, "pause", space_id)
 
 
+class ResumeBody(BaseModel):
+    passcode: str = ""
+    override: bool = False
+
+
 @router.post("/spaces/{space_id}/resume", tags=["desk"])
-def resume_space(space_id: str, request: Request) -> dict[str, Any]:
+def resume_space(space_id: str, request: Request, body: ResumeBody | None = None) -> dict[str, Any]:
+    """Restart a space. After a halt this respects the review's verdict and cooling-off time."""
+    svc, ask = services(request), body or ResumeBody()
+    try:
+        space = svc.desk.get(space_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="That space does not exist") from exc
+    if space.venue == "broker_live":
+        require_passcode(svc, ask.passcode)
+    if space.status == "halted" and space.review and not ask.override:
+        if space.review["decision"] == "replace":
+            raise HTTPException(
+                status_code=409,
+                detail="The review advises against restarting this strategy unchanged",
+            )
+        if left := in_cooldown(space, svc.desk.now()):
+            hours = max(1, round(left.total_seconds() / 3600))
+            raise HTTPException(status_code=409, detail=f"Cooling off for another {hours} hour(s)")
     return _space_call(request, "resume", space_id)
+
+
+@router.post("/spaces/{space_id}/review", response_model=Job, status_code=202, tags=["desk"])
+def review_space(space_id: str, request: Request) -> Job:
+    """Run the loss review again, for example after the app was closed during one."""
+    svc = services(request)
+    try:
+        if svc.desk.get(space_id).status != "halted":
+            raise HTTPException(status_code=409, detail="Only stopped spaces need a review")
+        return svc.jobs.get(svc.start_review(space_id))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="That space does not exist") from exc
+
+
+def require_passcode(svc: Services, attempt: str) -> None:
+    try:
+        svc.passcode.check(attempt)
+    except PasscodeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+def _readiness(svc: Services, space_id: str, *, signed_off: bool = False) -> LiveReadiness:
+    try:
+        space = svc.desk.get(space_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="That space does not exist") from exc
+    return assess(
+        space,
+        desk=svc.desk,
+        lab=svc.lab,
+        helix_mode=svc.settings.helix_mode,
+        passcode_set=svc.passcode.is_set,
+        venue=lambda: svc.venue("broker_live"),
+        signed_off=signed_off,
+        audit=svc.audit if signed_off else None,
+    )
+
+
+@router.get("/spaces/{space_id}/live", response_model=LiveReadiness, tags=["live"])
+def live_readiness(space_id: str, request: Request) -> LiveReadiness:
+    """Checklist between this paper space and real money."""
+    return _readiness(services(request), space_id)
+
+
+class GoLiveBody(BaseModel):
+    capital: float = Field(ge=1.0)
+    phrase: str
+    passcode: str
+
+
+@router.post("/spaces/{space_id}/live", status_code=201, tags=["live"])
+def go_live(space_id: str, body: GoLiveBody, request: Request) -> dict[str, Any]:
+    """Open a real-money twin. Needs every check, the passcode and the typed sentence."""
+    svc = services(request)
+    require_passcode(svc, body.passcode)
+    ready = _readiness(svc, space_id, signed_off=True)
+    try:
+        made = open_live_space(svc.desk.get(space_id), body.capital, body.phrase, ready, svc.desk)
+    except (LiveTradingLockedError, ValueError, VenueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return _space_detail(svc, made)
+
+
+# -- notifications and passcode ------------------------------------------------------------------
+
+
+@router.get("/notifications", tags=["notifications"])
+def notifications(request: Request) -> dict[str, Any]:
+    svc = services(request)
+    return {
+        "unread": svc.notices.unread(),
+        "notices": [dump(n) for n in svc.notices.list_notices()],
+        "preferences": svc.preferences.current.notify.model_dump(),
+    }
+
+
+@router.post("/notifications/read", tags=["notifications"])
+def notifications_read(request: Request) -> dict[str, int]:
+    services(request).notices.mark_all_read()
+    return {"unread": 0}
+
+
+@router.put("/settings/notifications", tags=["settings"])
+def set_notifications(body: NotifyPreferences, request: Request) -> dict[str, Any]:
+    return services(request).preferences.update(notify=body).notify.model_dump()
+
+
+@router.get("/lessons", tags=["desk"])
+def lessons(request: Request) -> dict[str, Any]:
+    """What past losses taught, newest first."""
+    return {"lessons": services(request).reviewer.lessons(50)}
+
+
+class PasscodeBody(BaseModel):
+    new: str = Field(max_length=200)
+    current: str = Field(default="", max_length=200)
+
+
+@router.put("/settings/passcode", tags=["settings"])
+def set_passcode(body: PasscodeBody, request: Request) -> dict[str, bool]:
+    try:
+        services(request).passcode.set(body.new, body.current)
+    except PasscodeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"set": True}
 
 
 @router.post("/spaces/{space_id}/liquidate", tags=["desk"])

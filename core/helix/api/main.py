@@ -27,7 +27,7 @@ from helix.ai.local_discovery import detect_cli_subscriptions, discover_local_mo
 from helix.ai.providers.base import LLMProvider
 from helix.ai.quant_playbook import serialize_playbook
 from helix.api.auth import create_session_token, verify_password, verify_totp
-from helix.api.routes import router
+from helix.api.routes import require_passcode, router
 from helix.api.secrets_store import (
     EncryptedSettingsStore,
     ensure_secret_key,
@@ -89,11 +89,13 @@ class KillResetRequest(BaseModel):
 class SecretUpdateRequest(BaseModel):
     key: str
     value: str
+    passcode: str = ""
 
 
 class RiskUpdateRequest(BaseModel):
     limits: RiskLimits
     confirm_loosen: bool = False
+    passcode: str = ""
 
 
 class EnsembleRunRequest(BaseModel):
@@ -365,6 +367,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "features": cfg.feature_flags(),
             "encrypted_keys": store.configured_flags(MANAGED_SECRET_KEYS),
             "ai": svc.ai_status(),
+            "notify": svc.preferences.current.notify.model_dump(),
+            "passcode_set": svc.passcode.is_set,
             "risk_limits": svc.preferences.current.risk_limits.model_dump(mode="json"),
             "data_dir": str(Path(cfg.helix_data_dir).resolve()),
             "price_files": len(svc.history.inventory()),
@@ -376,6 +380,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cfg: Settings = request.app.state.settings
         if body.key.upper() not in MANAGED_SECRET_KEYS:
             raise HTTPException(status_code=400, detail=f"Unsupported secret key: {body.key}")
+        if body.key.upper().startswith("ALPACA_LIVE"):
+            require_passcode(svc, body.passcode)
         store = EncryptedSettingsStore(cfg.helix_data_dir, cfg.helix_secret_key.get_secret_value())
         try:
             store.set_secret(body.key, body.value)
@@ -388,14 +394,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.put("/api/v1/settings/risk", tags=["settings"])
     def update_risk_limits(body: RiskUpdateRequest, request: Request) -> dict[str, Any]:
-        if (
-            is_risk_loosened(svc.preferences.current.risk_limits, body.limits)
-            and not body.confirm_loosen
-        ):
-            raise HTTPException(
-                status_code=400,
-                detail="Loosening risk limits requires confirm_loosen=true",
-            )
+        if is_risk_loosened(svc.preferences.current.risk_limits, body.limits):
+            if not body.confirm_loosen:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Loosening risk limits requires confirm_loosen=true",
+                )
+            if svc.passcode.is_set:
+                require_passcode(svc, body.passcode)
         svc.preferences.update(risk_limits=body.limits)
         svc.audit.append(
             category="risk", action="limits_changed", payload=body.limits.model_dump(mode="json")

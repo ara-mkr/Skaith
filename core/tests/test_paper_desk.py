@@ -12,6 +12,8 @@ import pytest
 from helix.audit.log import AuditLog
 from helix.backtest.engine import prepare_panel, view_at
 from helix.data.history import DataUnavailableError, HistoryStore, Quote, RawHistory
+from helix.execution.live_gate import LiveTradingLockedError
+from helix.notify import NotificationCenter, NotifyPreferences
 from helix.research.catalog import CATALOG
 from helix.research.evidence import EvidenceLab, make_config
 from helix.research.spec import StrategySpec
@@ -19,6 +21,10 @@ from helix.research.strategy import SpecStrategy
 from helix.risk.kill_switch import KillSwitch
 from helix.risk.limits import RiskLimits
 from helix.spaces import DESK_LIMITS, CreateSpace, PaperDesk, SpaceLimits
+from helix.spaces.live import LiveReadiness, assess, open_live_space
+from helix.spaces.review import LossReviewer
+from helix.spaces.venue import AccountState, AlpacaVenue, OrderState, VenueError
+from tests.test_copilot_and_search import ScriptedModel
 from tests.test_evidence import noise_fetcher
 
 HOLD = StrategySpec.model_validate(
@@ -33,6 +39,48 @@ SATURDAY = datetime(2026, 3, 7, 15, 0, tzinfo=UTC)
 MONDAY = datetime(2026, 3, 9, 14, 0, tzinfo=UTC)  # 10:00 in New York
 
 
+class FakeBroker:
+    """In-memory broker. Fills orders on the first status check after they are accepted."""
+
+    is_live = False
+
+    def __init__(self, world: World) -> None:
+        self.world, self.offline, self.lose_reply = world, False, False
+        self.orders: dict[str, OrderState] = {}
+        self.sent: list[tuple[str, str, str, float]] = []
+        self.book: dict[str, float] = {}
+
+    def submit(self, *, client_id: str, symbol: str, side: str, quantity: float) -> OrderState:
+        assert client_id not in self.orders, "the same order was sent twice"
+        self.sent.append((client_id, symbol, side, quantity))
+        self.orders[client_id] = OrderState(client_id, "working", 0.0, 0.0)
+        if self.lose_reply:
+            self.lose_reply = False
+            raise VenueError("The broker could not be reached")
+        return self.orders[client_id]
+
+    def lookup(self, client_id: str) -> OrderState | None:
+        if self.offline:
+            raise VenueError("The broker could not be reached")
+        state = self.orders.get(client_id)
+        if state is None or state.status == "filled":
+            return state
+        _, symbol, side, quantity = next(o for o in self.sent if o[0] == client_id)
+        price = self.world.price[symbol] * (1.001 if side == "buy" else 0.999)
+        self.book[symbol] = self.book.get(symbol, 0.0) + quantity * (1 if side == "buy" else -1)
+        self.orders[client_id] = OrderState(client_id, "filled", quantity, price, "filled")
+        return self.orders[client_id]
+
+    def cancel(self, external_id: str) -> None:
+        raise AssertionError("not used")
+
+    def positions(self) -> dict[str, float]:
+        return dict(self.book)
+
+    def account(self) -> AccountState:
+        return AccountState(equity=50_000.0, cash=50_000.0, blocked=False)
+
+
 class World:
     """A controllable clock, quote feed and price history."""
 
@@ -40,7 +88,8 @@ class World:
         self.path, self.now, self.limits = path, SATURDAY, limits
         self.price: dict[str, float] = {}
         self.quoted_at: datetime | None = None
-        self.alerts: list[str] = []
+        self.notices = NotificationCenter(path, clock=lambda: self.now)
+        self.broker, self.live_on = FakeBroker(self), True
         self.audit = AuditLog(path)
         self.kill = KillSwitch(path, audit_log=self.audit)
         self.fetch: Callable[[str], RawHistory] = noise_fetcher()
@@ -54,9 +103,6 @@ class World:
                 raise DataUnavailableError("no price")
             return Quote(symbol, self.price[symbol], self.quoted_at or self.now, "test")
 
-        class Alerts:
-            send = staticmethod(self.alerts.append)
-
         return PaperDesk(
             self.path,
             history=history,
@@ -64,7 +110,9 @@ class World:
             audit=self.audit,
             kill_switch=self.kill,
             limits=lambda: self.limits,
-            alerts=lambda: Alerts(),  # type: ignore[arg-type,return-value]
+            notices=self.notices,
+            venues=lambda where: self.broker,
+            live_allowed=lambda: self.live_on,
             quote=quote,
             clock=lambda: self.now,
         )
@@ -121,7 +169,7 @@ def test_loss_limit_sells_everything_stops_and_explains(world: World) -> None:
     assert space.holdings == {} and space.fills[-1].side == "sell"
     assert space.fills[-1].realized_pnl is not None and space.fills[-1].realized_pnl < 0
     assert space.post_mortem and any("SPY lost" in f for f in space.post_mortem["findings"])
-    assert len(world.alerts) == 1
+    assert [n.kind for n in world.notices.list_notices()].count("halt") == 1
     world.tick(MONDAY + timedelta(days=1), SPY=95.0)
     assert world.desk.get(sid).holdings == {}, "a stopped space must stay stopped"
 
@@ -255,3 +303,198 @@ def test_summary_adds_up(world: World) -> None:
     assert total["total_pnl"] > 900 and total["day_pnl"] == pytest.approx(total["total_pnl"])
     assert total["allocations"][0]["symbol"] == "SPY"
     assert total["curve"][-1]["equity"] >= total["curve"][0]["equity"]
+
+
+# -- notifications -------------------------------------------------------------------------------
+
+
+def kinds(world: World) -> list[str]:
+    return [n.kind for n in reversed(world.notices.list_notices())]
+
+
+def test_user_hears_about_gains_losses_and_nothing_in_between(world: World) -> None:
+    run_until_invested(world, limits=SpaceLimits(max_drawdown=0.5, max_daily_loss=0.5))
+    world.tick(SPY=101.0)
+    assert kinds(world) == [], "a 1% move is below the 2% step"
+    world.tick(SPY=103.0)
+    world.tick(SPY=103.2)
+    world.tick(SPY=98.0)
+    assert kinds(world) == ["gain", "loss"]
+    gain = world.notices.list_notices()[1]
+    assert "up $" in gain.title and "Now worth $10,2" in gain.body
+
+
+def test_muted_kinds_stay_silent_but_halts_never_do(world: World, tmp_path: Path) -> None:
+    quiet = NotifyPreferences(moves=False, trades=False, daily=False)
+    center = NotificationCenter(tmp_path / "n", preferences=lambda: quiet)
+    assert center.send("gain", "x") is None and center.send("trade", "x") is None
+    assert center.send("halt", "x") is not None
+    assert NotificationCenter(tmp_path / "n").unread() == 1
+
+
+# -- broker route --------------------------------------------------------------------------------
+
+
+def broker_space(world: World) -> str:
+    body = CreateSpace(name="B", capital=10_000, venue="broker_paper")
+    sid = world.desk.create(body, HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    return sid
+
+
+def test_broker_orders_use_the_real_fill_price_and_reconcile(world: World) -> None:
+    sid = broker_space(world)
+    assert world.desk.get(sid).orders[0].note == "Working at the broker"
+    world.tick()
+    space = world.desk.get(sid)
+    assert space.fills[0].price == pytest.approx(100.1) and space.fills[0].cost == 0
+    assert world.broker.book["SPY"] == pytest.approx(space.holdings["SPY"].quantity)
+    assert world.kill.is_halted() is False
+
+
+def test_lost_reply_and_crash_never_send_an_order_twice(world: World) -> None:
+    world.broker.lose_reply = True
+    sid = broker_space(world)
+    world.desk = world.boot()  # crash right after the broker accepted the order
+    world.tick()
+    world.tick()
+    assert len(world.broker.sent) == 1, "the fake broker also asserts on duplicates"
+    assert world.desk.get(sid).holdings["SPY"].quantity == pytest.approx(world.broker.sent[0][3])
+
+
+def test_position_changed_outside_the_app_stops_trading(world: World) -> None:
+    broker_space(world)
+    world.tick()
+    world.broker.book["SPY"] = 1.0
+    world.tick()
+    assert world.kill.is_halted() and "do not match" in world.kill.state().reason
+
+
+def test_broker_capital_cannot_exceed_free_cash_and_crypto_is_refused(world: World) -> None:
+    with pytest.raises(ValueError, match="free"):
+        world.desk.create(CreateSpace(name="B", capital=60_000, venue="broker_paper"), HOLD)
+    with pytest.raises(ValueError, match="stock and ETF"):
+        world.desk.create(
+            CreateSpace(name="B", capital=100, venue="broker_paper"), CATALOG["crypto_trend"]
+        )
+
+
+def test_switching_live_mode_off_blocks_buys_but_not_exits(world: World) -> None:
+    space = world.desk.create(CreateSpace(name="L", capital=5_000), HOLD, venue="broker_live")
+    world.tick(MONDAY, SPY=100.0)
+    world.live_on = False
+    world.tick()
+    assert world.broker.sent == []
+    world.live_on = True
+    world.tick()
+    world.tick()
+    assert world.desk.get(space.id).holdings
+    world.live_on = False
+    world.desk.liquidate(space.id)
+    world.tick()
+    world.tick()
+    assert world.desk.get(space.id).holdings == {}
+
+
+# -- reviews and the lock on real money ----------------------------------------------------------
+
+
+def halted_space(world: World, **kw: Any) -> str:
+    limits = SpaceLimits(max_drawdown=0.1, max_daily_loss=0.5, **kw)
+    sid = run_until_invested(world, limits=limits)
+    world.tick(SPY=88.0)
+    world.tick()
+    return sid
+
+
+def reviewer(world: World, model: Any = None) -> LossReviewer:
+    return LossReviewer(
+        world.path,
+        desk=world.desk,
+        lab=world.desk.lab,
+        audit=world.audit,
+        notices=world.notices,
+        choose_provider=lambda: (model, "scripted") if model else None,
+    )
+
+
+def test_stopped_space_cannot_restart_before_its_review(world: World) -> None:
+    sid = halted_space(world)
+    with pytest.raises(ValueError, match="reviewed"):
+        world.desk.resume(sid)
+    out = reviewer(world).run(sid, lambda _f, _m: None)
+    assert out["decision"] == "replace", "an untested strategy must not be waved through"
+    review = world.desk.get(sid).review
+    assert review and review["causes"] and review["lesson"]
+    assert reviewer(world).lessons()[0]["lesson"] == review["lesson"]
+    assert "review" in kinds(world)
+    assert world.desk.resume(sid).status == "running"
+
+
+def test_model_may_explain_a_loss_but_not_invent_figures_or_decide(world: World) -> None:
+    sid = halted_space(world)
+    honest = ScriptedModel(
+        {"mistakes": ["Held through a falling market."], "lesson": "Add a market filter first."}
+    )
+    reviewer(world, honest).run(sid, lambda _f, _m: None)
+    told = world.desk.get(sid).review
+    assert told and told["lesson"] == "Add a market filter first." and told["decision"] == "replace"
+    liar = ScriptedModel({"mistakes": ["It lost 73.4% overnight."], "lesson": "Never trade again."})
+    reviewer(world, liar).run(sid, lambda _f, _m: None)
+    caught = world.desk.get(sid).review
+    assert caught and "invented" in caught["written_by"] and "73.4" not in str(caught["mistakes"])
+
+
+def test_cleared_space_restarts_after_cooling_off_but_real_money_never_does(world: World) -> None:
+    for venue, expected in (("simulated", "running"), ("broker_live", "halted")):
+        body = CreateSpace(name=venue, capital=1_000)
+        sid = world.desk.create(body, HOLD, venue=venue).id  # type: ignore[arg-type]
+        with world.desk._lock:
+            space = world.desk._spaces[sid]
+            space.status, space.halted_at = "halted", world.now
+            space.review = {
+                "status": "done",
+                "headline": "ok",
+                "decision": "restart",
+                "restart_after": (world.now + timedelta(hours=20)).isoformat(),
+            }
+        world.tick(world.now + timedelta(hours=1))
+        assert world.desk.get(sid).status == "halted"
+        world.tick(world.now + timedelta(hours=30))
+        assert world.desk.get(sid).status == expected
+
+
+def test_real_money_needs_every_condition(world: World) -> None:
+    sid = run_until_invested(world)
+    space = world.desk.get(sid)
+
+    def look(**kw: Any) -> LiveReadiness:
+        base: dict[str, Any] = {
+            "desk": world.desk,
+            "lab": world.desk.lab,
+            "helix_mode": "live",
+            "passcode_set": True,
+            "venue": lambda: world.broker,
+        }
+        return assess(space, **{**base, **kw})
+
+    verdict = look()
+    assert verdict.ready is False and verdict.max_capital == 5_000.0
+    failed = {c.id for c in look(helix_mode="paper", passcode_set=False).checks if not c.passed}
+    assert {"evidence", "mode", "passcode"} <= failed
+    with pytest.raises(LiveTradingLockedError, match="Not ready"):
+        open_live_space(space, 100, verdict.phrase, verdict, world.desk)
+    ready = verdict.model_copy(update={"ready": True})
+    with pytest.raises(LiveTradingLockedError, match="exactly"):
+        open_live_space(space, 100, "yes", ready, world.desk)
+    with pytest.raises(LiveTradingLockedError, match="most this space"):
+        open_live_space(space, 5_001, ready.phrase, ready, world.desk)
+    made = open_live_space(space, 500, ready.phrase, ready, world.desk)
+    assert made.venue == "broker_live" and made.limits.auto_restart is False
+    assert made.limits.max_drawdown <= 0.15
+
+
+def test_live_endpoint_refuses_to_exist_without_the_gate() -> None:
+    with pytest.raises(LiveTradingLockedError):
+        AlpacaVenue("k", "s", live=True)

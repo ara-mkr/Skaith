@@ -260,6 +260,7 @@ class Copilot:
         audit: AuditLog,
         choose_provider: Callable[[], ProviderChoice | None],
         daily_budget_usd: Callable[[], float],
+        lessons: Callable[[], list[dict[str, Any]]] = list,
     ) -> None:
         self.dir = Path(data_dir) / "copilot"
         self.lab = lab
@@ -268,6 +269,7 @@ class Copilot:
         self.audit = audit
         self._choose = choose_provider
         self._budget = daily_budget_usd
+        self._lessons = lessons
         self._lock = threading.RLock()
         self._live: dict[str, Conversation] = {}
 
@@ -394,7 +396,12 @@ class Copilot:
     ) -> None:
         provider, model = choice
         reply.provider, reply.model = provider.provider_name, model
-        messages = [Message("system", system_prompt())]
+        prompt = system_prompt()
+        if learned := self._lessons():
+            prompt += "\n\nLessons from past losses on this desk. Apply them:\n" + "\n".join(
+                f"- {row['lesson']}" for row in learned
+            )
+        messages = [Message("system", prompt)]
         evidence: list[str] = []
         for m in convo.messages[:-1][-_HISTORY_TURNS:]:
             content = m.text

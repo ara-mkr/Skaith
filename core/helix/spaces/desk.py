@@ -1,4 +1,4 @@
-"""Paper desk: runs strategies forward in time on real prices with simulated money.
+"""The desk: runs strategies forward in time on real prices, inside hard limits.
 
 How a trade happens, and why it is honest:
 1. A session closes. The strategy decides from closed bars only, using the backtest's own code.
@@ -7,7 +7,11 @@ How a trade happens, and why it is honest:
 3. Buys must pass the deterministic risk engine. Sells only ever reduce a position, so a loss limit
    can never trap money in the market.
 
-This module has no route to a real broker.
+4. A space that hits its loss limit sells out and stops. It cannot restart until its losses have
+   been reviewed (`helix.spaces.review`).
+
+Orders go to the built-in simulator unless a space was opened on the user's own broker account.
+Real money additionally needs every condition in `helix.spaces.live` to hold.
 """
 
 from __future__ import annotations
@@ -31,17 +35,19 @@ from helix.data.history import (
     HistoryStore,
     Quote,
     fetch_quote,
+    last_closed_session,
     market_is_open,
 )
 from helix.domain.trading import Order, OrderSide, OrderType
-from helix.execution.alerts import AlertDispatcher
 from helix.fsio import atomic_write_text
+from helix.notify import NotificationCenter
 from helix.research.evidence import EvidenceLab, cost_model_for, make_config
 from helix.research.spec import StrategySpec
 from helix.research.strategy import SpecStrategy, StrategyState
 from helix.risk.engine import RiskEngine
 from helix.risk.kill_switch import KillSwitch
 from helix.risk.limits import RiskLimits, RiskState
+from helix.spaces.venue import OrderState, Venue, VenueError, VenueId
 
 logger = logging.getLogger(__name__)
 
@@ -69,12 +75,16 @@ class SpaceLimits(BaseModel):
 
     max_drawdown: float = Field(default=0.20, gt=0.0, le=0.9)
     max_daily_loss: float = Field(default=0.06, gt=0.0, le=0.9)
+    auto_restart: bool = Field(
+        default=True, description="Restart by itself after a review clears it. Never for real money"
+    )
 
 
 class CreateSpace(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     capital: float = Field(default=10_000.0, ge=100.0, le=10_000_000.0)
     limits: SpaceLimits = Field(default_factory=SpaceLimits)
+    venue: Literal["simulated", "broker_paper"] = "simulated"
 
 
 class Holding(BaseModel):
@@ -93,6 +103,7 @@ class PendingOrder(BaseModel):
     reason: str
     note: str = "Waiting for the market to open"
     protective: bool = False
+    submitted: bool = False  # written to disk before the broker is called
 
 
 class SpaceFill(BaseModel):
@@ -149,6 +160,11 @@ class Space(BaseModel):
     day: str = ""
     day_start: float = 0.0
     post_mortem: dict[str, Any] | None = None
+    venue: VenueId = "simulated"
+    review: dict[str, Any] | None = None
+    halted_at: datetime | None = None
+    halts: int = 0
+    notified_return: float = 0.0
 
     def value(self) -> float:
         return self.cash + sum(
@@ -171,7 +187,10 @@ class PaperDesk:
         audit: AuditLog,
         kill_switch: KillSwitch,
         limits: Callable[[], RiskLimits] = lambda: DESK_LIMITS,
-        alerts: Callable[[], AlertDispatcher] = AlertDispatcher,
+        notices: NotificationCenter | None = None,
+        venues: Callable[[VenueId], Venue] | None = None,
+        on_halt: Callable[[str], None] | None = None,
+        live_allowed: Callable[[], bool] = lambda: False,
         quote: Callable[[str], Quote] = fetch_quote,
         clock: Callable[[], datetime] = lambda: datetime.now(tz=UTC),
     ) -> None:
@@ -181,7 +200,11 @@ class PaperDesk:
         self.audit = audit
         self.kill_switch = kill_switch
         self._limits = limits
-        self._alerts = alerts
+        self.notices = notices or NotificationCenter(data_dir, clock=clock)
+        self._venues = venues
+        self.on_halt = on_halt
+        self._live_allowed = live_allowed
+        self._daily_sent = ""
         self._quote = quote
         self._clock = clock
         self._lock = threading.RLock()
@@ -233,9 +256,17 @@ class PaperDesk:
         strategy_id: str | None = None,
         run_id: str | None = None,
         grade: str = "",
+        venue: VenueId | None = None,
     ) -> Space:
         """Fund a new space. It makes its first decision on the next tick."""
         now = self._clock()
+        where: VenueId = venue or body.venue
+        if where != "simulated":
+            if spec.crypto:
+                raise ValueError("Only stock and ETF strategies can use the broker account for now")
+            free = self._venue(where).account().cash - self._reserved(where)
+            if body.capital > free:
+                raise ValueError(f"The broker account has ${max(free, 0):,.0f} free")
         space = Space(
             id=f"sp-{uuid.uuid4().hex[:10]}",
             name=body.name.strip(),
@@ -246,17 +277,33 @@ class PaperDesk:
             capital=body.capital,
             cash=body.capital,
             limits=body.limits,
+            venue=where,
             created_at=now,
             peak=body.capital,
             day=now.date().isoformat(),
             day_start=body.capital,
         )
-        space.log(now, "info", f"Funded with ${body.capital:,.0f} of paper money")
+        money = {
+            "simulated": "simulated money",
+            "broker_paper": "paper money at your broker",
+            "broker_live": "REAL money at your broker",
+        }[where]
+        space.log(now, "info", f"Funded with ${body.capital:,.0f} of {money}")
         with self._lock:
             self._spaces[space.id] = space
             self._save(space)
         self._record("space_created", space, {"capital": body.capital})
         return space.model_copy(deep=True)
+
+    def _venue(self, where: VenueId) -> Venue:
+        if self._venues is None:
+            raise ValueError("No broker account is connected")
+        return self._venues(where)
+
+    def _reserved(self, where: VenueId) -> float:
+        """Broker cash already promised to other spaces."""
+        with self._lock:
+            return sum(s.cash for s in self._spaces.values() if s.venue == where)
 
     def pause(self, space_id: str) -> Space:
         """Stop making decisions. Holdings stay, and waiting orders are cancelled."""
@@ -264,7 +311,7 @@ class PaperDesk:
             space, now = self._own(space_id), self._clock()
             if space.status == "running":
                 space.status, space.status_reason = "paused", "Paused by you"
-                space.orders = [o for o in space.orders if o.protective]
+                space.orders = [o for o in space.orders if o.protective or o.submitted]
                 space.log(now, "info", "Paused. Holdings are unchanged")
                 self._save(space)
             return space.model_copy(deep=True)
@@ -273,17 +320,54 @@ class PaperDesk:
         """Start again. After a halt the loss breakers restart from the current value."""
         with self._lock:
             space, now = self._own(space_id), self._clock()
-            if space.orders and space.status == "halted":
-                raise ValueError("Still selling holdings after the halt. Resume when that is done")
+            if space.status == "halted":
+                if space.orders:
+                    raise ValueError("Still selling holdings. Restart when that is done")
+                if not space.review or space.review.get("status") != "done":
+                    raise ValueError(
+                        "This space lost too much. Its losses must be reviewed before it restarts"
+                    )
             if space.status != "running":
                 if space.status == "halted":
                     space.peak = space.day_start = space.value()
                     space.strategy_state = {}
+                    space.notified_return = space.value() / space.capital - 1
                 space.status, space.status_reason = "running", ""
                 space.last_bar = None  # decide again on the next tick
                 space.log(now, "info", "Running")
                 self._save(space)
             return space.model_copy(deep=True)
+
+    def now(self) -> datetime:
+        return self._clock()
+
+    def set_review(self, space_id: str, review: dict[str, Any]) -> None:
+        """Attach a finished loss review, which is what makes a restart possible."""
+        with self._lock:
+            space = self._own(space_id)
+            space.review = review
+            space.log(self._clock(), "info", f"Loss review finished: {review['headline']}")
+            self._save(space)
+
+    def _auto_restart(self, space: Space, now: datetime) -> None:
+        """Bring a cleared space back after its cooling-off time. Never with real money."""
+        review = space.review or {}
+        if (
+            space.status != "halted"
+            or space.orders
+            or space.venue == "broker_live"
+            or not space.limits.auto_restart
+            or review.get("decision") != "restart"
+            or now < datetime.fromisoformat(review["restart_after"])
+        ):
+            return
+        self.resume(space.id)
+        self.notices.send(
+            "system",
+            f"{space.name} is trading again",
+            "Its review found a normal loss, and the cooling-off time has passed.",
+            space_id=space.id,
+        )
 
     def liquidate(self, space_id: str) -> Space:
         """Sell everything at the next available price and pause."""
@@ -310,7 +394,7 @@ class PaperDesk:
         with self._lock:
             count = 0
             for space in self._spaces.values():
-                keep = [o for o in space.orders if o.protective]
+                keep = [o for o in space.orders if o.protective or o.submitted]
                 if len(keep) != len(space.orders):
                     count += len(space.orders) - len(keep)
                     space.orders = keep
@@ -368,15 +452,21 @@ class PaperDesk:
                 self._tick_space(space_id, now)
             except KeyError:
                 continue  # removed while this pass was running
-            except (DataUnavailableError, ValueError) as exc:
+            except (DataUnavailableError, ValueError, VenueError) as exc:
                 problems.append(str(exc))
         self._check_desk()
+        try:
+            self._reconcile()
+        except VenueError as exc:
+            problems.append(str(exc))
+        self._send_daily(now)
         self.last_tick = now
         self.last_error = problems[0] if problems else ""
 
     def _tick_space(self, space_id: str, now: datetime) -> None:
         with self._lock:
             space = self._own(space_id)
+            self._auto_restart(space, now)
             busy = space.status == "running" or space.orders or space.holdings
         if not busy:
             return
@@ -400,6 +490,7 @@ class PaperDesk:
                 if extra:  # new symbols: price them on the next pass, never at a stale quote
                     space.log(now, "info", f"Orders queued for {', '.join(sorted(extra))}")
             self._record_equity(space, now)
+            self._notify_move(space)
             self._save(space)
 
     def _fresh_quote(self, symbol: str, now: datetime) -> Quote | None:
@@ -447,11 +538,19 @@ class PaperDesk:
         if not reason:
             return
         space.status, space.status_reason = "halted", reason
+        space.halted_at, space.halts, space.review = now, space.halts + 1, None
         space.post_mortem = self._post_mortem(space, now, reason)
         self._queue_exit(space, now, "loss limit reached")
         space.log(now, "halt", f"Stopped. {reason}. Selling everything")
         self._record("space_halted", space, {"reason": reason, "equity": round(value, 2)})
-        self._alerts().send(f"Helix paper space '{space.name}' stopped. {reason}.")
+        self.notices.send(
+            "halt",
+            f"{space.name} stopped itself",
+            f"{reason}. Holdings are being sold and the losses are under review.",
+            space_id=space.id,
+        )
+        if self.on_halt is not None:
+            self.on_halt(space.id)
 
     def _post_mortem(self, space: Space, now: datetime, reason: str) -> dict[str, Any]:
         """Explain a halt from recorded facts only."""
@@ -493,7 +592,8 @@ class PaperDesk:
         return {"at": now.isoformat(), "reason": reason, "findings": findings}
 
     def _queue_exit(self, space: Space, now: datetime, reason: str) -> None:
-        space.orders = [
+        working = [o for o in space.orders if o.submitted]
+        space.orders = working + [
             PendingOrder(
                 id=uuid.uuid4().hex[:10],
                 symbol=s,
@@ -505,6 +605,7 @@ class PaperDesk:
                 protective=True,
             )
             for s, h in space.holdings.items()
+            if not any(o.symbol == s and o.side == "sell" for o in working)
         ]
 
     # Deciding ------------------------------------------------------------------------------
@@ -562,7 +663,7 @@ class PaperDesk:
                     reason=decision.reasons.get(s, "rebalance"),
                 )
             )
-        space.orders = plan
+        space.orders = [o for o in space.orders if o.submitted] + plan
         book = ", ".join(f"{s} {w:.0%}" for s, w in sorted(decision.targets.items())) or "all cash"
         space.log(now, "decision", f"{times[-1]:%d %b} close: target {book}")
         self._record(
@@ -582,6 +683,10 @@ class PaperDesk:
         waiting: list[PendingOrder] = []
         for order in sorted(space.orders, key=lambda o: o.side == "buy"):  # sells fund buys
             quote = quotes.get(order.symbol)
+            if order.submitted:  # already at the broker: ask what happened, never send it twice
+                if not self._settle(space, order, now):
+                    waiting.append(order)
+                continue
             if halted and not order.protective:
                 order.note = "Held back by the kill switch"
             elif quote is None:
@@ -590,8 +695,11 @@ class PaperDesk:
                 order.note = "Waiting for the market to open"
             elif now - quote.as_of > timedelta(minutes=20):
                 order.note = "Waiting for a current price"
+            elif order.side == "buy" and space.venue == "broker_live" and not self._live_allowed():
+                order.note = "Real-money buying is switched off"
             elif order.side == "sell":
-                self._execute(space, order, quote, now)
+                if not self._route(space, order, quote, now):
+                    waiting.append(order)
                 continue
             else:
                 # An overnight gap can make the planned size unaffordable; trim before judging it.
@@ -601,7 +709,8 @@ class PaperDesk:
                     continue
                 verdict = self._risk_check(space, order, quote, now)
                 if verdict == "approved":
-                    self._execute(space, order, quote, now)
+                    if not self._route(space, order, quote, now):
+                        waiting.append(order)
                     continue
                 if verdict not in _RETRYABLE:
                     space.log(now, "warning", f"{order.symbol} buy refused: {_words(verdict)}")
@@ -675,14 +784,132 @@ class PaperDesk:
             text = f"Desk down {1 - equity / peak:.1%} from its peak (limit {limit:.0%})"
             self.kill_switch.trigger(text)
         self.cancel_waiting()
-        self._alerts().send(f"Helix paper desk stopped. {text}.")
+        self.notices.send("halt", "All trading stopped", f"{text}. No new orders will be sent.")
 
-    def _execute(self, space: Space, order: PendingOrder, quote: Quote, now: datetime) -> None:
-        price, model = quote.price, cost_model_for(space.spec)
+    def _route(self, space: Space, order: PendingOrder, quote: Quote, now: datetime) -> bool:
+        """Send an approved order to its venue. Returns True once it is fully dealt with."""
+        if space.venue == "simulated":
+            self._execute(space, order, quote.price, now)
+            return True
+        # Persist the intent first. If the app dies mid-call, the restart asks the broker about
+        # this id instead of sending the order again.
+        order.submitted, order.note = True, "Sent to the broker"
+        space.orders = [o if o.id != order.id else order for o in space.orders]
+        self._save(space)
+        state = self._venue(space.venue).submit(
+            client_id=f"{space.id}-{order.id}",
+            symbol=order.symbol,
+            side=order.side,
+            quantity=order.quantity,
+        )
+        return self._apply_state(space, order, state, now)
+
+    def _settle(self, space: Space, order: PendingOrder, now: datetime) -> bool:
+        """Check a submitted order. Returns True when nothing is left to wait for."""
+        client_id = f"{space.id}-{order.id}"
+        state = self._venue(space.venue).lookup(client_id)
+        if state is None:
+            # The broker never received it. The same id makes a repeat harmless, but the price may
+            # be old by now, so go back through the normal checks instead.
+            order.submitted, order.note = False, "Not received by the broker; checking again"
+            return False
+        return self._apply_state(space, order, state, now)
+
+    def _apply_state(
+        self, space: Space, order: PendingOrder, state: OrderState, now: datetime
+    ) -> bool:
+        if state.status == "working":
+            order.note = "Working at the broker"
+            return False
+        if state.filled_quantity > 0 and state.average_price > 0:
+            order.quantity = state.filled_quantity
+            self._execute(space, order, state.average_price, now, at_broker=True)
+        if state.status != "filled":
+            space.log(
+                now, "warning", f"{order.symbol} {order.side} was {state.detail} by the broker"
+            )
+        return True
+
+    def _reconcile(self) -> None:
+        """Halt everything if the broker's positions differ from what the spaces believe."""
+        with self._lock:
+            by_venue: dict[VenueId, dict[str, float]] = {}
+            for s in self._spaces.values():
+                if s.venue == "simulated":
+                    continue
+                book = by_venue.setdefault(s.venue, {})
+                if any(o.submitted for o in s.orders):
+                    return  # an order is in flight; quantities are expected to differ
+                for symbol, h in s.holdings.items():
+                    book[symbol] = book.get(symbol, 0.0) + h.quantity
+        for where, book in by_venue.items():
+            actual = self._venue(where).positions()
+            drift = {
+                sym: actual.get(sym, 0.0) - book.get(sym, 0.0)
+                for sym in book
+                if abs(actual.get(sym, 0.0) - book.get(sym, 0.0)) > 1e-4
+            }
+            if drift and not self.kill_switch.is_halted():
+                names = ", ".join(sorted(drift))
+                self.kill_switch.trigger(f"Broker positions do not match for {names}")
+                self.notices.send(
+                    "halt",
+                    "All trading stopped",
+                    f"Your broker's {names} position differs from the records here. Check for "
+                    "trades made outside Helix.",
+                )
+
+    def _notify_move(self, space: Space) -> None:
+        """Tell the user each time a space gains or loses another step of its starting money."""
+        now_at = space.value() / space.capital - 1
+        change = now_at - space.notified_return
+        if abs(change) < self.notices.preferences.move_step or space.status == "halted":
+            return
+        dollars = space.value() - space.capital
+        up = change > 0
+        self.notices.send(
+            "gain" if up else "loss",
+            f"{space.name} is {'up' if up else 'down'} ${abs(change) * space.capital:,.2f}",
+            f"Now worth ${space.value():,.2f}. Since the start: "
+            f"{'+' if dollars >= 0 else '-'}${abs(dollars):,.2f} ({now_at:+.1%}).",
+            space_id=space.id,
+        )
+        space.notified_return = now_at
+
+    def _send_daily(self, now: datetime) -> None:
+        """One summary after each US close, only if anything is funded."""
+        session = last_closed_session("SPY", now).date().isoformat()
+        if session == self._daily_sent:
+            return
+        first, self._daily_sent = self._daily_sent == "", session
+        total = self.summary()
+        if first or not total["spaces"]:
+            return
+        pnl = total["day_pnl"]
+        self.notices.send(
+            "daily",
+            f"Today: {'+' if pnl >= 0 else '-'}${abs(pnl):,.2f}",
+            f"All spaces are worth ${total['equity']:,.2f}, "
+            f"{total['total_pnl'] / total['capital']:+.1%} since they were funded.",
+        )
+
+    def _execute(
+        self,
+        space: Space,
+        order: PendingOrder,
+        price: float,
+        now: datetime,
+        *,
+        at_broker: bool = False,
+    ) -> None:
+        """Book a fill. Broker fills already include the spread in their price."""
+        model = cost_model_for(space.spec)
         space.prices[order.symbol] = price
         side = OrderSide.BUY if order.side == "buy" else OrderSide.SELL
 
         def cost_of(quantity: float) -> float:
+            if at_broker:
+                return 0.0
             return model.compute_fill_costs(
                 side=side, quantity=quantity, price=price, is_maker=False
             ).total
@@ -691,7 +918,7 @@ class PaperDesk:
         quantity, realized = order.quantity, None
         if side is OrderSide.BUY:
             needed = quantity * price + cost_of(quantity)
-            if needed > space.cash:
+            if needed > space.cash and not at_broker:
                 quantity *= max(space.cash, 0.0) / needed
             if quantity * price < 1.0:
                 space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
@@ -734,8 +961,19 @@ class PaperDesk:
         space.fills = [*space.fills, fill][-_MAX_FILLS:]
         verb = "Bought" if order.side == "buy" else "Sold"
         space.log(now, "fill", f"{verb} {quantity:,.4g} {order.symbol} at {price:,.2f}")
+        gain = (
+            f", {'+' if realized >= 0 else '-'}${abs(realized):,.2f}"
+            if realized is not None
+            else ""
+        )
+        self.notices.send(
+            "trade",
+            f"{verb} {order.symbol}{gain}",
+            f"{space.name}: {quantity:,.4g} at ${price:,.2f}. {order.reason.capitalize()}.",
+            space_id=space.id,
+        )
         self._record(
-            "paper_fill",
+            "fill",
             space,
             {
                 "symbol": order.symbol,
@@ -744,6 +982,7 @@ class PaperDesk:
                 "price": price,
                 "cost": round(cost, 4),
                 "reason": order.reason,
+                "venue": space.venue,
             },
         )
 

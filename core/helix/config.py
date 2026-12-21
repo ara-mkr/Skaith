@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     alpaca_api_key: SecretStr = SecretStr("")
     alpaca_secret_key: SecretStr = SecretStr("")
     alpaca_paper: bool = True
+    # Separate keys for real money, so a paper key can never reach the live endpoint.
+    alpaca_live_api_key: SecretStr = SecretStr("")
+    alpaca_live_secret_key: SecretStr = SecretStr("")
 
     ccxt_exchange: str = "binance"
     ccxt_api_key: SecretStr = SecretStr("")
@@ -109,6 +112,11 @@ class Settings(BaseSettings):
         return _is_set(self.alpaca_api_key) and _is_set(self.alpaca_secret_key)
 
     @property
+    def alpaca_live_enabled(self) -> bool:
+        """Whether real-money Alpaca credentials are configured."""
+        return _is_set(self.alpaca_live_api_key) and _is_set(self.alpaca_live_secret_key)
+
+    @property
     def ccxt_enabled(self) -> bool:
         """Whether ccxt exchange credentials are configured."""
         return _is_set(self.ccxt_api_key) and _is_set(self.ccxt_secret)
@@ -162,6 +170,7 @@ class Settings(BaseSettings):
         """Return non-secret boolean flags describing enabled integrations."""
         return {
             "alpaca": self.alpaca_enabled,
+            "alpaca_live": self.alpaca_live_enabled,
             "ccxt": self.ccxt_enabled,
             "anthropic": self.anthropic_enabled,
             "openai": self.openai_enabled,
