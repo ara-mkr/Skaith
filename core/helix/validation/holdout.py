@@ -102,14 +102,19 @@ class HoldoutGuard:
         version: str,
         full_bars: pl.DataFrame,
         evaluator: Callable[[pl.DataFrame], tuple[T, dict[str, object]]],
+        cutoff: datetime | None = None,
     ) -> T:
-        """Run `evaluator` on the locked holdout slice strictly once per strategy version."""
+        """Run `evaluator` on the locked holdout slice strictly once per strategy version.
+
+        Pass a pinned `cutoff` when the same idea is revisited over time; the computed split
+        moves forward as new bars arrive and would slowly leak holdout data into research.
+        """
         if self.has_been_used(strategy_id, version):
             raise HoldoutAlreadyUsedError(
                 f"Holdout already consumed for {strategy_id}@{version}; "
                 "bump version only with a genuinely new hypothesis."
             )
-        cutoff = self.split_cutoff(full_bars)
+        cutoff = cutoff or self.split_cutoff(full_bars)
         holdout_bars = full_bars.filter(pl.col("event_time") >= cutoff)
         end_ts = holdout_bars["event_time"].max()
         assert isinstance(end_ts, datetime)  # noqa: S101 - non-empty guaranteed by split_cutoff

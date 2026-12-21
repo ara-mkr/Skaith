@@ -11,8 +11,10 @@ Design notes:
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -41,8 +43,11 @@ from helix.domain.trading import (
     TradeRecord,
 )
 from helix.domain.types import Timeframe, ensure_utc
+from helix.features.panel import compute_indicator, forward_fill
+from helix.research.ranker import walk_forward_scores
 
 if TYPE_CHECKING:
+    from helix.research.spec import LearnedRank
     from helix.strategies.base import Strategy
 
 
@@ -61,6 +66,9 @@ class BacktestConfig:
     adv_lookback: int = 20
     risk_free_rate_annual: float = 0.0
     pdt_equity_threshold: float = 25_000.0
+    # Shrink a buy to the cash actually available at the fill (an overnight gap can make the
+    # planned size unaffordable). Off by default for strategies that manage orders themselves.
+    clip_buys_to_cash: bool = False
 
 
 @dataclass(slots=True)
@@ -75,6 +83,48 @@ class _MarketMatrix:
     volumes: npt.NDArray[np.float64]
     sigmas: npt.NDArray[np.float64]
     advs: npt.NDArray[np.float64]
+    bars_per_year: int = 252
+    filled: dict[str, npt.NDArray[np.float64]] = field(default_factory=dict)
+    cache: dict[tuple[object, ...], npt.NDArray[np.float64]] = field(default_factory=dict)
+
+    def _fill(self, name: str) -> npt.NDArray[np.float64]:
+        if name not in self.filled:
+            self.filled[name] = forward_fill(getattr(self, name))
+        return self.filled[name]
+
+    def indicator(self, name: str, window: int) -> npt.NDArray[np.float64]:
+        """Full causal indicator array, computed once per panel."""
+        key = (name, window)
+        if key not in self.cache:
+            self.cache[key] = compute_indicator(
+                name,
+                window,
+                highs=self._fill("highs"),
+                lows=self._fill("lows"),
+                closes=self._fill("closes"),
+                volumes=self._fill("volumes"),
+                bars_per_year=self.bars_per_year,
+            )
+        return self.cache[key]
+
+    def ranker(self, params: LearnedRank, symbols: list[str]) -> npt.NDArray[np.float64]:
+        """Walk-forward model scores for `symbols`, NaN elsewhere."""
+        key = ("ranker", params.horizon, params.train_bars, params.retrain_every, *symbols)
+        if key not in self.cache:
+            cols = [self.sym_to_idx[s] for s in symbols if s in self.sym_to_idx]
+            scores = np.full(self.closes.shape, np.nan)
+            scores[:, cols] = walk_forward_scores(
+                highs=self._fill("highs")[:, cols],
+                lows=self._fill("lows")[:, cols],
+                closes=self._fill("closes")[:, cols],
+                volumes=self._fill("volumes")[:, cols],
+                bars_per_year=self.bars_per_year,
+                horizon=params.horizon,
+                train_bars=params.train_bars,
+                retrain_every=params.retrain_every,
+            )
+            self.cache[key] = scores
+        return self.cache[key]
 
 
 def _prepare_market_matrix(
@@ -82,6 +132,7 @@ def _prepare_market_matrix(
     *,
     vol_lookback: int,
     adv_lookback: int,
+    bars_per_year: int = 252,
 ) -> _MarketMatrix:
     if bars.is_empty():
         raise ValueError("Cannot backtest an empty bars DataFrame")
@@ -180,6 +231,7 @@ def _prepare_market_matrix(
         volumes=volumes,
         sigmas=sigmas,
         advs=advs,
+        bars_per_year=bars_per_year,
     )
 
 
@@ -246,6 +298,44 @@ class BacktestDataView:
         self._matrix = matrix
         self._get_now = get_now
         self._get_t = get_t
+
+    @property
+    def symbols(self) -> list[str]:
+        return self._matrix.symbols
+
+    def _row(self, as_of: datetime, ago: int) -> int:
+        """Bar index for `as_of` minus `ago` closed bars, refusing anything in the future."""
+        now: datetime = self._get_now()  # type: ignore[operator]
+        t_idx: int = self._get_t()  # type: ignore[operator]
+        if ensure_utc(as_of) > now or ago < 0:
+            raise LookAheadError(
+                f"Look-ahead blocked: as_of={as_of.isoformat()} ago={ago} ctx.now={now.isoformat()}"
+            )
+        while t_idx >= 0 and self._matrix.timestamps[t_idx] > ensure_utc(as_of):
+            t_idx -= 1
+        return t_idx - ago
+
+    def feature(
+        self, name: str, window: int, *, as_of: datetime, ago: int = 0
+    ) -> npt.NDArray[np.float64]:
+        """One row of a causal indicator, one value per symbol, as known at `as_of`."""
+        row = self._row(as_of, ago)
+        if row < 0:
+            return np.full(len(self._matrix.symbols), np.nan)
+        values: npt.NDArray[np.float64] = self._matrix.indicator(name, window)[row].copy()
+        return values
+
+    def learned_scores(
+        self, params: LearnedRank, symbols: list[str], *, as_of: datetime
+    ) -> npt.NDArray[np.float64]:
+        """Walk-forward model scores as known at `as_of`."""
+        row = self._row(as_of, 0)
+        values: npt.NDArray[np.float64] = self._matrix.ranker(params, symbols)[row].copy()
+        return values
+
+    def previous_time(self) -> datetime | None:
+        t_idx: int = self._get_t()  # type: ignore[operator]
+        return self._matrix.timestamps[t_idx - 1] if t_idx > 0 else None
 
     def get(
         self,
@@ -417,6 +507,46 @@ class BacktestContext:
             self._rejected_orders += 1
         return order_id
 
+    def submit_targets(
+        self, targets: dict[str, float], *, min_trade: float = 0.0, strategy_name: str = ""
+    ) -> None:
+        """Replace working orders with the trades that move the book to `targets` weights.
+
+        Sells are queued before buys so their proceeds fund the buys at the same open.
+        """
+        for oid in list(self._open_orders):
+            self.cancel_order(oid)
+        equity = self.equity
+        if equity <= 0.0:
+            return
+        held = {s for s, p in self._account.positions.items() if abs(p.quantity) > 1e-12}
+        plan: list[tuple[float, str, float]] = []
+        for sym in sorted(held | set(targets)):
+            price = float(self._last_price_vec[self._matrix.sym_to_idx[sym]])
+            if price <= 0.0:
+                continue
+            want, have = targets.get(sym, 0.0), self.position_qty(sym)
+            change = want - have * price / equity
+            if want > 0.0 and abs(change) < min_trade:
+                continue
+            qty = -have if want <= 0.0 else change * equity / price
+            if abs(qty) * price >= 1.0:
+                plan.append((change, sym, qty))
+        for _change, sym, qty in sorted(plan):
+            self._order_seq += 1
+            order = Order(
+                order_id=f"ord-{self._order_seq}",
+                symbol=sym,
+                side=OrderSide.BUY if qty > 0.0 else OrderSide.SELL,
+                order_type=OrderType.MARKET,
+                quantity=abs(qty),
+                time_in_force=TimeInForce.GTC,
+                created_at=self._now,
+                strategy_name=strategy_name,
+                status=OrderStatus.ACCEPTED,
+            )
+            self._open_orders[order.order_id] = order
+
     def cancel_order(self, order_id: str) -> bool:
         order = self._open_orders.pop(order_id, None)
         if order is None:
@@ -442,6 +572,27 @@ class BacktestResult:
     elapsed_seconds: float
 
 
+def prepare_panel(bars: pl.DataFrame, config: BacktestConfig) -> _MarketMatrix:
+    """Align bars once so that many runs (parameter grids, stress tests) can share the work."""
+    return _prepare_market_matrix(
+        bars,
+        vol_lookback=config.vol_lookback,
+        adv_lookback=config.adv_lookback,
+        bars_per_year=(
+            config.timeframe.bars_per_year_crypto
+            if config.cost_model.is_crypto
+            else config.timeframe.bars_per_year_equity
+        ),
+    )
+
+
+def latest_view(matrix: _MarketMatrix) -> tuple[BacktestDataView, datetime]:
+    """Data view positioned on the newest closed bar, for live decisions."""
+    t = len(matrix.timestamps) - 1
+    now = matrix.timestamps[t]
+    return BacktestDataView(matrix=matrix, get_now=lambda: now, get_t=lambda: t), now
+
+
 class BacktestEngine:
     """Event-driven multi-asset backtest engine."""
 
@@ -450,20 +601,17 @@ class BacktestEngine:
 
     def run(
         self,
-        bars: pl.DataFrame,
+        bars: pl.DataFrame | _MarketMatrix,
         strategy: Strategy,
         *,
         benchmark_symbol: str | None = None,
+        on_progress: Callable[[float], None] | None = None,
     ) -> BacktestResult:
         import time
 
         t0 = time.perf_counter()
         cfg = self.config
-        matrix = _prepare_market_matrix(
-            bars,
-            vol_lookback=cfg.vol_lookback,
-            adv_lookback=cfg.adv_lookback,
-        )
+        matrix = bars if isinstance(bars, _MarketMatrix) else prepare_panel(bars, cfg)
         bars_per_year = (
             cfg.timeframe.bars_per_year_crypto
             if cfg.cost_model.is_crypto
@@ -495,6 +643,8 @@ class BacktestEngine:
 
         for t, ts in enumerate(matrix.timestamps):
             ctx._advance(t)
+            if on_progress is not None and t % 250 == 0:
+                on_progress(t / len(matrix.timestamps))
             close_row = matrix.closes[t]
             valid_mask = np.isfinite(close_row)
             last_price_vec = np.where(valid_mask, close_row, last_price_vec)
@@ -532,21 +682,35 @@ class BacktestEngine:
                             open_orders.pop(oid, None)
                         continue
 
-                    costs = cfg.cost_model.compute_fill_costs(
+                    fill_qty = cand.quantity
+
+                    price_costs = partial(
+                        cfg.cost_model.compute_fill_costs,
                         side=order.side,
-                        quantity=cand.quantity,
                         price=cand.price,
                         is_maker=cand.is_maker,
                         sigma=float(matrix.sigmas[t, s_idx]),
                         adv=float(matrix.advs[t, s_idx]),
                     )
+                    costs = price_costs(quantity=fill_qty)
+                    if cfg.clip_buys_to_cash and order.side is OrderSide.BUY:
+                        needed = fill_qty * cand.price + costs.total
+                        if needed > account.cash:
+                            # Costs are proportional to size or steeper, so one rescale is enough.
+                            fill_qty *= max(0.0, account.cash) / needed
+                            order.quantity = order.filled_quantity + fill_qty
+                            if fill_qty * cand.price < 1.0:
+                                order.status = OrderStatus.CANCELED
+                                open_orders.pop(oid, None)
+                                continue
+                            costs = price_costs(quantity=fill_qty)
                     fill_seq += 1
                     fill = Fill(
                         fill_id=f"fill-{fill_seq}",
                         order_id=order.order_id,
                         symbol=order.symbol,
                         side=order.side,
-                        quantity=cand.quantity,
+                        quantity=fill_qty,
                         price=cand.price,
                         timestamp=ts,
                         commission=costs.commission,
@@ -556,7 +720,7 @@ class BacktestEngine:
                         is_maker=cand.is_maker,
                     )
                     account.apply_fill(fill, strategy_name=order.strategy_name)
-                    order.filled_quantity += cand.quantity
+                    order.filled_quantity += fill_qty
                     qty_vec[s_idx] = account.positions[order.symbol].quantity
 
                     if order.remaining_quantity <= 1e-12:
@@ -576,7 +740,7 @@ class BacktestEngine:
                         new_children.extend(
                             build_bracket_children(
                                 order,
-                                cand.quantity,
+                                fill_qty,
                                 ts,
                                 oco_group_id=oco_id,
                                 tp_order_id=f"ord-tp-{bracket_seq}",

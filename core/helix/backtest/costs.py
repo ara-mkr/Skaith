@@ -158,3 +158,18 @@ CCXT_CRYPTO_COSTS = CostModel(
     short_borrow_rate_annual=0.0,
     is_crypto=True,
 )
+
+# What a small account actually pays on a retail crypto venue. Research uses this, not the
+# professional tier above, because fees decide whether most crypto signals survive.
+RETAIL_CRYPTO_COSTS = CostModel(
+    name="retail_crypto",
+    maker_fee_bps=15.0,
+    taker_fee_bps=25.0,
+    sec_fee_rate=0.0,
+    finra_taf_per_share=0.0,
+    finra_taf_max=0.0,
+    spread_bps=5.0,
+    impact_k=0.15,
+    short_borrow_rate_annual=0.0,
+    is_crypto=True,
+)
