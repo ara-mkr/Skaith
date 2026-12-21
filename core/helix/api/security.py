@@ -8,6 +8,7 @@ import os
 import threading
 import time
 from collections import deque
+from urllib.parse import urlsplit
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
@@ -35,11 +36,32 @@ def _parse_allowed_networks(raw: str) -> list[_IPNetwork]:
     return nets
 
 
-def _client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for", "").strip()
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+def _in_networks(ip: str, nets: list[_IPNetwork]) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr in net for net in nets)
+
+
+def _client_ip(request: Request, trusted_proxies: list[_IPNetwork]) -> str:
+    """Real client address. `X-Forwarded-For` counts only when a trusted proxy sent it.
+
+    The header is read right to left: anything left of the first untrusted hop is
+    client-supplied text and could be forged.
+    """
+    peer = request.client.host if request.client else "unknown"
+    if not _in_networks(peer, trusted_proxies):
+        return peer
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    for hop in reversed(hops):
+        if not _in_networks(hop, trusted_proxies):
+            return hop
+    return peer
+
+
+def _split(raw: str) -> frozenset[str]:
+    return frozenset(item.strip().lower() for item in raw.split(",") if item.strip())
 
 
 class SlidingWindowLimiter:
@@ -76,6 +98,7 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
         rate_limit_per_min: int = 240,
         auth_rate_limit_per_min: int = 10,
         max_body_bytes: int = 2 * 1024 * 1024,
+        trusted_proxies_raw: str | None = None,
     ) -> None:
         super().__init__(app)
         self._settings = settings
@@ -85,6 +108,13 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
             else os.environ.get("HELIX_ALLOWED_IPS", "")
         )
         self._allowed_nets = _parse_allowed_networks(raw_ips)
+        self._trusted_proxies = _parse_allowed_networks(
+            trusted_proxies_raw
+            if trusted_proxies_raw is not None
+            else os.environ.get("HELIX_TRUSTED_PROXIES", "")
+        )
+        self._allowed_hosts = _split(os.environ.get("HELIX_ALLOWED_HOSTS", ""))
+        self._allowed_origins = frozenset(o.lower() for o in settings.cors_origins)
         env_req = os.environ.get("HELIX_REQUIRE_AUTH", "").strip().lower()
         self._require_auth = (
             require_auth if require_auth is not None else env_req in {"1", "true", "yes"}
@@ -124,27 +154,37 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
         request: Request,
         call_next: RequestResponseEndpoint,
     ) -> Response:
-        ip = _client_ip(request)
+        ip = _client_ip(request, self._trusted_proxies)
         path = request.url.path
+
+        # 0) Pinned hosts stop DNS rebinding; the Origin check stops cross-site writes, which
+        # any web page could otherwise send to an API listening on localhost.
+        if self._allowed_hosts and (request.url.hostname or "").lower() not in self._allowed_hosts:
+            return self._apply_headers(
+                request, JSONResponse(status_code=400, content={"detail": "Unknown host"})
+            )
+        origin = request.headers.get("origin", "").lower()
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin:
+            # Hosts only: behind a TLS proxy the scheme seen here is http while Origin is https.
+            same_origin = urlsplit(origin).netloc == request.headers.get("host", "").lower()
+            if not same_origin and origin not in self._allowed_origins:
+                self._audit_block("firewall_cross_site", ip, path, origin[:200])
+                return self._apply_headers(
+                    request,
+                    JSONResponse(status_code=403, content={"detail": "Cross-site write blocked"}),
+                )
 
         # Allow CORS preflight requests to reach CORSMiddleware cleanly.
         if request.method == "OPTIONS":
             return self._apply_headers(request, await call_next(request))
 
         # 1) Optional IP / CIDR firewall allowlist
-        if self._allowed_nets and path != "/health":
-            allowed = False
-            try:
-                addr = ipaddress.ip_address(ip)
-                allowed = any(addr in net for net in self._allowed_nets)
-            except ValueError:
-                allowed = False
-            if not allowed:
-                self._audit_block("firewall_ip_blocked", ip, path, "ip_not_in_allowlist")
-                return self._apply_headers(
-                    request,
-                    JSONResponse(status_code=403, content={"detail": "IP blocked by firewall"}),
-                )
+        if self._allowed_nets and path != "/health" and not _in_networks(ip, self._allowed_nets):
+            self._audit_block("firewall_ip_blocked", ip, path, "ip_not_in_allowlist")
+            return self._apply_headers(
+                request,
+                JSONResponse(status_code=403, content={"detail": "IP blocked by firewall"}),
+            )
 
         # 2) Request body size limit
         content_length = request.headers.get("content-length")
@@ -183,7 +223,7 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
                 if auth_hdr.lower().startswith("bearer ")
                 else request.headers.get("x-helix-token", "").strip()
             )
-            secret = self._settings.helix_secret_key.get_secret_value() or "dev-key"
+            secret = self._settings.helix_secret_key.get_secret_value()
             if not token or verify_session_token(token, secret) is None:
                 self._audit_block("firewall_auth_denied", ip, path, "missing_or_invalid_token")
                 return self._apply_headers(

@@ -90,14 +90,22 @@ class PaperSimBroker:
             delta = -order.quantity
 
         cur = self._positions.get(sym)
-        new_qty = (cur.quantity if cur else 0.0) + delta
+        old_qty = cur.quantity if cur else 0.0
+        old_avg = cur.avg_entry_price if cur else 0.0
+        new_qty = old_qty + delta
+        if old_qty * delta > 0.0:  # adding to a position: quantity-weighted entry
+            avg_entry = (abs(old_qty) * old_avg + abs(delta) * price) / abs(new_qty)
+        elif old_qty * new_qty > 0.0:  # partial close keeps the original entry
+            avg_entry = old_avg
+        else:  # opened from flat, or crossed through zero
+            avg_entry = price
         if abs(new_qty) <= 1e-12:
             self._positions.pop(sym, None)
         else:
             self._positions[sym] = BrokerPosition(
                 symbol=sym,
                 quantity=new_qty,
-                avg_entry_price=price,
+                avg_entry_price=avg_entry,
                 market_price=price,
             )
 

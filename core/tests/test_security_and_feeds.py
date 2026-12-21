@@ -64,6 +64,7 @@ def test_firewall_ip_allowlist_rate_limit_and_auth_guard(tmp_path: Path) -> None
         allowed_ips_raw="10.0.0.0/8",
         require_auth=True,
         rate_limit_per_min=3,
+        trusted_proxies_raw="127.0.0.1/32",
     )
 
     @app.get("/health")
@@ -74,7 +75,7 @@ def test_firewall_ip_allowlist_rate_limit_and_auth_guard(tmp_path: Path) -> None
     def secret() -> dict[str, str]:
         return {"ok": "yes"}
 
-    client = TestClient(app)
+    client = TestClient(app, client=("127.0.0.1", 5000))
     # Health remains reachable even outside IP allowlist.
     assert client.get("/health", headers={"X-Forwarded-For": "203.0.113.9"}).status_code == 200
     # Untrusted IP blocked with 403.

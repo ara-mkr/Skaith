@@ -30,6 +30,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:-postgresql://helix:helix@postgres:5432/helix}
       HELIX_DATA_DIR: /app/data
       HELIX_API_CORS_ORIGINS: ${HELIX_API_CORS_ORIGINS:-http://localhost:3000}
+      HELIX_TRUSTED_PROXIES: ${HELIX_TRUSTED_PROXIES:-172.16.0.0/12}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

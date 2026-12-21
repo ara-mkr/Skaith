@@ -42,7 +42,11 @@ from helix.ai.quant_playbook import (
     serialize_playbook,
 )
 from helix.api.auth import create_session_token, verify_password, verify_totp
-from helix.api.secrets_store import EncryptedSettingsStore
+from helix.api.secrets_store import (
+    EncryptedSettingsStore,
+    ensure_secret_key,
+    with_stored_secrets,
+)
 from helix.api.security import SecurityFirewallMiddleware
 from helix.api.state import (
     MANAGED_SECRET_KEYS,
@@ -188,7 +192,8 @@ def check_database(database_url: str) -> DatabaseHealth:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Construct the FastAPI app using provided or environment-loaded settings."""
-    resolved = settings or get_settings()
+    base = ensure_secret_key(settings or get_settings())
+    resolved = with_stored_secrets(base, MANAGED_SECRET_KEYS)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -616,6 +621,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             store.set_secret(body.key, body.value)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        # Use the new key immediately: recompute from the base settings so clearing works too.
+        request.app.state.settings = with_stored_secrets(base, MANAGED_SECRET_KEYS)
         return {"updated": body.key.upper(), "configured": bool(body.value.strip())}
 
     @app.put("/api/v1/settings/roles", tags=["settings"])
@@ -796,7 +803,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         totp_secret = os.environ.get("HELIX_AUTH_TOTP_SECRET", "").strip()
         if not verify_totp(totp_secret, body.totp_code):
             raise HTTPException(status_code=401, detail="Invalid TOTP code")
-        token = create_session_token("admin", cfg.helix_secret_key.get_secret_value() or "dev-key")
+        token = create_session_token("admin", cfg.helix_secret_key.get_secret_value())
         return {"token": token, "subject": "admin"}
 
     @app.websocket("/ws/live")
@@ -824,4 +831,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+def __getattr__(name: str) -> FastAPI:
+    """Build `app` on first use, so importing this module never touches the data directory."""
+    if name == "app":
+        instance = create_app()
+        globals()["app"] = instance
+        return instance
+    raise AttributeError(name)
