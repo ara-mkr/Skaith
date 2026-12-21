@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     helix_secret_key: SecretStr = SecretStr("")
     helix_data_dir: Path = Path("data")
     helix_log_level: LogLevel = "INFO"
-    helix_api_cors_origins: str = "http://localhost:3000"
+    helix_api_cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
     helix_worker_heartbeat_seconds: float = Field(default=30.0, gt=0.0)
     database_url: str = "sqlite:///./data/helix.db"
 

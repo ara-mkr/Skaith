@@ -148,3 +148,21 @@ def test_dashboard_rest_and_websocket_endpoints(
         assert hello["type"] == "status" and hello["mode"] == "paper"
         ws.send_text("ping")
         assert ws.receive_json()["type"] == "pong"
+
+
+def test_cors_allows_loopback_127_0_0_1(tmp_path: Path) -> None:
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        helix_data_dir=tmp_path,
+        database_url="sqlite:///:memory:",
+    )
+    client = TestClient(create_app(settings))
+    resp = client.options(
+        "/health",
+        headers={
+            "Origin": "http://127.0.0.1:3000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert resp.status_code == 200
+    assert resp.headers.get("access-control-allow-origin") == "http://127.0.0.1:3000"
