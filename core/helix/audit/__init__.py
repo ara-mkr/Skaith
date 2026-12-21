@@ -1,1 +1,5 @@
-"""Append-only audit log of decisions, prompts, and orders (Phases 5-7)."""
+"""Append-only audit logging exported by `helix.audit`."""
+
+from helix.audit.log import AuditCategory, AuditEvent, AuditLog, sha256_text
+
+__all__ = ["AuditCategory", "AuditEvent", "AuditLog", "sha256_text"]
