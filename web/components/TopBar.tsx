@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { Keyboard, Search, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { BrandMark } from "@/components/BrandMark";
 import {
   fetchHealth,
@@ -15,9 +15,10 @@ import { cn } from "@/lib/format";
 
 interface TopBarProps {
   onOpenPalette: () => void;
+  onOpenShortcuts: () => void;
 }
 
-export function TopBar({ onOpenPalette }: TopBarProps) {
+export function TopBar({ onOpenPalette, onOpenShortcuts }: TopBarProps) {
   const [mode, setMode] = useState<"paper" | "live">("paper");
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const [version, setVersion] = useState<string>("");
@@ -191,6 +192,16 @@ export function TopBar({ onOpenPalette }: TopBarProps) {
               Risk active
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={onOpenShortcuts}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            className="hx-btn hidden h-7 w-7 items-center justify-center rounded border border-[#2A2E39] bg-[#161A25] text-[#787B86] hover:border-[#363A45] hover:bg-[#1E222D] hover:text-[#F0F3FA] sm:inline-flex"
+          >
+            <Keyboard className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+          </button>
 
           <button
             type="button"
