@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import polars as pl
+
 from helix.data.history import (
     DataUnavailableError,
     HistoryMeta,

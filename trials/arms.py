@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 import numpy as np
+
 from helix.missions import keeper as keeper_module
 from helix.missions.keeper import MissionKeeper
 from helix.missions.models import MarketResult, Mission

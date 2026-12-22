@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
@@ -17,7 +18,7 @@ def audit(symbol: str) -> dict[str, object]:
     days = f["event_time"].to_list()
     close, vol = f["close"].to_numpy(), f["volume"].to_numpy()
     crypto = "/" in symbol
-    gaps = [(b - a).days for a, b in zip(days, days[1:], strict=False)]
+    gaps = [(b - a).days for a, b in itertools.pairwise(days)]
     move = np.abs(close[1:] / close[:-1] - 1)
     events = v.get("events", {})
     splits = {

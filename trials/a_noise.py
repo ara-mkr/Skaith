@@ -16,11 +16,11 @@ from typing import Any
 
 import numpy as np
 import polars as pl
+
 from helix.missions.authors import textbook
 from helix.missions.keeper import BETTER_THAN_LUCK
 from helix.research.evidence import EvidenceLab
 from helix.research.search import Entry, SearchGoal, StrategySearch
-
 from trials import fast
 from trials.data import FROZEN_AT, MARKETS, frame
 from trials.log import record, save

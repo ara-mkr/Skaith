@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 import polars as pl
+
 from helix.backtest.costs import ALPACA_EQUITY_COSTS, RETAIL_CRYPTO_COSTS
 from helix.backtest.engine import BacktestEngine, prepare_panel
 from helix.domain.trading import OrderSide
@@ -15,7 +16,6 @@ from helix.research.catalog import CATALOG
 from helix.research.evidence import make_config, simulate
 from helix.research.spec import StrategySpec
 from helix.research.strategy import SpecStrategy
-
 from trials.data import MARKETS, frame
 from trials.log import record, save
 

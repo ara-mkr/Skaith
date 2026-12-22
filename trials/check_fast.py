@@ -8,12 +8,12 @@ from typing import Any
 
 import numpy as np
 import polars as pl
+
 from helix.backtest.engine import prepare_panel
 from helix.research.catalog import CATALOG
 from helix.research.evidence import cost_model_for, make_config, neighbours, scale_costs
 from helix.research.search import propose
 from helix.research.spec import StrategySpec
-
 from trials import fast
 from trials.data import MARKETS, frame
 from trials.log import record

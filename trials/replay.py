@@ -28,6 +28,8 @@ from typing import Any
 
 import numpy as np
 import polars as pl
+from pydantic import BaseModel
+
 from helix.audit.log import AuditLog
 from helix.backtest import engine
 from helix.data.history import MARKET_CLOSE, NEW_YORK, DataUnavailableError, Quote, is_crypto
@@ -44,8 +46,6 @@ from helix.spaces import review as review_module
 from helix.spaces.desk import DESK_LIMITS, PaperDesk
 from helix.spaces.review import LossReviewer
 from helix.validation import trials as trials_module
-from pydantic import BaseModel
-
 from trials import fast
 from trials.arms import ARMS, RandomPick, remember_ideas
 from trials.data import MARKETS, frame
@@ -246,7 +246,7 @@ class Replay:
             first[s] < self.now + timedelta(days=365 * plan.years) for s in MARKETS["crypto"]
         )
         self.sessions = {d for d in self.tape.rows["SPY"]}
-        clock = lambda: self.now  # noqa: E731
+        clock = lambda: self.now
         late = timedelta(days=plan.late_days)
         history = WalledHistory(self.dir, frames, lambda: self.now - late)
         desk_module.cost_model_for = lambda spec: evidence.scale_costs(  # type: ignore[assignment]

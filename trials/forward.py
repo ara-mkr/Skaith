@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+
 from helix.api import services as services_module
 from helix.api.services import AIChoice, DeskLock, Services
 from helix.config import Settings
@@ -30,7 +31,6 @@ from helix.missions.models import ModelRef, NewMission, Team
 from helix.research import search
 from helix.research.spec import StrategySpec
 from helix.spaces.desk import CreateSpace, SpaceLimits
-
 from trials.arms import RandomPick, remember_ideas
 
 GPT = ModelRef(provider="chatgpt_plan")

@@ -9,12 +9,13 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 from typing import Any
 
 import httpx
 import polars as pl
+
 from helix.data.history import _CHART_URL, _HEADERS, RawHistory, _vendor_symbol, build_frame
 
 ROOT = Path(__file__).resolve().parent
@@ -63,13 +64,13 @@ def download(symbol: str) -> None:
     raise RuntimeError(f"{symbol}: HTTP {resp.status_code}")
 
 
-@lru_cache(maxsize=None)
+@cache
 def vendor(symbol: str) -> dict[str, Any]:
     result: dict[str, Any] = json.loads(gzip.decompress(_path(symbol).read_bytes()))
     return result["chart"]["result"][0]
 
 
-@lru_cache(maxsize=None)
+@cache
 def raw_history(symbol: str) -> RawHistory:
     r = vendor(symbol)
     q = r["indicators"]["quote"][0]
@@ -81,7 +82,7 @@ def raw_history(symbol: str) -> RawHistory:
     )  # fmt: skip
 
 
-@lru_cache(maxsize=None)
+@cache
 def frame(symbol: str) -> pl.DataFrame:
     """The bars exactly as the shipped `build_frame` makes them, up to the freeze date."""
     return build_frame(symbol, raw_history(symbol), FROZEN_AT)[0]

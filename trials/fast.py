@@ -11,13 +11,14 @@ from datetime import datetime
 from typing import Any
 
 import numpy as np
+from numba import njit
+
 from helix.backtest.costs import CostModel
 from helix.features import panel as panel_module
 from helix.research import evidence, search
 from helix.research.evidence import Run, make_config
 from helix.research.spec import LearnedRank, Operand, Rotation, Rules, StrategySpec
 from helix.research.strategy import SpecStrategy
-from numba import njit
 
 SHIPPED = evidence.simulate
 RULES, RANKED, ALWAYS = 0, 1, 2
