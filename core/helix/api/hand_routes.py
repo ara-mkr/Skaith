@@ -74,7 +74,11 @@ def _view(svc: Services, account: HandAccount) -> dict[str, Any]:
         "cash": account.cash,
         "value": value,
         "total_return": value / account.capital - 1,
-        "day_pnl": value - account.day_start,
+        "day_pnl": (
+            value - account.day_start
+            if account.day == datetime.now(tz=UTC).date().isoformat()
+            else 0.0  # nothing was held today, so nothing changed
+        ),
         "positions": positions,
         "orders": [dump(o) for o in account.orders],
         "fills": [dump(f) for f in account.fills[::-1][:200]],

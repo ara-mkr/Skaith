@@ -21,6 +21,12 @@ All **10 phases (0 → 9)** and everything after them are merged into `main`.
 | AI Multi-Model Router — Ensemble, Local Discovery & Subscriptions | `feat-ai-router-ensemble` | — | Done; included in the next row |
 | Real data, evidence engine, copilot, spaces, reviews, broker route, new interface, Mac app | `feat-pro-terminal` | See GitHub | Done; see the open items below |
 | AI spaces, model pairs, subscriptions, OpenRouter, new name | `feat-ai-spaces` | See GitHub | Done; see the open items below |
+| Trading by hand, coach and voice | `claude/voice-coach-dd6c71` | See GitHub | Done; see `docs/COACH.md` and the open items below |
+
+## Open after trading by hand
+- Claps, "Hey <name>" and interrupting were tested in Chrome with a recorded microphone, not with a person in a room.
+- The microphone inside the Mac and Linux apps has not been tried with a real voice.
+- Stops are not checked while the app is closed.
 
 ## Open after `feat-ai-spaces`
 - AI spaces have run real rounds with real models and prices, but no space has yet lived through weeks of trading. The

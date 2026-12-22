@@ -276,8 +276,11 @@ class Coach:
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="helix-coach")
         self._messages: list[CoachMessage] = []
         if self.path.exists():
-            rows = json.loads(self.path.read_text(encoding="utf-8"))
-            self._messages = [CoachMessage.model_validate(r) for r in rows]
+            try:
+                rows = json.loads(self.path.read_text(encoding="utf-8"))
+                self._messages = [CoachMessage.model_validate(r) for r in rows]
+            except (OSError, ValueError):
+                logger.warning("The conversation could not be read; starting a new one")
         for m in self._messages:
             if m.status == "working":
                 m.status, m.text = "failed", "The app was closed before this finished."

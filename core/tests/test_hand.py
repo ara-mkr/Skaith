@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -11,7 +12,11 @@ import pytest
 
 from helix.audit.log import AuditLog
 from helix.data.history import DataUnavailableError, HistoryStore, Quote
+from helix.domain.trading import OrderSide
+from helix.hand import book as book_module
 from helix.hand.book import HandBook, NoAccountError, UnseenWarningsError
+from helix.hand.coach import Coach
+from helix.hand.drawings import DrawingBoard
 from helix.hand.models import Exits, HandAccount, HandFill, Position, Ticket
 from helix.hand.rules import (
     MarketFacts,
@@ -24,6 +29,8 @@ from helix.hand.rules import (
 from helix.hand.trades import finished_trades
 from helix.notify import NotificationCenter
 from helix.risk.kill_switch import KillSwitch
+from helix.risk.limits import RiskLimits
+from helix.spaces.booking import book_fill
 from tests.test_evidence import noise_fetcher
 
 NOW = datetime(2026, 3, 9, 14, 0, tzinfo=UTC)  # a Monday, 10:00 in New York
@@ -188,11 +195,90 @@ def test_the_kill_switch_stops_buying_but_never_selling(market: Market) -> None:
     assert not market.tick().positions
 
 
+def test_damaged_files_never_stop_the_app_and_are_kept(market: Market) -> None:
+    assert market.tick().fills == []
+    folder = market.path / "hand"
+    for name in ("account.json", "drawings.json", "coach.json"):
+        (folder / name).write_text("{broken", encoding="utf-8")
+    again = market.boot()
+    assert not again.started
+    again.open(100)
+    (kept,) = folder.glob("closed-*.json")
+    assert kept.read_text(encoding="utf-8") == "{broken"
+    assert DrawingBoard(market.path).on("SPY") == []
+    coach = Coach(
+        market.path,
+        board=DrawingBoard(market.path),
+        audit=market.audit,
+        choose_provider=lambda: None,
+        over_budget=lambda _: False,
+        name=lambda: "Sol",
+    )
+    assert coach.messages() == []
+
+
 def test_a_buy_is_trimmed_to_the_cash_there_is(market: Market) -> None:
     market.buy(quantity=100, stop=95)
     done = market.tick(SPY=110.0)
     assert done.cash >= -1e-6
     assert done.positions["SPY"].quantity < 100
+
+
+def test_what_cannot_be_filled_is_dropped_with_a_reason(
+    market: Market, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    market.buy(quantity=99, stop=95)
+    market.buy("QQQ", quantity=1.5, stop=45)
+    gapped = market.tick(SPY=110.0)
+    assert not gapped.orders and "QQQ" not in gapped.positions
+    assert "no cash left" in gapped.events[-1].text
+
+    market.sell(quantity=5)
+    after = market.tick(SPY=90.0)
+    assert not after.positions and not after.orders, "the stop sold it before the order could"
+    assert "nothing left" in after.events[-1].text
+
+    monkeypatch.setattr(book_module, "HAND_LIMITS", RiskLimits(max_order_notional=5.0))
+    market.buy(quantity=1, stop=85)
+    refused = market.tick()
+    assert "larger than the desk allows" in refused.events[-1].text and not refused.positions
+
+
+def test_missing_history_leaves_warnings_out(market: Market) -> None:
+    market.buy(stop=95)
+    market.tick()
+    good = market.book.history.get
+
+    def get(symbol: str) -> object:
+        if symbol == "SPY":
+            raise DataUnavailableError("offline")
+        return good(symbol)
+
+    market.book.history.get = get  # type: ignore[method-assign,assignment]
+    assert market.book.facts("SPY") == MarketFacts()
+    facts = market.book.facts("QQQ")
+    assert facts.day_value and facts.moves_with == {}
+
+
+def test_the_watcher_keeps_going_after_an_error(
+    market: Market, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[int] = []
+    twice = threading.Event()
+
+    def tick() -> None:
+        calls.append(1)
+        if len(calls) >= 2:
+            twice.set()
+        raise RuntimeError("feed broke")
+
+    monkeypatch.setattr(market.book, "tick", tick)
+    market.book.start(0.001)
+    market.book.start(0.001)
+    assert twice.wait(5)
+    market.book.stop()
+    market.book.stop()
+    assert market.book._thread is None
 
 
 def test_an_account_survives_a_restart_and_a_fresh_start_keeps_the_old_file(
@@ -262,6 +348,13 @@ def warned(
     body = {"symbol": "SPY", "side": "buy", "quantity": 10.0, "stop": 97.0, "target": 110.0}
     order = Ticket.model_validate({**body, **ticket})
     return {w.id: w.level for w in order_warnings(order, acct, price, facts, NOW)}
+
+
+def test_an_empty_account_and_an_empty_trade_say_nothing() -> None:
+    assert warned(account(cash=0.0)) == {}
+    costs = {"cash": 100.0, "held": 0.0, "average": 0.0, "costs": None}
+    assert book_fill(OrderSide.BUY, 0.001, 100.0, **costs) is None  # type: ignore[arg-type]
+    assert book_fill(OrderSide.SELL, 1.0, 100.0, **costs) is None  # type: ignore[arg-type]
 
 
 def test_a_sensible_order_and_any_sale_get_no_warning() -> None:

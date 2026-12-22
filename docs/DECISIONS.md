@@ -165,3 +165,18 @@
 - **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
   icon stays as the app icon.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
+
+## 2026-12-21 — Trading by hand, the coach and voice
+- **Its own account type.** A space always runs a strategy, so a hand-run account is separate. The arithmetic of a fill moved out of the
+  desk into `spaces/booking.py`, and both use it, along with the same costs, prices and `RiskEngine`.
+- **Warnings inform, they do not block,** but the engine refuses an order whose warnings were not shown. The page cannot skip them.
+- **"Models never place orders" holds by construction:** the coach gets copies and no reference to the order code. A spoken "buy it"
+  can only fill in the ticket.
+- **The spread warning is an estimate** and says so. The free feed has no bid or ask.
+- **espeak-ng is GPL,** and the common Kokoro packages bring it in. We use misaki's dictionaries and our own rules instead. misaki itself is not
+  installed, because it needs spaCy, PyTorch and an LGPL number library. It does not say how its second dictionary was made;
+  it is published under Apache-2.0.
+- **George was chosen by measurement,** not by ear: no recognition errors, clear in noise, and a better training grade than Daniel or Lewis.
+  Fable is brighter but distorts. The smaller model file is used because the larger one was about ten times slower on a full Mac.
+- **Speech runs in the engine, not in the page.** It keeps the page's security policy strict. Voice is refused to other computers, since sound would then travel.
+- **Any name works** because each short piece of speech is turned into text and compared by sound. A trained wake word would allow only fixed names.

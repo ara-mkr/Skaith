@@ -128,7 +128,11 @@ class HandBook:
         self._thread: threading.Thread | None = None
         self._account: HandAccount | None = None
         if self.path.exists():
-            self._account = HandAccount.model_validate_json(self.path.read_text(encoding="utf-8"))
+            try:
+                text = self.path.read_text(encoding="utf-8")
+                self._account = HandAccount.model_validate_json(text)
+            except (OSError, ValueError):
+                logger.exception("The hand-run account could not be read and was left alone")
 
     # Reading -------------------------------------------------------------------------------
 
@@ -176,7 +180,7 @@ class HandBook:
         """Start, or start again. An earlier account is kept on disk and out of sight."""
         now = self._clock()
         with self._lock:
-            if self._account is not None:
+            if self.path.exists():
                 self.path.rename(self.path.with_name(f"closed-{now:%Y%m%d-%H%M%S-%f}.json"))
             self._account = HandAccount(
                 capital=capital,
@@ -420,6 +424,9 @@ class HandBook:
                 continue
             else:
                 order.quantity = min(order.quantity, max(account.cash, 0.0) / quote.price)
+                if order.quantity * quote.price < 1.0:
+                    self._say(now, f"{order.symbol} buy skipped: no cash left")
+                    continue
                 verdict = self._risk_check(account, order, quote, now)
                 if verdict == "approved":
                     self._execute(account, order, quote.price, now, "you")

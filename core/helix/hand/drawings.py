@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import uuid
 from bisect import bisect_left
@@ -14,6 +15,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, TypeAdapter,
 from helix.data.history import normalize_symbol
 from helix.fsio import atomic_write_text
 
+logger = logging.getLogger(__name__)
 MAX_DRAWINGS = 24
 _REACH = 0.5  # how far outside the prices on the chart a drawing may go, as a part of their range
 
@@ -183,8 +185,11 @@ class DrawingBoard:
         self._lock = threading.Lock()
         self._rows: list[Drawing] = []
         if self.path.exists():
-            rows = TypeAdapter(list[Drawing])
-            self._rows = rows.validate_json(self.path.read_text(encoding="utf-8"))
+            try:
+                rows = TypeAdapter(list[Drawing])
+                self._rows = rows.validate_json(self.path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                logger.warning("Drawings could not be read; starting with a clean chart")
 
     def _save(self) -> None:
         atomic_write_text(self.path, TypeAdapter(list[Drawing]).dump_json(self._rows).decode())
