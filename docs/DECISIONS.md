@@ -60,6 +60,18 @@
 - **Problem:** Installing full Playwright Chromium binaries inside CI slows every PR and isn't pre-installed locally.
 - **Fix:** Added `web/playwright.config.ts` and `web/tests/dashboard.spec.ts` covering all 7 routes and the kill-switch modal; live Chromium E2E and Lighthouse ≥ 90 audits remain documented as ready to execute against a running stack.
 
+## 2026-12-22 — Website: separate pages, floating navigation, one flick one stop
+- **Pages, not anchors.** The front page is short. Product, How it works, Checks, Results and Pricing each have their own page with charts and
+  diagrams. Edit `site/tools/pages/*.html`, then run `python3 site/tools/build.py`, which adds the shared header and footer. The built pages are
+  committed, so the host still needs no build step.
+- **Charts are drawn once** by `site/tools/charts.py` from `site/data.js`, as plain SVG that works without scripts. Drawings that show an idea
+  and not data are labelled as illustrations.
+- **Two floating pills:** places on the left, sign in and download on the right. There are no accounts, so "Sign in" says so.
+- **The opening story has brakes.** Each scene and each of the seven ways to see the strategies is a stop, and one flick of the wheel or finger
+  moves one stop. Keyboard, chapter buttons, "Skip" and reduced motion are not held back.
+- **Footer:** links on top, the eye and the name in dust below (`site/footer.js`). Dust parts for the pointer and underlines the link pointed at.
+- **Prices for Max, Team and Quant are suggestions** and are shown as planned.
+
 ## 2026-12-21 — Website: solid green, the logo from dust, ready for a host
 - **Solid emerald** (`#12b374`) everywhere the brand appears. No gradients or gloss.
 - **The logo forms from dust** in "How it works" (`site/mark.js`). One scroll position drives every point in the shader, so it costs almost nothing
