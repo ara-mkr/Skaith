@@ -149,6 +149,9 @@ export function makePot(canvas, calm) {
     return busy;
   }
 
+  /* Warm up while still off screen, so that nothing stutters when it arrives. */
+  renderer.compile(scene, camera);
+
   return {
     set,
     turn: (a) => {

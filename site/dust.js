@@ -449,8 +449,8 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
     },
     space(box) {
       const side = Math.min(wr(box.w) * 0.42, small ? 0.4 : 0.78);
-      const high = Math.min(wr(box.h) * 0.74, 0.86);
-      const cy = wy(box.y + box.h * 0.94);
+      const high = Math.min(wr(box.h) * 0.68, 0.8);
+      const cy = wy(box.y + box.h * 0.86);
       const out = blank();
       const seats = [];
       ideas.forEach((d) => {

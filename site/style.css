@@ -96,7 +96,7 @@ section { padding-block: clamp(5rem, 11vw, 10rem); }
 .marks b { font-weight: 400; }
 .marks i b { position: absolute; top: -1.75em; left: 0; font-size: .86rem; color: var(--faint); }
 .marks div > span { position: absolute; font-size: .86rem; color: var(--faint); white-space: nowrap; }
-.marks div > .aside { color: var(--ink); font-size: .95rem; }
+.marks div > .aside { color: var(--ink); font-size: .95rem; text-shadow: 0 0 3px var(--page), 0 0 3px var(--page), 0 0 5px var(--page), 0 0 8px var(--page); }
 .marks .mid { transform: translateX(-50%); }
 .marks div > .head { font-size: 1rem; color: var(--soft); display: flex; gap: .55em; align-items: baseline; }
 .head b { color: var(--ink); font-size: 1.5rem; letter-spacing: -.02em; }
@@ -158,7 +158,6 @@ section { padding-block: clamp(5rem, 11vw, 10rem); }
 .wall h3 { font-size: clamp(1.6rem, 2.7vw, 2.5rem); line-height: 1.1; letter-spacing: -.025em; }
 .wall .w12 figcaption { justify-items: center; text-align: center; }
 .wall img, .veto img { width: 100%; height: auto; border-radius: .9rem; box-shadow: 0 0 0 1px var(--line); }
-.wall :is(.w7, .w5) img { height: clamp(20rem, 38vw, 33rem); object-fit: cover; object-position: 0 0; }
 .rises img { transform: translateY(3.5rem) scale(.965); opacity: 0; transition: transform 1.4s var(--ease), opacity .9s; }
 .rises.in img { transform: none; opacity: 1; }
 .sealed { padding: 0; background: #020507; }
@@ -294,7 +293,6 @@ footer .word { width: 100%; }
   .film .wrap { padding-bottom: 9vh; }
   .film h2 { font-size: 2rem; }
   .film::after { background: linear-gradient(var(--page), transparent 16%, transparent 42%, rgb(2 5 7 / .86) 66%, var(--page)); }
-  .wall :is(.w7, .w5) img { height: auto; }
   .marks p:not(.big) span { display: none; }
   .film .wrap > div { gap: .8rem; }
   .end.solid .money { margin-top: 24rem; }

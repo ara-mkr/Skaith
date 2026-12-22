@@ -91,6 +91,7 @@ async function tell() {
   const data = await loadDays("days.bin.gz", narrow ? 2 : 1);
   const dust = new Dust($("canvas", stage), data.days.length);
   const tag = $(".tag");
+  let ratio = Math.min(devicePixelRatio || 1, 2);
   let W, H, make, layers = [], view = "map", by = "growth", swap = 1, before = null, picked, progress = 0, live = true, hand = null, turn = -0.56, spin = 0, drag = null;
 
   /* Labels for one layout, placed in pixels over the canvas. */
@@ -157,7 +158,7 @@ async function tell() {
     before = null;
     W = stage.clientWidth;
     H = stage.clientHeight;
-    dust.resize(W, H, Math.min(devicePixelRatio || 1, 2));
+    dust.resize(W, H, ratio);
     make = makeLayouts(data, ideas, { W, H });
     layers = [make.hero(), make.days(), make.ideas(space(2)), make.eleven(space(3)), make.two(space(4))].map(build);
     picked = pick();
@@ -198,7 +199,10 @@ async function tell() {
     next.click();
   });
   const dial = $(".turner input");
-  dial.addEventListener("input", () => (turn = (dial.value * Math.PI) / 180));
+  dial.addEventListener("input", () => {
+    turn = (dial.value * Math.PI) / 180;
+    fill(dial);
+  });
 
   /* Tabbing to something in a scene brings that scene up. */
   story.addEventListener("focusin", (e) => {
@@ -239,11 +243,12 @@ async function tell() {
     });
   }
 
-  const quick = { fps: [], then: performance.now() };
+  let then = performance.now();
+  let slow = 1 / 60;
   let lean = [0, 0];
   function frame(now) {
-    const dt = clamp((now - quick.then) / 1000, 0.001, 1 / 20);
-    quick.then = now;
+    const dt = clamp((now - then) / 1000, 0.001, 1 / 20);
+    then = now;
     if (live) {
       const deep = clamp((scrollY - story.offsetTop) / (STEP * innerHeight), 0, LAST);
       const from = Math.min(Math.floor(deep), LAST - 1);
@@ -293,8 +298,13 @@ async function tell() {
       $$("div", named).forEach((n) => (n.style.opacity = clamp(1 - Math.abs(progress - n.dataset.at) * 7)));
       wire();
       hover();
-      quick.fps.push(dt);
-      if (quick.fps.length > 240) quick.fps.shift();
+      /* A slow graphics chip gets a softer picture before it gets a stutter. */
+      slow = mix(slow, dt, 0.02);
+      if (slow > 0.024 && ratio > 1) {
+        ratio = Math.max(1, ratio * 0.75);
+        slow = 1 / 60;
+        dust.resize(W, H, ratio);
+      }
     }
     requestAnimationFrame(frame);
   }
@@ -307,6 +317,7 @@ async function tell() {
       turn = drag.turn + (x - drag.x) * 0.0065;
       spin = clamp((x - (hand?.x ?? x)) * 0.35, -4, 4);
       dial.value = ((((turn * 180) / Math.PI + 180) % 360) + 360) % 360 - 180;
+      fill(dial);
     }
     if (e.pointerType === "touch" && !drag) return;
     hand = { x, y, vx: hand ? hand.vx * 0.5 + (x - hand.x) * 0.06 : 0, vy: hand ? hand.vy * 0.5 + (y - hand.y) * 0.06 : 0, moved: performance.now() };
@@ -329,12 +340,13 @@ async function tell() {
   }).observe(stage);
 
   controls();
+  fill(dial);
   await document.fonts.ready;
   size = [stage.clientWidth, stage.clientHeight];
   measure();
   if (!calm && scrollY < innerHeight) dust.scatter(1.5);
   document.documentElement.classList.add("alive");
-  window.DUST = { quick, dust, go: (n) => scrollTo({ top: story.offsetTop + n * STEP * innerHeight, behavior: "instant" }), get progress() { return progress; } };
+  window.DUST = { get ratio() { return ratio; }, go: (n) => scrollTo({ top: story.offsetTop + n * STEP * innerHeight, behavior: "instant" }), get progress() { return progress; } };
   requestAnimationFrame(frame);
 }
 tell().catch(fallback);
