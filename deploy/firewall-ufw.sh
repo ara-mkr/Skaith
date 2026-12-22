@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Hardened UFW firewall setup for a quAIntitative VPS (run as root after review).
+# Hardened UFW firewall setup for a Skaith VPS (run as root after review).
 # Locks all inbound ports except SSH, HTTP (ACME), and HTTPS.
 # Database (5432), Redis, API (8000), and Web (3000) stay internal to Docker/loopback.
 
 set -euo pipefail
 
-echo "Configuring UFW firewall for quAIntitative..."
+echo "Configuring UFW firewall for Skaith..."
 ufw --force reset
 ufw default deny incoming
 ufw default allow outgoing

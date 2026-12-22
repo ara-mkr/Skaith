@@ -31,14 +31,14 @@ a = Analysis(
               "hypothesis", "IPython", "mypy", "ruff"],
 )
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, exclude_binaries=True, name="quAIntitative", console=False,
+exe = EXE(pyz, a.scripts, exclude_binaries=True, name="Skaith", console=False,
           icon=str(here / "build" / ("icon.icns" if mac else "icon.ico"))
           if (here / "build" / ("icon.icns" if mac else "icon.ico")).exists() else None)
-coll = COLLECT(exe, a.binaries, a.datas, name="quAIntitative")
+coll = COLLECT(exe, a.binaries, a.datas, name="Skaith")
 if mac:
     app = BUNDLE(
         coll,
-        name="quAIntitative.app",
+        name="Skaith.app",
         icon=str(here / "build" / "icon.icns"),
         bundle_identifier="app.helix.desktop",
         version=__version__,

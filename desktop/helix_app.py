@@ -1,4 +1,4 @@
-"""quAIntitative desktop app: the trading engine and its interface in one native window."""
+"""Skaith desktop app: the trading engine and its interface in one native window."""
 
 from __future__ import annotations
 
@@ -15,10 +15,10 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-APP_NAME = "quAIntitative"
-OLD_NAME = "Helix"  # records made before the app was renamed live under this name
+APP_NAME = "Skaith"
+OLD_NAMES = ("Helix", "quAIntitative")  # earlier names, whose folders may hold records
 PREFERRED_PORT = 47615
-SETTINGS_TEMPLATE = """# quAIntitative settings. Restart the app after changing this file.
+SETTINGS_TEMPLATE = """# Skaith settings. Restart the app after changing this file.
 # API keys are better added inside the app, where they are stored encrypted.
 
 # paper: no real-money buying is possible.
@@ -38,14 +38,17 @@ def data_home() -> Path:
     if override := os.environ.get("HELIX_HOME"):
         return Path(override)
     if sys.platform == "darwin":
-        base, old = Path.home() / "Library" / "Application Support", OLD_NAME
+        base = Path.home() / "Library" / "Application Support"
     elif sys.platform == "win32":
-        base, old = Path(os.environ.get("APPDATA", str(Path.home()))), OLD_NAME
+        base = Path(os.environ.get("APPDATA", str(Path.home())))
     else:
         base = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
-        old = OLD_NAME.lower()
     # Existing records stay where they are. Moving them could lose something; reading them cannot.
-    return base / old if (base / old).exists() else base / APP_NAME
+    for name in OLD_NAMES:
+        old = base / (name.lower() if name == "Helix" and sys.platform == "linux" else name)
+        if old.exists():
+            return old
+    return base / APP_NAME
 
 
 def resource(name: str) -> Path:
@@ -114,7 +117,7 @@ def prepare_linux_window() -> None:
     os.environ.setdefault("QT_API", "pyside6")
     limit = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
     blocked = limit.exists() and limit.read_text().strip() == "1"
-    if blocked and not Path("/etc/apparmor.d/quaintitative").exists():
+    if blocked and not Path("/etc/apparmor.d/skaith").exists():
         os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
 
 

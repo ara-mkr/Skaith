@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the desktop app for the system it runs on.
-#   macOS: dist/quAIntitative.app and dist/quAIntitative-macos-<arch>.dmg
-#   Linux: dist/quAIntitative/ plus dist/quAIntitative-linux-<arch>.deb and .tar.gz
+#   macOS: dist/Skaith.app and dist/Skaith-macos-<arch>.dmg
+#   Linux: dist/Skaith/ plus dist/Skaith-linux-<arch>.deb and .tar.gz
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
@@ -34,23 +34,23 @@ echo "4/5 Self-test"
 version="$(cd "$root/core" && uv run python -c 'import helix; print(helix.__version__)')"
 arch="$(uname -m)"
 if [[ "$(uname)" == Darwin ]]; then
-  bin="dist/quAIntitative.app/Contents/MacOS/quAIntitative"
+  bin="dist/Skaith.app/Contents/MacOS/Skaith"
 else
-  bin="dist/quAIntitative/quAIntitative"
+  bin="dist/Skaith/Skaith"
 fi
 HELIX_HOME="$here/build/selftest" "$bin" --self-test
 
 echo "5/5 Package"
 if [[ "$(uname)" == Darwin ]]; then
   # Without a paid Apple certificate the app gets a local signature, which macOS asks about once.
-  codesign --force --deep --sign - dist/quAIntitative.app
-  codesign --verify --deep --strict dist/quAIntitative.app
-  stage="build/dmg-quAIntitative"; mkdir -p "$stage"  # its own folder: everything in it ships
-  rsync -a --delete dist/quAIntitative.app "$stage/"
+  codesign --force --deep --sign - dist/Skaith.app
+  codesign --verify --deep --strict dist/Skaith.app
+  stage="build/dmg-Skaith"; mkdir -p "$stage"  # its own folder: everything in it ships
+  rsync -a --delete dist/Skaith.app "$stage/"
   ln -sfn /Applications "$stage/Applications"
-  hdiutil create -volname quAIntitative -srcfolder "$stage" -ov -format UDZO \
-    "dist/quAIntitative-macos-$arch.dmg" >/dev/null
+  hdiutil create -volname Skaith -srcfolder "$stage" -ov -format UDZO \
+    "dist/Skaith-macos-$arch.dmg" >/dev/null
 else
   ./linux/package.sh "$version" "$arch"
 fi
-ls -lh dist/quAIntitative-*
+ls -lh dist/Skaith-*

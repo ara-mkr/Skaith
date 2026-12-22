@@ -57,25 +57,25 @@ jobs:
       - name: Install the package and open the window
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y ./desktop/dist/quAIntitative-linux-x86_64.deb
-          HELIX_HOME="$(mktemp -d)" quaintitative --self-test
-          qt=/opt/quaintitative/_internal/PySide6/Qt
+          sudo apt-get install -y ./desktop/dist/Skaith-linux-x86_64.deb
+          HELIX_HOME="$(mktemp -d)" skaith --self-test
+          qt=/opt/skaith/_internal/PySide6/Qt
           missing="$(ldd "$qt/plugins/platforms/libqxcb.so" "$qt"/lib/libQt6WebEngineCore.so.6 | grep 'not found' || true)"
           if [[ -n "$missing" ]]; then echo "::error::Missing libraries: $missing"; exit 1; fi
           export HELIX_HOME="$(mktemp -d)"
-          if ! timeout 120 xvfb-run -a quaintitative --window-test; then
+          if ! timeout 120 xvfb-run -a skaith --window-test; then
             tail -40 "$HELIX_HOME/helix.log" || true
-            QT_DEBUG_PLUGINS=1 timeout 60 xvfb-run -a quaintitative --window-test 2>&1 | grep -iE "cannot|error|fail|sandbox" | head -30 || true
+            QT_DEBUG_PLUGINS=1 timeout 60 xvfb-run -a skaith --window-test 2>&1 | grep -iE "cannot|error|fail|sandbox" | head -30 || true
             exit 1
           fi
-          desktop-file-validate /usr/share/applications/quaintitative.desktop || true
+          desktop-file-validate /usr/share/applications/skaith.desktop || true
       - uses: actions/upload-artifact@v4
         with:
           name: app-${{ runner.os }}
           path: |
-            desktop/dist/quAIntitative-*.dmg
-            desktop/dist/quAIntitative-*.deb
-            desktop/dist/quAIntitative-*.tar.gz
+            desktop/dist/Skaith-*.dmg
+            desktop/dist/Skaith-*.deb
+            desktop/dist/Skaith-*.tar.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -98,4 +98,4 @@ jobs:
           cd apps
           sha256sum * > SHA256SUMS.txt
           gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" \
-            --title "quAIntitative ${GITHUB_REF_NAME#v}" --generate-notes
+            --title "Skaith ${GITHUB_REF_NAME#v}" --generate-notes

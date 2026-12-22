@@ -6,7 +6,7 @@ import "./globals.css";
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", axes: ["wdth"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "quAIntitative",
+  title: "Skaith",
   description: "Give an AI a little money and one job: grow it.",
 };
 

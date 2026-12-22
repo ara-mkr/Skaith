@@ -165,3 +165,10 @@
 - **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
   icon stays as the app icon.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
+
+## 2026-12-21 — Skaith
+- **Name:** quAIntitative becomes Skaith, a Scots word for harm. Chosen by the owner, with `skaith.dev` as the first home.
+- **Unchanged on purpose:** the `helix` Python package, `HELIX_` settings, the Mac bundle identifier and the port. Renaming them would
+  break settings files and scripts and gain nothing a user can see.
+- **Records:** the app looks for the folders of both earlier names first and uses what it finds in place.
+- **Linux:** the package is now `skaith` and replaces `quaintitative` when installed over it.

@@ -96,7 +96,7 @@ Other signals: {"kind":"rotation","scores":[{"lookback":126}],"skip":0,"top_k":3
 Omit "exits" fields and "regime" when not wanted. Crypto symbols look like BTC/USD and cannot be
 mixed with stocks; their benchmark is BTC/USD."""
 
-_GUIDE = """You are the research copilot inside quAIntitative, a quantitative research terminal.
+_GUIDE = """You are the research copilot inside Skaith, a quantitative research terminal.
 You help the user turn ideas into rule-based strategies and judge them honestly.
 
 Reply with exactly one JSON object per turn, choosing one action:

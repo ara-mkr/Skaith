@@ -4,8 +4,8 @@ export const dynamic = "force-static";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "quAIntitative",
-    short_name: "quAIntitative",
+    name: "Skaith",
+    short_name: "Skaith",
     description: "Give an AI a little money and one job: grow it.",
     start_url: "/",
     display: "standalone",

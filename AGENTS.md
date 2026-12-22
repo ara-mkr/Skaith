@@ -1,4 +1,4 @@
-# Rules for the AI agent building quAIntitative
+# Rules for the AI agent building Skaith
 
 You are building the system described in `PLAN.md`. Read it fully before writing code.
 

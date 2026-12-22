@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="desktop/brand/wordmark-dark.svg">
-  <img src="desktop/brand/wordmark-light.svg" width="340" alt="quAIntitative">
+  <img src="desktop/brand/wordmark-light.svg" width="340" alt="Skaith">
 </picture>
 
 Give an AI a little money and one job: grow it. It writes trading strategies, tests them on decades of real prices and
@@ -16,20 +16,20 @@ says so plainly when it succeeds. An AI that finds nothing good enough keeps its
 
 Download the newest version from [Releases](https://github.com/ara-mkr/quAIntitative/releases/latest).
 
-**Mac (Apple silicon).** Open the `.dmg` and drag quAIntitative to Applications. The app is not signed with an Apple developer
+**Mac (Apple silicon).** Open the `.dmg` and drag Skaith to Applications. The app is not signed with an Apple developer
 certificate, so macOS stops it the first time. Try to open it once, then go to System Settings, Privacy & Security, and press
 Open Anyway.
 
 **Ubuntu, Debian and relatives (x64).** Download the `.deb`, then:
 
 ```bash
-sudo apt install ./quAIntitative-linux-x86_64.deb
+sudo apt install ./Skaith-linux-x86_64.deb
 ```
 
-**Other Linux (x64).** Unpack the `.tar.gz` and start `quAIntitative/quAIntitative`.
+**Other Linux (x64).** Unpack the `.tar.gz` and start `Skaith/Skaith`.
 
-Everything it stores is in one folder: `~/Library/Application Support/quAIntitative` on a Mac and `~/.local/share/quAIntitative` on
-Linux. If you used the app when it was called Helix, it keeps using that folder.
+Everything it stores is in one folder: `~/Library/Application Support/Skaith` on a Mac and `~/.local/share/Skaith` on
+Linux. If you used it under an earlier name, Helix or quAIntitative, it keeps using that folder.
 
 Spaces trade only while the app is open. For round-the-clock running, use the server setup in
 [docs/RUNBOOK.md](docs/RUNBOOK.md). To build the app yourself, run `./desktop/build.sh`.

@@ -2,7 +2,7 @@
 abi <abi/4.0>,
 include <tunables/global>
 
-profile quaintitative /opt/quaintitative/** flags=(unconfined) {
+profile skaith /opt/skaith/** flags=(unconfined) {
   userns,
-  include if exists <local/quaintitative>
+  include if exists <local/skaith>
 }

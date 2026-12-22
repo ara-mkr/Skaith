@@ -1,4 +1,4 @@
-# quAIntitative Build Progress
+# Skaith Build Progress
 
 All **10 phases (0 → 9)** and everything after them are merged into `main`.
 
