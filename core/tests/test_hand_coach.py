@@ -280,6 +280,9 @@ def test_whole_numbers_are_checked_too() -> None:
     assert unsupported_figures("You made 37 trades", "12 closed trades") == ["37"]
     assert unsupported_figures("Your 12 trades, 3 good", "12 closed trades") == []
     assert unsupported_figures("About $1,234", '"value": "$1,234.40"') == []
+    facts = "support $41,576.70, price $45,521.31, 12 trades"
+    assert unsupported_figures("Support near $41,576, price about 45,500", facts) == []
+    assert unsupported_figures("Support near $41,000 after 100 trades", facts) == ["41,000", "100"]
     assert unsupported_figures("On 2026-01-05 it was fine", "2026-01-05") == []
 
 

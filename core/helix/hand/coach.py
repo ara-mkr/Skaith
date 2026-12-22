@@ -226,11 +226,14 @@ _WHOLE = re.compile(r"(?<![\w.,])\d[\d,]*(?![\w.,]*\d)(?!%)")
 def unsupported_figures(text: str, evidence: str) -> list[str]:
     """Figures that are not in the evidence. Stricter than the copilot: whole numbers count too."""
     found = unverified_numbers(text, evidence)
-    known = {t.replace(",", "") for t in re.findall(r"\d[\d,]*(?:\.\d+)?", evidence)}
-    rounded = {f"{float(k):.0f}" for k in known if k}
+    known = [float(t.replace(",", "")) for t in re.findall(r"\d[\d,]*(?:\.\d+)?", evidence)]
     for token in _WHOLE.findall(text):
         bare = token.replace(",", "")
-        if int(bare) > 10 and bare not in known and bare not in rounded:
+        value = int(bare)
+        # 41,576 is an honest way to say 41,576.70, and so is 45,500 for 45,521.
+        zeros = len(bare) - len(bare.rstrip("0"))
+        slack = min(0.5 * 10**zeros, 0.01 * value) if zeros else 0.5
+        if value > 10 and not any(int(k) == value or abs(k - value) <= slack for k in known):
             found.append(token)
     return list(dict.fromkeys(found))
 
@@ -416,6 +419,7 @@ class Coach:
             else:
                 if not wrong:
                     return answer
+                logger.info("An answer was sent back: %s", wrong)
             chat += [Message("assistant", resp.text), Message("user", wrong)]
         return None
 
