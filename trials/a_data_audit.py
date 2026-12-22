@@ -66,7 +66,8 @@ def second_source(symbol: str) -> dict[str, object]:
         name = "kraken"
     else:
         body = httpx.get(
-            f"https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/{symbol}.json", follow_redirects=True,
+            f"https://cdn.cboe.com/api/global/delayed_quotes/charts/historical/{symbol}.json",
+            follow_redirects=True,
             timeout=20,
         ).json()["data"]
         other = {r["date"]: float(r["close"]) for r in body if float(r["close"]) > 0}

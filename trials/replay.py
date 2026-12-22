@@ -33,13 +33,11 @@ from helix.backtest import engine
 from helix.data.history import MARKET_CLOSE, NEW_YORK, DataUnavailableError, Quote, is_crypto
 from helix.features import panel as panel_module
 from helix.missions import keeper as keeper_module
-from helix.missions.keeper import MissionKeeper
-from helix.missions.models import Cycle, MarketResult, Mission, NewMission, Team
-from helix.missions.odds import Track
+from helix.missions.models import Cycle, Mission, NewMission, Team
 from helix.notify import NotificationCenter
 from helix.research import evidence, search
 from helix.research.evidence import EvidenceLab
-from helix.research.search import SearchResult, StrategySearch
+from helix.research.search import StrategySearch
 from helix.risk.kill_switch import KillSwitch
 from helix.spaces import desk as desk_module
 from helix.spaces import review as review_module
@@ -49,6 +47,7 @@ from helix.validation import trials as trials_module
 from pydantic import BaseModel
 
 from trials import fast
+from trials.arms import ARMS, RandomPick, remember_ideas
 from trials.data import MARKETS, frame
 from trials.world import WalledHistory
 
@@ -56,7 +55,6 @@ Frames = Callable[[str], pl.DataFrame]
 _full: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
 _cuts: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
 _runs: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
-_specs: dict[str, Any] = {}
 
 
 # -- speed-ups that leave every number alone ------------------------------------------------------
@@ -142,12 +140,6 @@ def _simulate(spec: Any, panel: Any, **kw: Any) -> Any:
     return _keep(_runs, key, 40, lambda: (panel, fast.SHIPPED(spec, panel, **kw)))[1]
 
 
-def _propose(symbols: list[str], benchmark: str, rng: Any) -> Any:
-    spec = _shipped.propose(symbols, benchmark, rng)
-    _specs[spec.fingerprint()] = spec
-    return spec
-
-
 def _copy(self: Any, *, update: Any = None, deep: bool = False) -> Any:
     """Deep copies through pickle: the same independent copy, several times faster."""
     if deep and not update:
@@ -164,7 +156,7 @@ def _install(panels: Panels, seed: int) -> None:
     evidence.timing_test = _once("timing", _shipped.timing)
     evidence.block_bootstrap_monte_carlo = _once("monte", _shipped.monte)
     evidence.TrialRegistry = MemoryTrials
-    search.propose = _propose
+    search.propose = remember_ideas(_shipped.propose)
     panel_module._smooth = fast.smooth
     for model in (desk_module.Space, Mission, Cycle):
         model.model_copy = _copy  # type: ignore[method-assign]
@@ -172,47 +164,6 @@ def _install(panels: Panels, seed: int) -> None:
     keeper_module.uuid = SimpleNamespace(  # type: ignore[assignment]
         uuid4=lambda: real_uuid.UUID(bytes=rng.bytes(16), version=4)
     )
-
-
-# -- the comparison arms --------------------------------------------------------------------------
-
-
-class NoChecks(MissionKeeper):
-    """Always funds the first-placed idea."""
-
-    def _verdict(self, m: Mission, market: Any, result: SearchResult) -> MarketResult:
-        out = super()._verdict(m, market, result)
-        if out.passed or out.run_id is None:
-            return out
-        trial = result.rehearsal
-        if trial is None:
-            return out
-        self._store_track(str(out.run_id), Track(trial.dates, trial.returns))
-        return out.model_copy(update={"passed": True, "reason": "No checks"})
-
-
-class RandomPick(MissionKeeper):
-    """Funds one of the tried ideas at random, whatever the search or the checks say."""
-
-    draw = np.random.default_rng(0)
-
-    def _verdict(self, m: Mission, market: Any, result: SearchResult) -> MarketResult:
-        out = super()._verdict(m, market, result)
-        books = {s.fingerprint(): s for s in keeper_module.textbook(market)}
-        row = result.attempts[int(self.draw.integers(len(result.attempts)))]
-        spec = _specs.get(row["fingerprint"]) or books[row["fingerprint"]]
-        report, run = self.lab.evaluate(spec), self.lab.returns_of(spec)
-        self._store_track(report.id, Track(run.dates, [float(x) for x in run.returns]))
-        return out.model_copy(update={
-            "winner": row["name"], "author": row["author"], "fingerprint": row["fingerprint"],
-            "run_id": report.id, "grade": report.verdict.grade, "passed": True,
-            "reason": "Picked at random",
-        })  # fmt: skip
-
-
-ARMS: dict[str, type[MissionKeeper]] = {
-    "app": MissionKeeper, "no_checks": NoChecks, "random": RandomPick,
-}  # fmt: skip
 
 
 # -- the replay -----------------------------------------------------------------------------------

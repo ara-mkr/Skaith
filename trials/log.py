@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import os
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +16,8 @@ RESULTS = ROOT / "results"
 
 
 def commit() -> str:
+    if frozen := os.environ.get("TRIAL_COMMIT"):
+        return frozen
     out = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT
     )

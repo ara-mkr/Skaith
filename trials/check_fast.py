@@ -53,7 +53,7 @@ def same_smoothing() -> float:
     rng, worst = np.random.default_rng(0), 0.0
     for symbol in ("SPY", "GLD", "BTC/USD"):
         x = np.column_stack([frame(symbol)["close"].to_numpy()] * 3)
-        x[: 500, 1] = np.nan
+        x[:500, 1] = np.nan
         x[rng.random(x.shape) < 0.02] = np.nan
         for alpha, window in ((2 / 21, 20), (0.5, 2), (1 / 14, 14)):
             a, b = panel_module._smooth(x, alpha, window), fast.smooth(x, alpha, window)

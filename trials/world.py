@@ -48,7 +48,6 @@ class WalledHistory(HistoryStore):
         self._cut[sym] = (wall, (f, meta))
         return f, meta
 
-
     def panel(self, symbols: list[str]) -> tuple[pl.DataFrame, list[HistoryMeta]]:
         key = tuple(dict.fromkeys(symbols))
         marks = tuple(self.get(s)[1].last_bar for s in key)

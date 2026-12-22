@@ -27,7 +27,6 @@ from trials.log import record, save
 from trials.world import WalledHistory
 
 
-
 def noise_frames(market: str, seed: int, kind: str) -> dict[str, pl.DataFrame]:
     real = {s: frame(s) for s in dict.fromkeys([*MARKETS[market], _bench(market)])}
     start = max(f["event_time"][0] for f in real.values())
@@ -108,4 +107,6 @@ if __name__ == "__main__":
                 g: sum(r["grade"] == g for r in hit)
                 for g in ("none", "fail", "weak", "promising", "strong")
             }
-            print(f"{m:12} {kind:6} n={len(hit)} {tally} funded={sum(r.get('funded', 0) for r in hit)}")
+            print(
+                f"{m:12} {kind:6} n={len(hit)} {tally} funded={sum(r.get('funded', 0) for r in hit)}"
+            )
