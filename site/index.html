@@ -146,18 +146,25 @@
     </div>
   </section>
 
-  <section id="odds">
-    <div class="wrap odds">
-      <div class="controls">
-        <h2>See the odds before it starts</h2>
-        <p class="lede">4,000 simulated years, with half of the past gain taken off because history flatters. It is not a forecast.</p>
-        <div class="seg" data-at="1" role="group" aria-label="How hard it pushes">
-          <button type="button" aria-pressed="false">Balanced</button><button type="button" aria-pressed="true">Bold</button>
-        </div>
-        <label class="field"><span>Starting money</span><output>$100</output>
-          <input type="range" min="0" max="100" value="13" aria-label="Starting money"></label>
+  <section class="odds" id="odds">
+    <div class="wrap center">
+      <h2>What could happen to $100 in a year</h2>
+      <p class="lede">From 4,000 simulated years, with half of the past gain taken off because history flatters. It is not a forecast. One coin is one dollar, and the blue ring is where it started.</p>
+      <div class="seg" data-at="1" role="group" aria-label="How hard it pushes">
+        <button type="button" aria-pressed="false">Balanced</button><button type="button" aria-pressed="true">Bold</button>
       </div>
-      <figure><svg class="fan" viewBox="0 0 760 470" role="img"></svg><figcaption class="outcome"></figcaption></figure>
+    </div>
+    <div class="pot"><canvas aria-hidden="true"></canvas>
+      <div class="years">
+        <p><b></b>Bad year<span>1 in 20 do worse</span></p>
+        <p><b></b>Middle year<span>Half do better</span></p>
+        <p><b></b>Good year<span>1 in 20 do better</span></p>
+      </div>
+    </div>
+    <div class="wrap center">
+      <label class="months"><output>Month 12</output><input type="range" min="0" max="12" step="1" value="12" aria-label="Month"></label>
+      <p class="outcome" aria-live="polite"></p>
+      <p class="floor">It is shut down for good if it falls to $10. None of the 4,000 got there within a year. It never borrows, so it can lose it all but never owe.</p>
     </div>
   </section>
 
@@ -168,16 +175,6 @@
     </div>
     <figure class="wrap veto"><img src="shots/veto.webp" width="2440" height="920" loading="lazy" alt="Four markets with their winners. ChatGPT vetoed Short-term pullback because the evidence is weak."></figure>
     <p class="wrap center works">Works with Claude, ChatGPT, Gemini, hundreds more through OpenRouter, or a free model on your own computer.</p>
-  </section>
-
-  <section class="end" id="end">
-    <div class="pot"><canvas aria-hidden="true"></canvas></div>
-    <div class="wrap">
-      <h2>It can lose it all. It can never owe.</h2>
-      <p class="money" aria-hidden="true">$100</p>
-      <input type="range" min="0" max="1000" value="523" aria-label="Drag its money up or down">
-      <p class="status" aria-live="polite"></p>
-    </div>
   </section>
 
   <section id="pricing">

@@ -91,7 +91,8 @@ async function tell() {
   const data = await loadDays("days.bin.gz", narrow ? 2 : 1);
   const dust = new Dust($("canvas", stage), data.days.length);
   const tag = $(".tag");
-  let ratio = Math.min(devicePixelRatio || 1, 2);
+  const sharp = Math.min(devicePixelRatio || 1, 2);
+  let ratio = sharp;
   let W, H, make, layers = [], view = "map", by = "growth", swap = 1, before = null, picked, progress = 0, live = true, hand = null, turn = -0.56, spin = 0, drag = null;
 
   /* Labels for one layout, placed in pixels over the canvas. */
@@ -245,6 +246,9 @@ async function tell() {
 
   let then = performance.now();
   let slow = 1 / 60;
+  let since = 0;
+  let last = 0;
+  let watch = true;
   let lean = [0, 0];
   function frame(now) {
     const dt = clamp((now - then) / 1000, 0.001, 1 / 20);
@@ -298,11 +302,15 @@ async function tell() {
       $$("div", named).forEach((n) => (n.style.opacity = clamp(1 - Math.abs(progress - n.dataset.at) * 7)));
       wire();
       hover();
-      /* A slow graphics chip gets a softer picture before it gets a stutter. */
+      /* A slow graphics chip gets a softer picture. If that gains nothing, the browser itself is capped, as in Low Power Mode. */
       slow = mix(slow, dt, 0.02);
-      if (slow > 0.024 && ratio > 1) {
-        ratio = Math.max(1, ratio * 0.75);
-        slow = 1 / 60;
+      since += dt;
+      if (watch && since > 2.5 && slow > 0.024) {
+        const helped = !last || slow < last * 0.9;
+        last = slow;
+        since = 0;
+        watch = helped && ratio > 1;
+        ratio = helped ? Math.max(1, ratio * 0.75) : sharp;
         dust.resize(W, H, ratio);
       }
     }
@@ -376,81 +384,52 @@ const segment = (seg, onChange) => $$("button", seg).forEach((b, i, all) => b.ad
   onChange(i);
 }));
 
-/* The odds */
+/* The odds: a bad, a middle and a good year, month by month, in coins. */
 {
   const box = $("#odds");
-  const svg = $(".fan", box);
-  const input = $("input", box);
+  const input = $(".months input", box);
+  const canvas = $(".pot canvas", box);
+  const labels = $$(".years p", box);
   let to = "bold";
-  let fan = odds.bold.fan.map((r) => [...r]);
-  const small = matchMedia("(max-width: 960px)");
-  let right = 640;
-  const X = (m) => 60 + (m / 12) * (right - 60);
-  const Y = (v) => 400 - ((v - 0.6) / 1.45) * 370;
-  function draw() {
-    right = small.matches ? 330 : 640;
-    svg.setAttribute("viewBox", small.matches ? "0 0 440 445" : "0 0 760 445");
-    const start = Math.round(50 * 200 ** (input.value / 100) / 10) * 10;
-    $("output", box).textContent = usd(start);
-    fill(input);
-    const line = (k, back) => { const p = fan.map((r, m) => `${X(m).toFixed(1)},${Y(r[k]).toFixed(1)}`); return (back ? p.reverse() : p).join("L"); };
-    const last = fan[12];
+  let pot = null;
+  let touched = false;
+  const update = () => {
+    const month = +input.value;
     const o = odds[to];
-    const ends = [[4, "1 in 20 ends above"], [2, "Middle"], [0, "1 in 20 ends below"]];
-    svg.innerHTML = `<title>After a year: middle ${usd(last[2] * start)}, one in twenty below ${usd(last[0] * start)}, one in twenty above ${usd(last[4] * start)}</title>
-      <line x1="60" x2="${right}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--line)"/><text x="0" y="${Y(1) + 5}">${usd(start)}</text>
-      <path d="M${line(4)}L${line(0, true)}Z" fill="var(--blue)" opacity=".13"/><path d="M${line(3)}L${line(1, true)}Z" fill="var(--blue)" opacity=".22"/>
-      <path d="M${line(2)}" fill="none" stroke="var(--blue)" stroke-width="2.5"/>
-      ${ends.map(([k, t]) => `<circle cx="${right}" cy="${Y(last[k])}" r="4" fill="var(--blue)"/><text class="big" x="${right + 12}" y="${Y(last[k]) - 2}">${usd(last[k] * start)}</text><text x="${right + 12}" y="${Y(last[k]) + 16}">${t.replace("1 in 20 ends ", "1 in 20 ")}</text>`).join("")}
-      <text x="60" y="432">Today</text><text x="${right}" y="432" text-anchor="end">A year from now</text>
-`;
-    $(".outcome", box).textContent = `${o.by}: ${Math.round(o.lose * 100)} in 100 end the year lower, ${o.double < 0.001 ? "almost none double" : `${Math.round(o.double * 100)} in 100 double at some point`}.`;
-  }
-  small.addEventListener("change", draw);
+    const money = [0, 2, 4].map((k) => o.fan[month][k] * 100);
+    fill(input);
+    $(".months output", box).textContent = month ? `Month ${month}` : "Today";
+    labels.forEach((l, k) => ($("b", l).textContent = usd(money[k])));
+    input.setAttribute("aria-valuetext", `${month ? `Month ${month}` : "Today"}: bad ${usd(money[0])}, middle ${usd(money[1])}, good ${usd(money[2])}`);
+    pot?.set(money);
+  };
+  const say = () => {
+    const o = odds[to];
+    $(".outcome", box).textContent = `${to === "bold" ? "Bold" : "Balanced"} runs one strategy, ${o.by}. ${Math.round(o.lose * 100)} in 100 end the year with less than they started, and ${o.double < 0.001 ? "almost none double" : `${Math.round(o.double * 100)} in 100 double at some point`}.`;
+  };
   segment($(".seg", box), (i) => {
     to = ["balanced", "bold"][i];
-    const from = fan.map((r) => [...r]);
-    const goal = odds[to].fan;
-    const began = performance.now();
-    (function step(now) {
-      const t = calm ? 1 : 1 - (1 - clamp((now - began) / 600)) ** 3;
-      fan = from.map((r, m) => r.map((v, k) => mix(v, goal[m][k], t)));
-      draw();
-      if (t < 1) requestAnimationFrame(step);
-    })(began);
+    say();
+    update();
   });
-  input.addEventListener("input", draw);
-  draw();
-}
+  input.addEventListener("input", () => {
+    touched = true;
+    update();
+  });
+  const place = () => pot.places().forEach(([x, y], k) => (labels[k].style.cssText = `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`));
 
-/* The end */
-{
-  const box = $("#end");
-  const input = $("input", box);
-  const status = $(".status", box);
-  let last = "";
-  let pot = null;
-  const update = () => {
-    const money = 8 * 125 ** (input.value / 1000);
-    const over = money <= 10;
-    fill(input);
-    $(".money", box).textContent = usd(over ? 10 : money);
-    input.setAttribute("aria-valuetext", usd(over ? 10 : money));
-    box.classList.toggle("over", over);
-    pot?.set(over ? 10 : money, over);
-    const text = over
-      ? "Shut down for good. Everything is sold, nothing is owed, and it cannot restart. You keep the record of every idea, every trade and what went wrong."
-      : money < 60 ? "Down. Strategies that hit their loss limit are sold, reviewed and never used here again. It thinks again with what is left."
-      : money < 130 ? "Started with $100. It trades only what passed the checks. With nothing good enough, it waits in cash."
-      : money < 200 ? "Growing. It still cannot borrow, and each strategy keeps its own loss limit."
-      : "Doubled. You get a message, and it carries on.";
-    if (text !== last) status.textContent = last = text;
-  };
-  input.addEventListener("input", update);
-  update();
-
-  /* The coins load only when the reader gets close. */
-  const canvas = $(".pot canvas", box);
+  /* Plays the year once when it first comes into view. */
+  function play() {
+    input.value = 0;
+    update();
+    const tick = () => {
+      if (touched || +input.value >= 12) return;
+      input.value = +input.value + 1;
+      update();
+      setTimeout(tick, 420);
+    };
+    setTimeout(tick, 1100);
+  }
   const near = new IntersectionObserver(async ([e]) => {
     if (!e.isIntersecting) return;
     near.disconnect();
@@ -458,26 +437,35 @@ const segment = (seg, onChange) => $$("button", seg).forEach((b, i, all) => b.ad
       const { makePot } = await import("./pot.js");
       pot = makePot(canvas, calm);
       let live = false;
+      let seen = false;
       let then = performance.now();
-      const size = () => pot.size(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight, Math.min(devicePixelRatio || 1, 2));
+      const size = () => {
+        pot.size(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight, Math.min(devicePixelRatio || 1, 2));
+        place();
+      };
+      box.classList.add("solid");
       size();
       new ResizeObserver(size).observe(canvas.parentElement);
       new IntersectionObserver(([v]) => {
-        if (v.isIntersecting && !live) update();
         live = v.isIntersecting;
-      }).observe(canvas);
-      if (!calm) box.addEventListener("pointermove", (v) => v.pointerType !== "touch" && pot.turn((v.clientX / innerWidth - 0.5) * 0.7), { passive: true });
+        if (!live || seen) return;
+        seen = true;
+        if (calm || touched) update();
+        else play();
+      }, { threshold: 0.35 }).observe(canvas);
+      if (!calm) box.addEventListener("pointermove", (v) => v.pointerType !== "touch" && pot.turn((v.clientX / innerWidth - 0.5) * 0.34), { passive: true });
       requestAnimationFrame(function loop(now) {
         if (live) pot.frame((now - then) / 1000);
         then = now;
         requestAnimationFrame(loop);
       });
-      box.classList.add("solid");
     } catch {
       canvas.remove();
     }
   }, { rootMargin: "120% 0px" });
   near.observe(box);
+  say();
+  update();
 }
 
 /* The glass: scrolling moves the camera along real candles to the sealed ones. */

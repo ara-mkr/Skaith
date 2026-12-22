@@ -1,70 +1,187 @@
-/* The pot in 3D: one coin for every dollar. */
+/* Three pots of money in 3D, one coin for every dollar. The taller the pile, the more it holds. */
 import * as T from "./vendor/three.js";
 
-const MOST = 1000;
-const LOOSE = 600; // coins that can be falling at once
-const HIGH = 20; // coins in a stack
+const EACH = 240; // most coins in one pile
+const PILES = 3;
+const MOST = EACH * PILES;
+const LOOSE = 500; // coins that can be falling at once
+const WIDE = 7; // stacks in a pile, filled layer by layer
+const START = 100;
 const THICK = 0.13;
 const FLOOR = -9;
+const APART = 4.7;
+const TOP = 0.035;
 
-/* Stacks sit on a hexagon grid, nearest the middle first. */
-const spots = [];
-for (let q = -6; q <= 6; q++) for (let r = -6; r <= 6; r++) spots.push([(q + r / 2) * 1.12, r * 0.97]);
-spots.sort((a, b) => Math.hypot(...a) - Math.hypot(...b) || Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]));
+const spots = [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos((i * Math.PI) / 3 + 0.26) * 1.03, Math.sin((i * Math.PI) / 3 + 0.26) * 1.03])];
+const middle = (pile) => (pile - 1) * APART;
+
+/* The coin's face as a height map: a beaded rim and the mark, raised with soft edges. */
+function face() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 1024;
+  const pen = c.getContext("2d");
+  pen.fillStyle = "#404040";
+  pen.fillRect(0, 0, 1024, 1024);
+  const raise = (draw) => [[16, 90], [11, 135], [7, 180], [3, 220]].forEach(([w, v]) => draw(w, `rgb(${v},${v},${v})`));
+  raise((w, tone) => {
+    pen.fillStyle = tone;
+    for (let i = 0; i < 72; i++) {
+      const t = (i / 72) * Math.PI * 2;
+      pen.beginPath();
+      pen.arc(512 + Math.cos(t) * 385, 512 + Math.sin(t) * 385, 4 + w * 0.55, 0, 7);
+      pen.fill();
+    }
+  });
+  const map = new T.CanvasTexture(c);
+  map.anisotropy = 8;
+  fetch("mark.svg")
+    .then((r) => r.text())
+    .then((svg) => {
+      const mark = new Path2D(svg.match(/ d="([^"]+)"/)[1]);
+      const [x, y, side] = svg.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
+      pen.setTransform(500 / side, 0, 0, 500 / side, 262 - (x * 500) / side, 262 - (y * 500) / side);
+      pen.lineJoin = "round";
+      raise((w, tone) => {
+        pen.strokeStyle = pen.fillStyle = tone;
+        pen.lineWidth = w * 3;
+        pen.stroke(mark);
+        pen.fill(mark, "evenodd");
+      });
+      map.needsUpdate = true;
+    })
+    .catch(() => {});
+  return map;
+}
+
+/* Minted metal: relief on the faces, ridges round the edge, and shade where coins touch. */
+function minted(map, mirrored) {
+  const metal = new T.MeshStandardMaterial({ color: "#dfe7ea", metalness: 1, roughness: 0.2 });
+  metal.onBeforeCompile = (sh) => {
+    sh.uniforms.u_face = { value: map };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 v_coin;varying float v_high;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nv_coin=position;v_high=(modelMatrix*instanceMatrix*vec4(position,1.)).y;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 v_coin;varying float v_high;uniform sampler2D u_face;")
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        float c_r=length(v_coin.xz);float c_flat=step(c_r,.412);
+        float c_face=texture2D(u_face,v_coin.xz*vec2(1.,sign(v_coin.y))+.5).r;
+        roughnessFactor=mix(roughnessFactor,mix(.42,.16,smoothstep(.3,.7,c_face)),c_flat);`)
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        float c_turn=atan(v_coin.z,v_coin.x)*17.5;float c_fine=smoothstep(1.4,.35,fwidth(c_turn*step(abs(c_turn),52.)));
+        float c_high=c_flat*c_face*.020+step(.49,c_r)*cos(c_turn*2.)*.0045*c_fine;
+        vec3 c_x=dFdx(vViewPosition),c_y=dFdy(vViewPosition);
+        vec3 c_a=cross(c_y,normal),c_b=cross(normal,c_x);float c_d=dot(c_x,c_a);
+        normal=normalize(abs(c_d)*normal+sign(c_d)*(clamp(dFdx(c_high),-.01,.01)*c_a+clamp(dFdy(c_high),-.01,.01)*c_b));`)
+      .replace("#include <opaque_fragment>", `float c_gap=(${(THICK / 2).toFixed(4)}-abs(v_coin.y))/${(THICK / 2).toFixed(4)};
+        outgoingLight*=mix(1.,mix(.16,1.,smoothstep(.0,.42,c_gap)),smoothstep(.47,.495,c_r));
+        ${mirrored ? "outgoingLight*=.75*exp(min(v_high,0.)*1.1);" : ""}
+        #include <opaque_fragment>`);
+  };
+  metal.customProgramCacheKey = () => (mirrored ? "mirror" : "coin");
+  return metal;
+}
+
+/* A photographer's room for the metal to reflect: dark, with a few long soft lights. */
+function studio() {
+  const room = new T.Scene();
+  const light = (w, h, at, power, tone = "#ffffff") => {
+    const panel = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(tone).multiplyScalar(power), side: T.DoubleSide }));
+    panel.position.set(...at);
+    panel.lookAt(0, 0, 0);
+    room.add(panel);
+  };
+  const dim = new T.Color("#0a1014");
+  room.background = dim;
+  light(9, 3.2, [0, 9, 2], 7);
+  light(1.4, 9, [-9, 3, 4], 9, "#f2f8fc");
+  light(0.7, 9, [-6, 2, 9], 5, "#e4eef5");
+  light(1.8, 9, [9, 3, -3], 8, "#79b8ff");
+  light(0.8, 8, [6, 3, 9], 2.6, "#cfe3f3");
+  light(14, 1.2, [0, 3, -10], 3.2, "#9cc6ee");
+  return room;
+}
 
 export function makePot(canvas, calm) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene();
-  const pmrem = new T.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.03).texture;
-  scene.environmentIntensity = 0.42;
+  scene.environment = new T.PMREMGenerator(renderer).fromScene(studio(), 0.015).texture;
+  scene.environmentIntensity = 1.15;
   const camera = new T.PerspectiveCamera(30, 1, 0.1, 80);
 
   const p = (x, y) => new T.Vector2(x, y);
   const h = THICK / 2;
-  const shape = new T.LatheGeometry([p(0, -h * 0.72), p(0.4, -h * 0.72), p(0.415, -h), p(0.485, -h), p(0.5, -h * 0.8), p(0.5, h * 0.8), p(0.485, h), p(0.415, h), p(0.4, h * 0.72), p(0, h * 0.72)], 56);
-  const metal = new T.MeshStandardMaterial({ color: "#dfe8ec", metalness: 1, roughness: 0.27 });
+  const shape = new T.LatheGeometry([p(0, -h * 0.74), p(0.4, -h * 0.74), p(0.412, -h * 0.94), p(0.424, -h), p(0.478, -h), p(0.492, -h * 0.93), p(0.5, -h * 0.78), p(0.5, h * 0.78), p(0.492, h * 0.93), p(0.478, h), p(0.424, h), p(0.412, h * 0.94), p(0.4, h * 0.74), p(0, h * 0.74)], 72);
+  const map = face();
+  const metal = minted(map, false);
   const coins = new T.InstancedMesh(shape, metal, MOST + LOOSE);
-  coins.instanceMatrix.setUsage(T.DynamicDrawUsage);
   coins.castShadow = coins.receiveShadow = true;
-  coins.frustumCulled = false;
-  scene.add(coins);
 
-  const plate = new T.Mesh(
-    new T.LatheGeometry([p(0, -0.42), p(5.1, -0.42), p(5.22, -0.36), p(5.22, -0.07), p(5.15, 0), p(5.0, 0), p(4.97, -0.03), p(0, -0.03)], 160),
-    new T.MeshStandardMaterial({ color: "#141f26", metalness: 0.25, roughness: 0.5 }),
-  );
-  plate.receiveShadow = true;
-  scene.add(plate);
+  /* Each table is black glass. The coins are drawn again upside down, seen only through its top. */
+  const ghost = minted(map, true);
+  const mirror = new T.InstancedMesh(shape, ghost, MOST + LOOSE);
+  ghost.stencilWrite = true;
+  ghost.stencilRef = 1;
+  ghost.stencilFunc = T.EqualStencilFunc;
+  mirror.renderOrder = -2;
+  const under = new T.Group();
+  under.scale.y = -1;
+  under.position.y = TOP * 2;
+  under.add(mirror);
+  const tones = new T.Color();
+  [coins, mirror].forEach((mesh) => {
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    for (let i = 0; i < MOST + LOOSE; i++) mesh.setColorAt(i, tones.setScalar(0.9 + ((i * 53) % 17) / 170));
+  });
+  scene.add(under, coins);
+  const R = 2.12;
+  const disc = new T.CircleGeometry(R - 0.06, 120).rotateX(-Math.PI / 2);
+  const cut = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
+  const black = new T.MeshStandardMaterial({ color: "#0b1216", metalness: 0, roughness: 0.16, transparent: true, opacity: 0.78 });
+  const rail = new T.MeshStandardMaterial({ color: "#39464e", metalness: 1, roughness: 0.24 });
+  const side = new T.LatheGeometry([p(0, -0.26), p(R - 0.2, -0.26), p(R - 0.02, -0.23), p(R + 0.03, -0.17), p(R + 0.03, -0.05), p(R + 0.01, 0), p(R - 0.02, TOP), p(R - 0.06, TOP)], 140);
+  /* A thin ring at the height of the money it started with. */
+  const level = TOP + (START / WIDE) * THICK;
+  const band = new T.LatheGeometry([p(1.72, -0.006), p(1.75, -0.006), p(1.75, 0.006), p(1.72, 0.006), p(1.72, -0.006)], 120);
+  const line = new T.MeshBasicMaterial({ color: "#6cb0f7" });
+  for (let k = 0; k < PILES; k++) {
+    const hole = new T.Mesh(disc, cut);
+    hole.renderOrder = -3;
+    const glass = new T.Mesh(disc, black);
+    glass.receiveShadow = true;
+    const ring = new T.Mesh(band, line);
+    hole.position.set(middle(k), TOP, 0);
+    glass.position.set(middle(k), TOP, 0);
+    ring.position.set(middle(k), level, 0);
+    const edge = new T.Mesh(side, rail);
+    edge.position.x = middle(k);
+    scene.add(hole, glass, ring, edge);
+  }
 
-  const key = new T.SpotLight("#eaf4fb", 520, 40, 0.62, 0.7);
-  key.position.set(-6, 11, 7);
+  const key = new T.SpotLight("#eaf4fb", 760, 50, 0.62, 0.7);
+  key.position.set(-6, 14, 9);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.radius = 5;
   key.shadow.bias = -0.0004;
   key.shadow.camera.near = 4;
-  key.shadow.camera.far = 26;
-  const rim = new T.SpotLight("#6cb0f7", 700, 40, 0.8, 0.9);
+  key.shadow.camera.far = 34;
+  const rim = new T.SpotLight("#6cb0f7", 520, 40, 0.8, 0.9);
   rim.position.set(8, 5, -8);
   scene.add(key, rim, key.target, rim.target);
-  const cool = [new T.Color("#eaf4fb"), new T.Color("#6cb0f7")];
-  const hot = [new T.Color("#ff8f86"), new T.Color("#ff3b30")];
-
   const state = Array.from({ length: MOST + LOOSE }, (_, i) => {
-    const [x, z] = spots[Math.floor(i / HIGH)];
+    const pile = Math.min(Math.floor(i / EACH), PILES - 1);
+    const [x, z] = spots[(i % EACH) % WIDE];
     const a = i * 2.4;
-    return { home: [x + Math.cos(a) * 0.022, 0.035 + ((i % HIGH) + 0.5) * THICK, z + Math.sin(a) * 0.022], at: [0, FLOOR, 0], v: [0, 0, 0], tilt: 0, spin: a, mode: 0 };
+    return { pile, home: [middle(pile) + x + Math.cos(a) * 0.02, TOP + 0.001 + (Math.floor((i % EACH) / WIDE) + 0.5) * THICK, z + Math.sin(a) * 0.02], at: [0, FLOOR, 0], v: [0, 0, 0], tilt: 0, spin: a, mode: 0 };
   });
-  let want = 0;
+  const want = [0, 0, 0];
   let next = 0;
-  let danger = 0;
-  let red = 0;
-  let far = 9;
   let turn = 0;
   let swing = 0;
   let awake = true;
@@ -75,51 +192,42 @@ export function makePot(canvas, calm) {
   const none = new T.Vector3(0, 0, 0);
   const v = new T.Vector3();
 
-  function set(n, over) {
-    n = Math.min(MOST, Math.round(n));
-    for (let i = 0; i < MOST; i++) {
-      const c = state[i];
-      if (i < n && !c.mode) {
-        /* Always a new coin from above. Coins that fell keep falling. */
-        c.at = [c.home[0], c.home[1] + 3.2 + (i % HIGH) * 0.12 + Math.abs(i - want) * 0.004, c.home[2]];
-        c.v = [0, 0, 0];
-        c.mode = 1;
-      } else if (i >= n && c.mode) {
-        const [x, , z] = c.home;
-        const l = Math.hypot(x, z) || 1;
-        const a = l < 0.2 ? i : Math.atan2(z / l, x / l) + Math.sin(i * 7) * 0.5;
-        const f = 4.4 + ((i * 37) % 10) * 0.22;
-        const loose = state[MOST + (next++ % LOOSE)];
-        Object.assign(loose, { at: c.at, v: [Math.cos(a) * f, 2.2 + ((i * 13) % 7) * 0.25, Math.sin(a) * f], tilt: 0, spin: c.spin, mode: 2 });
-        c.at = [0, FLOOR, 0];
-        c.mode = 0;
+  function set(money) {
+    money.forEach((dollars, pile) => {
+      const n = Math.min(EACH, Math.round(dollars));
+      for (let k = 0; k < EACH; k++) {
+        const i = pile * EACH + k;
+        const c = state[i];
+        if (k < n && !c.mode) {
+          /* Always a new coin from above. Coins that fell keep falling. */
+          c.at = [c.home[0], c.home[1] + 6 + Math.max(0, k - want[pile]) * 0.045, c.home[2]];
+          c.v = [0, 0, 0];
+          c.mode = 1;
+        } else if (k >= n && c.mode) {
+          const a = Math.atan2(c.home[2], c.home[0] - middle(pile)) + Math.sin(i * 7) * 0.5;
+          const f = 2.6 + ((i * 37) % 10) * 0.16;
+          Object.assign(state[MOST + (next++ % LOOSE)], { pile, at: c.at, v: [Math.cos(a) * f, 2 + ((i * 13) % 7) * 0.25, Math.sin(a) * f], tilt: 0, spin: c.spin, mode: 2 });
+          c.at = [0, FLOOR, 0];
+          c.mode = 0;
+        }
       }
-    }
-    want = n;
-    danger = over ? 1 : 0;
+      want[pile] = n;
+    });
     awake = true;
   }
 
   function step(dt) {
     let busy = false;
-    red += (danger - red) * (1 - Math.exp(-dt * 5));
-    if (Math.abs(red - danger) > 0.004) busy = true;
-    key.color.lerpColors(cool[0], hot[0], red);
-    rim.color.lerpColors(cool[1], hot[1], red);
     state.forEach((c, i) => {
       if (c.mode === 1) {
         const gap = c.at[1] - c.home[1];
-        if (gap > 0.0005 || c.v[1] || c.at[0] !== c.home[0]) {
+        if (gap > 0.0005 || c.v[1]) {
           busy = true;
           c.v[1] -= 26 * dt;
           c.at[1] += c.v[1] * dt;
-          const pull = 1 - Math.exp(-dt * 14);
-          c.at[0] += (c.home[0] - c.at[0]) * pull;
-          c.at[2] += (c.home[2] - c.at[2]) * pull;
           if (c.at[1] <= c.home[1]) {
             c.at[1] = c.home[1];
-            c.v[1] = c.v[1] < -1.6 ? -c.v[1] * 0.16 : 0;
-            if (!c.v[1]) c.at = [...c.home];
+            c.v[1] = c.v[1] < -1.6 ? -c.v[1] * 0.14 : 0;
           }
         }
       } else if (c.mode === 2) {
@@ -127,29 +235,33 @@ export function makePot(canvas, calm) {
         c.v[1] -= 20 * dt;
         for (let k = 0; k < 3; k++) c.at[k] += c.v[k] * dt;
         c.tilt += dt * 7;
-        const edge = Math.hypot(c.at[0], c.at[2]) < 5.1;
-        if (edge && c.at[1] < 0.1 && c.at[1] > -0.5 && c.v[1] < 0) {
+        if (Math.hypot(c.at[0] - middle(c.pile), c.at[2]) < 2 && c.at[1] < 0.1 && c.at[1] > -0.5 && c.v[1] < 0) {
           c.at[1] = 0.1;
           c.v[1] *= -0.35;
         }
-        if (c.at[1] < FLOOR) c.mode = 0;
+        if (c.at[1] < -1.8) c.mode = 0;
       }
       if (c.mode) {
         e.set(c.tilt, c.spin, c.tilt * 0.4);
-        m.compose(v.set(...c.at), q.setFromEuler(e), one);
+        m.compose(v.set(...c.at), q.setFromEuler(e), one.setScalar(Math.min(1, Math.max(0, 1 + (c.at[1] + 0.2) / 1.5))));
       } else m.compose(none, q.identity(), none);
       coins.setMatrixAt(i, m);
+      if (c.mode && c.at[1] < 0) m.compose(none, q.identity(), none);
+      mirror.setMatrixAt(i, m);
     });
-    coins.instanceMatrix.needsUpdate = true;
-    const wide = Math.sqrt(Math.max(1, want / HIGH));
-    const goal = (10.6 + wide * 1.4) * Math.max(1, 1.25 / camera.aspect);
-    far += (goal - far) * (1 - Math.exp(-dt * 3));
-    if (Math.abs(goal - far) > 0.004) busy = true;
+    coins.instanceMatrix.needsUpdate = mirror.instanceMatrix.needsUpdate = true;
     swing += (turn - swing) * (1 - Math.exp(-dt * 3.4));
     if (Math.abs(turn - swing) > 0.0006) busy = true;
-    camera.position.set(Math.sin(swing + 0.42) * far, far * 0.42, Math.cos(swing + 0.42) * far);
-    camera.lookAt(0, 0.75, 0);
+    look();
     return busy;
+  }
+
+  /* Far enough back for all three tables to fit, whatever the shape of the screen. */
+  function look() {
+    const far = Math.max(15.5, (APART + R + 0.5) / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect) + 1.2);
+    camera.position.set(Math.sin(swing) * far, far * 0.3 + 0.9, Math.cos(swing) * far);
+    camera.lookAt(0, 1.45, 0);
+    camera.updateMatrixWorld();
   }
 
   /* Warm up while still off screen, so that nothing stutters when it arrives. */
@@ -161,11 +273,17 @@ export function makePot(canvas, calm) {
       turn = a;
       awake = true;
     },
+    /* Where each table's front edge is, from 0 to 1 across and down. */
+    places: () => [0, 1, 2].map((k) => {
+      v.set(middle(k), 0, R).project(camera);
+      return [(v.x + 1) / 2, (1 - v.y) / 2];
+    }),
     size(w, height, ratio) {
       renderer.setPixelRatio(ratio);
       renderer.setSize(w, height, false);
       camera.aspect = w / height;
       camera.updateProjectionMatrix();
+      look();
       awake = true;
     },
     frame(dt) {

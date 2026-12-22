@@ -167,6 +167,8 @@
   0 to 255 within its own market, and the size of each day's move. `site/tools/days.py` makes it.
 - **See it your way:** the same ideas as a scatter, ranking, groups, 3D or plain numbers. It is on the site and on the AI space page
   (`web/components/IdeaViews.tsx`), always with a table beside it.
+- **The coins are the odds.** Three piles show the 1 in 20 worst, the middle and the 1 in 20 best of the 4,000 simulated years, month by month,
+  one coin for each dollar. They replaced a fan chart and a slider that only showed the shutdown.
 - **Pictures:** real app screens, and Blender renders of real quarterly Bitcoin candles and of the app on a laptop. No people, no customers.
 - **Libraries:** three.js and Lenis are vendored, not loaded from elsewhere. `site/tools/vendor.sh` rebuilds them. There is still no build step.
   Without WebGL 2 the page shows stills. With reduced motion nothing glides and scrolling is the browser's own.
