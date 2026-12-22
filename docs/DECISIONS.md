@@ -162,8 +162,7 @@
 ## 2026-12-21 — Website and wordmark
 - **Site:** plain HTML, CSS and JavaScript in `site/`, with no build step. Its data (`site/data.js`) and screenshots come from two real rounds
   run on 21 December 2026. It shows what failed, including the AI's own ideas, and makes no claim about returns anyone earned.
-- **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
-  icon stays as the app icon.
+- **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. It was replaced with the Skaith brand the same day.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
 
 ## 2026-12-21 — Skaith
@@ -172,3 +171,5 @@
   break settings files and scripts and gain nothing a user can see.
 - **Records:** the app looks for the folders of both earlier names first and uses what it finds in place.
 - **Linux:** the package is now `skaith` and replaces `quaintitative` when installed over it.
+- **Brand:** the logo files in `desktop/brand/` are the source. `sync.py` copies them into the app and draws the app icon. Burgundy is for
+  the brand only. Strategies are drawn in bone, because red already means money lost.

@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
-/* Petrol slate surfaces. */
+/* Burgundy is the brand and never data: red already means money lost. Strategies are bone. */
 :root {
   color-scheme: dark;
-  --ground: #0f181d;
-  --panel: #141f25;
-  --raised: #1b2931;
-  --line: #273740;
-  --line-strong: #3a4d58;
-  --ink: #e9eff1;
-  --soft: #b3c1c7;
-  --muted: #8b9ca4;
-  --strategy: #4a9bf0;
+  --ground: #0b0708;
+  --panel: #140e10;
+  --raised: #211719;
+  --line: #2f2225;
+  --line-strong: #4a383c;
+  --ink: #f4efee;
+  --soft: #cbbfbd;
+  --muted: #9d8d8d;
+  --brand: #d23350;
+  --strategy: #ebe5df;
   --up: #2fae8f;
-  --down: #e96f6b;
+  --down: #f0716c;
   --seal: #d9b45b;
   --warn: #e8a33d;
 }
@@ -28,11 +29,17 @@
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-muted: var(--muted);
+  --color-brand: var(--brand);
   --color-strategy: var(--strategy);
   --color-up: var(--up);
   --color-down: var(--down);
   --color-seal: var(--seal);
   --color-warn: var(--warn);
+}
+
+::selection {
+  background: #8e1430;
+  color: #fff;
 }
 
 html,

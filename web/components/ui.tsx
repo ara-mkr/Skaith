@@ -230,7 +230,7 @@ export function JobBar({ job, onCancel }: { job: Job; onCancel?: () => void }) {
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
         <div
-          className="h-full bg-strategy transition-[width] duration-300"
+          className="h-full bg-brand transition-[width] duration-300"
           style={{ width: `${Math.max(2, job.progress * 100)}%` }}
         />
       </div>

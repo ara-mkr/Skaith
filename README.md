@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="desktop/brand/wordmark-dark.svg">
-  <img src="desktop/brand/wordmark-light.svg" width="340" alt="Skaith">
+  <img src="desktop/brand/wordmark-light.svg" width="260" alt="Skaith">
 </picture>
 
 Give an AI a little money and one job: grow it. It writes trading strategies, tests them on decades of real prices and

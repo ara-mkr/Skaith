@@ -65,7 +65,7 @@ function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail; onRes
               <li key={m}>{m}</li>
             ))}
           </ul>
-          <p className="mt-3 border-l-2 border-strategy pl-3">{r.lesson}</p>
+          <p className="mt-3 border-l-2 border-brand pl-3">{r.lesson}</p>
           <p className="mt-2 text-[13px] text-muted">Figures come from recorded trades. Written by {r.written_by}.</p>
         </div>
       </div>
