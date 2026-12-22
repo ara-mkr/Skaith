@@ -1,0 +1,549 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { FanChart, IdeaMap, TimeChart } from "@/components/charts";
+import { MARKET_NAMES, statusOf } from "@/components/AiSpaces";
+import { LifeLine } from "@/components/LifeLine";
+import { ModelPicker } from "@/components/TeamPicker";
+import { Rules } from "@/components/Rules";
+import { useToast } from "@/components/ToastProvider";
+import { Button, Dialog, ErrorNote, GradeMark, Loading, Page, PassMark, Section, Tabs, buttonClass, table } from "@/components/ui";
+import { ApiError, api, del, post, put, type AiSpace, type AppSettings, type Cycle, type Idea, type ModelRef } from "@/lib/api";
+import { ago, cn, moment, money, moneyChange, pct, pctChange, ratio, tone } from "@/lib/format";
+import { useApi } from "@/lib/hooks";
+
+const TRIGGERS: Record<Cycle["trigger"], string> = {
+  start: "First round",
+  schedule: "Weekly round",
+  stop: "After a strategy was stopped",
+  asked: "Asked by you",
+};
+const isModel = (author: string) => author !== "generator" && author !== "textbook";
+const authorName = (a: string) => (a === "generator" ? "Generated" : a === "textbook" ? "Textbook" : a);
+
+function odds(p: number): string {
+  if (p < 0.001) return "under 1 in 1,000";
+  if (p > 0.995) return "almost certain";
+  return p >= 0.095 ? pct(p, 0) : `1 in ${Math.round(1 / p).toLocaleString("en-US")}`;
+}
+
+function IdeaDialog({ idea, onClose }: { idea: Idea; onClose: () => void }) {
+  const [view, setView] = useState<"rules" | "code">("rules");
+  return (
+    <Dialog title={idea.name} onClose={onClose} wide>
+      <p className="mb-4 text-soft">
+        {isModel(idea.author) ? `Written by ${idea.author}` : authorName(idea.author)} for {MARKET_NAMES[idea.market].toLowerCase()}.
+        {idea.cagr !== null && idea.max_drawdown !== null && idea.sharpe !== null && (
+          <>
+            {" "}
+            On the earlier data it made {pct(idea.cagr)} a year with a worst fall of {pct(Math.abs(idea.max_drawdown), 0)} and a Sharpe of{" "}
+            {ratio(idea.sharpe)}.
+          </>
+        )}
+      </p>
+      {idea.problem && <ErrorNote>Refused: {idea.problem}</ErrorNote>}
+      {idea.code ? (
+        <>
+          <Tabs value={view} label="Show" onChange={setView} options={[{ id: "rules", label: "In words" }, { id: "code", label: "Code" }]} />
+          <div className="mt-4">
+            {view === "rules" ? (
+              <Rules rules={idea.rules} />
+            ) : (
+              <>
+                <pre className="max-h-96 overflow-auto rounded-md border border-line bg-ground p-4 font-mono text-[12.5px] leading-relaxed text-soft">{JSON.stringify(idea.code, null, 2)}</pre>
+                <p className="mt-2 text-[13px] text-muted">This is exactly what the backtest and the live desk run.</p>
+              </>
+            )}
+          </div>
+        </>
+      ) : (
+        !idea.problem && <p className="text-muted">A generated or published idea. The market&apos;s winner has a full report.</p>
+      )}
+    </Dialog>
+  );
+}
+
+function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
+  const [open, setOpen] = useState<Idea | null>(null);
+  const [all, setAll] = useState(false);
+  const tested = cycle.ideas.filter((i) => i.status === "tested" && i.cagr !== null && i.max_drawdown !== null);
+  const rank = (i: Idea) => (i.status === "tested" ? (i.score ?? -9) : i.status === "waiting" ? 99 : -99);
+  const rows = [...cycle.ideas].sort((a, b) => Number(b.winner) - Number(a.winner) || rank(b) - rank(a));
+  const mine = rows.filter((i) => isModel(i.author) || i.winner);
+  const shown = all || !mine.length ? rows : mine;
+  const decided = new Set(cycle.markets.map((r) => r.market));
+  if (!cycle.ideas.length) return null;
+  return (
+    <div className="space-y-5">
+      {tested.length > 1 && (
+        <div className="rounded-lg border border-line bg-panel p-5">
+          <IdeaMap
+            ideas={tested.map((i) => ({ name: i.name, mine: isModel(i.author), winner: i.winner, cagr: i.cagr ?? 0, fall: i.max_drawdown ?? 0 }))}
+          />
+        </div>
+      )}
+      <div className={cn(table.wrap, "max-h-[26rem] overflow-y-auto")}>
+        <table className={table.root}>
+          <thead className={cn(table.head, "sticky top-0 bg-ground")}>
+            <tr>
+              <th>Strategy</th>
+              <th>Written by</th>
+              <th>Market</th>
+              <th className="text-right">Growth a year</th>
+              <th className="text-right">Worst fall</th>
+              <th className="text-right">Sharpe</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((i, k) => (
+              <tr key={`${i.fingerprint}${k}`} className={table.row}>
+                <td className="max-w-80 truncate">
+                  <button type="button" className="text-left font-medium hover:underline" onClick={() => setOpen(i)}>
+                    {i.name}
+                  </button>
+                </td>
+                <td className={cn("max-w-44 truncate", isModel(i.author) ? "text-ink" : "text-muted")}>{authorName(i.author)}</td>
+                <td className="whitespace-nowrap text-soft">{i.status === "rejected" ? "" : MARKET_NAMES[i.market]}</td>
+                <td className={cn("text-right", i.cagr !== null && tone(i.cagr))}>{i.cagr === null ? "" : pct(i.cagr)}</td>
+                <td className="text-right text-soft">{i.max_drawdown === null ? "" : pct(Math.abs(i.max_drawdown), 0)}</td>
+                <td className="text-right font-semibold">{i.sharpe === null ? "" : ratio(i.sharpe)}</td>
+                <td className="whitespace-nowrap">
+                  {i.winner ? (
+                    <span className="font-medium text-ink">Won its market</span>
+                  ) : i.status === "rejected" ? (
+                    <span className="text-warn">Not valid</span>
+                  ) : i.status === "waiting" ? (
+                    <span className={cn("text-muted", live && "working")}>{live ? "Waiting to be tested" : "Not tested"}</span>
+                  ) : (
+                    <span className="text-muted">{decided.has(i.market) ? "Beaten" : "Tested"}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {mine.length > 0 && mine.length < rows.length && (
+        <Button small look="quiet" onClick={() => setAll(!all)}>
+          {all ? "Show only its own ideas and the winners" : `Show all ${rows.length} ideas`}
+        </Button>
+      )}
+      {open && <IdeaDialog idea={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function Verdicts({ cycle }: { cycle: Cycle }) {
+  if (!cycle.markets.length) return null;
+  return (
+    <ul className="border-t border-line">
+      {cycle.markets.map((r) => {
+        const veto = cycle.vetoed.find((v) => v.name === r.winner);
+        return (
+          <li key={r.market} className="grid gap-x-6 gap-y-1 border-b border-line py-3 md:grid-cols-[13rem_1fr_auto]">
+            <span className="flex items-center gap-2 self-start">
+              <PassMark passed={r.passed && !veto} critical={!r.passed} />
+              {MARKET_NAMES[r.market]}
+            </span>
+            <span>
+              <span className="font-medium">{r.winner || "No winner"}</span>{" "}
+              {r.winner && <span className="text-muted">{isModel(r.author) ? `by ${r.author}` : authorName(r.author).toLowerCase()}, best of {r.tried}</span>}
+              <span className="block text-[13.5px] text-soft">{veto ? `Vetoed by ${veto.by}. ${veto.reason}` : r.reason}</span>
+              {r.beaten && <span className="block text-[13px] text-muted">First place went to {r.beaten}, which failed its checks. This runner-up passed them.</span>}
+              {r.rehearsal_growth !== null && (
+                <span className="block text-[13px] text-muted">
+                  Picking a winner every quarter without hindsight would have made {pct(r.rehearsal_growth)} a year, against {pct(r.rehearsal_benchmark ?? 0)} for just holding.
+                </span>
+              )}
+            </span>
+            {r.run_id && (
+              <span className="flex items-center gap-4 self-start text-[13.5px]">
+                <GradeMark grade={r.grade} />
+                <Link href={`/report?id=${r.run_id}`} className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+                  Report
+                </Link>
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Round({ cycle, live = false }: { cycle: Cycle; live?: boolean }) {
+  return (
+    <div className="space-y-6">
+      {cycle.decision && (
+        <p className="max-w-[72ch] border-l-2 border-strategy pl-4">
+          {cycle.decision} <span className="text-[13px] text-muted">Decided by {cycle.decided_by}.</span>
+        </p>
+      )}
+      {cycle.views.length > 0 && (
+        <div className={cn("grid gap-4", cycle.views.length > 1 && "md:grid-cols-2")}>
+          {cycle.views.map((v) => (
+            <blockquote key={v.author} className="rounded-lg border border-line bg-panel p-4">
+              <p className="text-soft">{v.text}</p>
+              <footer className="mt-2 text-[13px] text-muted">{v.author}, before testing</footer>
+            </blockquote>
+          ))}
+        </div>
+      )}
+      <Verdicts cycle={cycle} />
+      <Contest cycle={cycle} live={live} />
+      {cycle.notes.length > 0 && (
+        <ul className="space-y-1 text-[13.5px] text-muted">
+          {cycle.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function OddsPanel({ cycle, space }: { cycle: Cycle; space: AiSpace }) {
+  const o = cycle.odds;
+  if (!o) return null;
+  const facts = [
+    { label: "Shut down within a year", value: odds(o.shut_down) },
+    { label: "Ends the year lower", value: odds(o.lose_money) },
+    { label: "Doubles at some point", value: odds(o.double) },
+    { label: "Middle outcome", value: pctChange(o.middle - 1) },
+  ];
+  return (
+    <Section
+      title="The year ahead, simulated"
+      note={`4,000 possible years, built by reshuffling ${o.years_of_data} years of what these strategies would have earned. Half of the average gain is taken off, because history flatters. This is not a forecast.`}
+    >
+      <dl className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
+        {facts.map((f) => (
+          <div key={f.label} className="bg-panel p-4">
+            <dt className="text-[13px] text-muted">{f.label}</dt>
+            <dd className="type-wide mt-1 text-xl font-semibold">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="rounded-lg border border-line bg-panel p-5">
+        <FanChart fan={o.fan} start={space.value} floor={space.floor_value} format={(v) => money(v, v >= 1000 ? 0 : 2)} />
+      </div>
+    </Section>
+  );
+}
+
+function TeamDialog({ space, onClose, onDone }: { space: AiSpace; onClose: () => void; onDone: () => void }) {
+  const { data } = useApi<AppSettings>("/settings");
+  const [lead, setLead] = useState<ModelRef | null>(space.team_choice.lead);
+  const [partner, setPartner] = useState<ModelRef | null>(space.team_choice.partner);
+  const [error, setError] = useState("");
+  return (
+    <Dialog title="Change its models" onClose={onClose}>
+      {!data ? (
+        <Loading />
+      ) : (
+        <div className="space-y-4">
+          <ModelPicker label="Lead model" ai={data.ai} value={lead} empty="Same as the app" onChange={setLead} />
+          <ModelPicker label="Second model" ai={data.ai} value={partner} empty="None" onChange={setPartner} />
+          <ErrorNote>{error}</ErrorNote>
+          <div className="flex justify-end gap-2">
+            <Button look="quiet" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              look="primary"
+              onClick={() =>
+                put(`/missions/${space.id}/team`, { lead, partner })
+                  .then(() => {
+                    onDone();
+                    onClose();
+                  })
+                  .catch((e: Error) => setError(e.message))
+              }
+            >
+              Use from the next round
+            </Button>
+          </div>
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+function Inner() {
+  const id = useSearchParams().get("id");
+  const router = useRouter();
+  const toast = useToast();
+  const [fast, setFast] = useState(true);
+  const { data: s, error, reload } = useApi<AiSpace>(id ? `/missions/${id}` : null, fast ? 2_000 : 10_000);
+  const [ask, setAsk] = useState<"" | "cash" | "remove" | "team">("");
+  const [problem, setProblem] = useState("");
+  const [round, setRound] = useState("");
+  const thinking = !!s?.live;
+  if (s && thinking !== fast) setFast(thinking);
+
+  async function act(path: string, done: string) {
+    setProblem("");
+    try {
+      await post(`/missions/${id}/${path}`);
+      toast("info", done);
+      await reload();
+    } catch (e) {
+      setProblem(e instanceof ApiError ? e.message : "That did not work");
+    }
+    setAsk("");
+  }
+  async function stopThinking() {
+    const { jobs } = await api<{ jobs: { id: string; kind: string; title: string; status: string }[] }>("/jobs");
+    const job = jobs.find((j) => j.kind === "ai_space" && j.title.startsWith(`${s?.name} `) && ["queued", "running"].includes(j.status));
+    if (job) await post(`/jobs/${job.id}/cancel`);
+    await reload();
+  }
+
+  if (!s) return <Page title="AI space">{error || !id ? <ErrorNote retry={reload}>{error || "No space was chosen."}</ErrorNote> : <Loading />}</Page>;
+  const st = statusOf(s);
+  const latest = s.cycles[0];
+  const cycle = s.cycles.find((c) => c.id === round) ?? latest;
+  const withOdds = s.cycles.find((c) => c.odds && c.chosen.length);
+  const afterBill = s.value - s.capital - s.ai_cost;
+
+  return (
+    <Page
+      title={s.name}
+      actions={
+        <>
+          {s.status === "alive" && !thinking && <Button onClick={() => act("think", "Thinking again")}>Think now</Button>}
+          {s.status === "alive" && <Button onClick={() => act("pause", "Paused")}>Pause</Button>}
+          {(s.status === "paused" || s.status === "cashed_out") && (
+            <Button look="primary" onClick={() => act("resume", "Running again")}>
+              Resume
+            </Button>
+          )}
+          {s.status !== "dead" && <Button onClick={() => setAsk("team")}>Models</Button>}
+          {(s.status === "alive" || s.status === "paused") && <Button onClick={() => setAsk("cash")}>Cash out</Button>}
+          {(s.status === "dead" || s.status === "cashed_out") && !s.sleeves.length && (
+            <Button look="danger" onClick={() => setAsk("remove")}>
+              Remove
+            </Button>
+          )}
+        </>
+      }
+    >
+      <ErrorNote>{problem}</ErrorNote>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <p className="type-wide text-[34px] leading-tight font-semibold">
+            {money(s.value)}
+            <span className={cn("ml-3 text-xl", tone(s.value - s.capital))}>{pctChange(s.total_return)}</span>
+          </p>
+          <p className="mt-1 text-soft">
+            <span className={st.cls}>{st.text}</span>. Run by {s.team.length ? s.team.join(" + ") : "the built-in rules"}. Started {ago(s.created_at)}. Simulated
+            money.
+          </p>
+          <p className="mt-1 text-[13.5px] text-muted">
+            Holding SPY instead: {pctChange(s.benchmark_return)}. {s.ai_cost > 0 && <>AI bill so far {money(s.ai_cost, 2)}, so {moneyChange(afterBill, 2)} after paying it.</>}
+          </p>
+        </div>
+        <div className="self-center">
+          <LifeLine space={s} />
+        </div>
+      </div>
+
+      {s.status === "dead" && (
+        <div className="mt-6 rounded-lg border border-down/50 p-5">
+          <p className="type-wide font-semibold">Shut down for good</p>
+          <p className="mt-1 text-soft">
+            {s.end_reason}. It never borrowed, so nothing is owed. {s.sleeves.length > 0 && "Its last holdings are being sold."}
+          </p>
+        </div>
+      )}
+
+      {s.live && (
+        <Section
+          title={s.stage || "Thinking"}
+          className="mt-8"
+          note="Ideas appear as they are tested. Only the earlier part of history decides who wins; the sealed part is never touched."
+          actions={
+            <Button small look="quiet" onClick={() => void stopThinking()}>
+              Stop this round
+            </Button>
+          }
+        >
+          <Round cycle={s.live} live />
+          {!s.live.ideas.length && <Loading label="Nothing to show yet. This part can take a minute or two." />}
+        </Section>
+      )}
+
+      {s.curve.length > 2 && (
+        <div className="mt-8 rounded-lg border border-line bg-panel p-5">
+          <TimeChart
+            title={`Value of ${s.name}`}
+            height={260}
+            times={s.curve.map((p) => p.at)}
+            format={(v) => money(v, v >= 1000 ? 0 : 2)}
+            timeLabel={moment}
+            series={[
+              { key: "e", label: s.name, color: "var(--strategy)", values: s.curve.map((p) => p.equity) },
+              { key: "b", label: "Holding SPY", color: "var(--muted)", values: s.curve.map((p) => p.benchmark) },
+            ]}
+          />
+        </div>
+      )}
+
+      {(s.sleeves.length > 0 || s.plan.length > 0) && (
+        <Section title="What it is trading" note="Each strategy has its own share of the money and its own loss limit.">
+          <div className={table.wrap}>
+            <table className={table.root}>
+              <thead className={table.head}>
+                <tr>
+                  <th>Strategy</th>
+                  <th>Written by</th>
+                  <th>Holding</th>
+                  <th className="text-right">Value</th>
+                  <th className="text-right">Since start</th>
+                  <th className="text-right">Below peak</th>
+                  <th>Against its backtest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.sleeves.map((v) => (
+                  <tr key={v.space_id} className={table.row}>
+                    <td className="font-medium">
+                      <Link href={`/space?id=${v.space_id}`} className="hover:underline">
+                        {v.name}
+                      </Link>
+                      <span className="block text-[13px] text-muted">{MARKET_NAMES[v.market]}</span>
+                    </td>
+                    <td className="text-soft">{authorName(v.author)}</td>
+                    <td className="text-soft">{v.space.holdings.length ? v.space.holdings.map((h) => h.symbol).join(", ") : v.space.waiting_orders ? "Orders waiting for the market" : "Cash, waiting for a signal"}</td>
+                    <td className="text-right font-semibold">{money(v.space.equity)}</td>
+                    <td className={cn("text-right", tone(v.space.total_return))}>{pctChange(v.space.total_return, 2)}</td>
+                    <td className="text-right text-soft">
+                      {pct(Math.abs(v.space.drawdown))} of {pct(v.space.limits.max_drawdown, 0)}
+                    </td>
+                    <td className="text-soft">{!v.tracking || v.tracking.in_range === null ? "Too early" : v.tracking.in_range ? "As expected" : "Outside its range"}</td>
+                  </tr>
+                ))}
+                {s.plan.map((p) => (
+                  <tr key={p.name} className={table.row}>
+                    <td className="font-medium">{p.name}</td>
+                    <td colSpan={6} className="text-muted">
+                      Starts with {pct(p.weight, 0)} of the money in a moment
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[13.5px] text-muted">{money(s.cash)} is in cash.</p>
+        </Section>
+      )}
+
+      {withOdds && s.status !== "dead" && <OddsPanel cycle={withOdds} space={s} />}
+
+      {cycle && (
+        <Section
+          title={cycle === latest ? "Its latest round of thinking" : "An earlier round"}
+          note={`${TRIGGERS[cycle.trigger]}, ${moment(cycle.at)}. ${cycle.models.length ? cycle.models.join(" + ") : "Built-in rules"}, ${Math.round(cycle.seconds)} seconds${cycle.cost_usd ? `, ${money(cycle.cost_usd, 3)}` : ""}.${s.next_cycle_at && s.status === "alive" ? ` Next one ${moment(s.next_cycle_at)}.` : ""}`}
+          actions={
+            s.cycles.length > 1 && (
+              <select aria-label="Choose a round" className="h-8 rounded-md border border-line-strong bg-ground px-2 text-[13px]" value={cycle.id} onChange={(e) => setRound(e.target.value)}>
+                {s.cycles.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {moment(c.at)}: {c.chosen.length ? c.chosen.join(", ").slice(0, 50) : "nothing new"}
+                  </option>
+                ))}
+              </select>
+            )
+          }
+        >
+          <Round cycle={cycle} />
+        </Section>
+      )}
+
+      <div className="grid gap-x-12 lg:grid-cols-2">
+        <Section title="Log">
+          <ul className="max-h-80 space-y-2 overflow-y-auto pr-2">
+            {s.events.map((e, i) => (
+              <li key={i} className="flex justify-between gap-4 text-[13.5px]">
+                <span className={e.kind === "end" ? "text-down" : e.kind === "warning" ? "text-warn" : e.kind === "good" ? "text-up" : "text-soft"}>{e.text}</span>
+                <span className="shrink-0 text-muted">{moment(e.at)}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+        {s.retired.length > 0 && (
+          <Section title="Strategies it has dropped" note="A strategy dropped here is never used here again.">
+            <ul className="border-t border-line">
+              {s.retired.map((r, i) => (
+                <li key={i} className="flex justify-between gap-4 border-b border-line py-2.5">
+                  <span className="min-w-0">
+                    <span className="font-medium">{r.name}</span>
+                    <span className="block text-[13px] text-muted">
+                      {r.reason}. {ago(r.closed_at)}
+                    </span>
+                  </span>
+                  <span className={cn("shrink-0 font-semibold", tone(r.came_out - r.put_in))}>{moneyChange(r.came_out - r.put_in)}</span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+      </div>
+
+      {ask === "team" && <TeamDialog space={s} onClose={() => setAsk("")} onDone={() => void reload()} />}
+      {ask === "cash" && (
+        <Dialog title="Cash out?" onClose={() => setAsk("")}>
+          <p className="text-soft">It sells everything at the next available price and stops. You can start it again later.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button look="quiet" onClick={() => setAsk("")}>
+              Keep going
+            </Button>
+            <Button look="danger" onClick={() => act("cash-out", "Selling everything")}>
+              Sell everything
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      {ask === "remove" && (
+        <Dialog title="Remove this space?" onClose={() => setAsk("")}>
+          <p className="text-soft">It disappears from the desk. Its records stay on this computer.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button look="quiet" onClick={() => setAsk("")}>
+              Keep
+            </Button>
+            <Button
+              look="danger"
+              onClick={() =>
+                del(`/missions/${s.id}`)
+                  .then(() => router.push("/spaces"))
+                  .catch((e: Error) => {
+                    setProblem(e.message);
+                    setAsk("");
+                  })
+              }
+            >
+              Remove space
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      <p className="mt-10 text-[13px] text-muted">
+        No model or backtest can promise a profit.{" "}
+        <Link href="/spaces" className={cn(buttonClass("quiet", true), "h-auto px-0")}>
+          All spaces
+        </Link>
+      </p>
+    </Page>
+  );
+}
+
+export default function AiSpacePage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <Inner />
+    </Suspense>
+  );
+}

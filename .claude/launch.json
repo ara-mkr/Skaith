@@ -1,0 +1,44 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "HELIX_DATA_DIR=data/dev",
+        "uv",
+        "run",
+        "--project",
+        "core",
+        "uvicorn",
+        "helix.api.main:app",
+        "--app-dir",
+        "core",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8010",
+        "--reload",
+        "--reload-dir",
+        "core/helix"
+      ],
+      "port": 8010
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "NEXT_PUBLIC_API_URL=http://localhost:8010",
+        "npm",
+        "--prefix",
+        "web",
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3000"
+      ],
+      "port": 3000
+    }
+  ]
+}

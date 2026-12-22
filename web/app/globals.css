@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+/*
+  Petrol slate surfaces. Colour is spent on meaning only:
+  blue = the strategy, grey = the benchmark, green/red = money made or lost,
+  brass = sealed data, amber = needs attention.
+*/
+:root {
+  color-scheme: dark;
+  --ground: #0f181d;
+  --panel: #141f25;
+  --raised: #1b2931;
+  --line: #273740;
+  --line-strong: #3a4d58;
+  --ink: #e9eff1;
+  --soft: #b3c1c7;
+  --muted: #8b9ca4;
+  --strategy: #4a9bf0;
+  --up: #2fae8f;
+  --down: #e96f6b;
+  --seal: #d9b45b;
+  --warn: #e8a33d;
+}
+
+@theme inline {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-strategy: var(--strategy);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-seal: var(--seal);
+  --color-warn: var(--warn);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* One variable family: wide for headings, narrow for dense tables. */
+.type-wide {
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+.type-narrow {
+  font-stretch: 88%;
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+/* The seal: data nobody has looked at yet. */
+.seal-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--seal) 20%, transparent) 0 1px,
+    transparent 1px 7px
+  );
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.dialog-in {
+  animation: appear 140ms ease-out;
+}
+@keyframes unseal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.unseal {
+  animation: unseal 900ms cubic-bezier(0.65, 0, 0.2, 1) both;
+}
+@keyframes working {
+  50% {
+    opacity: 0.35;
+  }
+}
+.working {
+  animation: working 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

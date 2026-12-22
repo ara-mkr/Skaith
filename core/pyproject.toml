@@ -1,0 +1,80 @@
+[build-system]
+requires = ["hatchling>=1.25,<2.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "helix-quant"
+version = "0.1.0"
+description = "Self-hosted AI quant trading system with honest backtesting and deterministic risk controls."
+requires-python = ">=3.12,<3.14"
+license = { text = "MIT" }
+dependencies = [
+    "alpaca-py>=0.33,<1.0",
+    "apscheduler>=3.10,<4.0",
+    "argon2-cffi>=23.1,<26.0",
+    "ccxt>=4.4,<5.0",
+    "cryptography>=43.0",
+    "duckdb>=1.1,<2.0",
+    "fastapi>=0.115,<1.0",
+    "httpx>=0.27,<1.0",
+    "joblib>=1.4,<2.0",
+    "lightgbm>=4.5,<5.0",
+    "polars>=1.14,<2.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "pyarrow>=18.0,<24.0",
+    "pydantic>=2.9,<3.0",
+    "pydantic-settings>=2.6,<3.0",
+    "pyotp>=2.9,<3.0",
+    "scikit-learn>=1.5,<2.0",
+    "sqlalchemy>=2.0,<3.0",
+    "uvicorn[standard]>=0.32,<1.0",
+]
+
+[project.scripts]
+helix = "helix.cli:main"
+
+[dependency-groups]
+desktop = [
+    "pyinstaller>=6.11,<7",
+    "pywebview>=5.3,<7",
+]
+dev = [
+    "hypothesis>=6.115,<7.0",
+    "mypy>=1.13,<2.0",
+    "pytest>=8.3,<9.0",
+    "pytest-cov>=6.0,<7.0",
+    "pytest-xdist>=3.6,<4.0",
+    "ruff>=0.8,<1.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["helix"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["helix"]
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["apscheduler.*", "alpaca.*", "ccxt.*", "joblib.*", "lightgbm.*", "sklearn.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+branch = true
+source = ["helix"]

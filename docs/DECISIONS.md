@@ -1,0 +1,146 @@
+# Design & Deviation Decisions
+
+## 2026-12-20 — Branch base for Phase 0
+- **Problem:** `main` only contains the initial commit; `PLAN.md`, `AGENTS.md`, `.env.example`, and `README.md` live on branch `initial-plan` (open PR #1).
+- **Fix:** Branched `phase-0-scaffolding` from `initial-plan` so Phase 0 builds directly on the plan and rules without rewriting or prematurely merging PR #1.
+
+## 2026-12-20 — `DATABASE_URL` default in `core/helix/config.py`
+- **Problem:** `.env.example` sets `DATABASE_URL=postgresql://helix:helix@postgres:5432/helix`, which only resolves inside Docker Compose.
+- **Fix:** `Settings.database_url` defaults to `sqlite:///./data/helix.db` when unset in local dev, matching `PLAN.md` Section 2 ("Postgres (SQLite in dev)"). `docker-compose.yml` explicitly supplies `postgresql://helix:helix@postgres:5432/helix` when `DATABASE_URL` is unset.
+
+## 2026-12-20 — Local `docker` and `gitleaks` availability
+- **Problem:** Neither Docker nor `gitleaks` is installed on the local development machine, so `docker compose up` and local secret scanning cannot execute directly here.
+- **Fix:** Added a `docker` smoke-test job (validate config, `docker compose up -d --build --wait`, curl `/health` and `/`, tear down) and a `security` (`gitleaks/gitleaks-action@v2`) job in `.github/workflows/ci.yml` so GitHub Actions verifies both on every push/PR.
+
+## 2026-12-20 — Worker liveness heartbeat path
+- **Problem:** Ruff rule `S108` flags hardcoded `/tmp` paths, and the worker container should not fail healthchecks if `./data` is mounted read-only.
+- **Fix:** `helix.worker.default_heartbeat_path()` uses `Path(tempfile.gettempdir()) / "helix_worker.heartbeat"` and the Docker Compose healthcheck uses `tempfile.gettempdir()` as well.
+
+## 2026-12-20 — `core/Dockerfile` `uv` version pinning
+- **Problem:** Local `uv` is `0.12.4`; pinning an older `uv` binary inside `core/Dockerfile` could fail to read newer `uv.lock` revisions.
+- **Fix:** `core/Dockerfile` installs `uv==0.12.4` via `pip` and runs `uv sync --no-dev --frozen` against the committed `core/uv.lock`.
+
+## 2026-12-20 — Phase 1 live Alpaca pull vs credentials
+- **Problem:** No `ALPACA_API_KEY`/`ALPACA_SECRET_KEY` are present in this environment, so pulling 10y daily / 2y 1m equity data from Alpaca cannot run unauthenticated here.
+- **Fix:** Implemented `AlpacaDataSource` (`alpaca-py`, `Adjustment.RAW`), `CcxtDataSource` (public, no key needed), `PolygonDataSource`, `news.py`, `SecEdgarSource`, and `FredDataSource` with comprehensive mock-transport/fake-client tests and a Hypothesis property test proving `known_time <= as_of`. Live pull acceptance remains documented as pending user credentials (and `ccxt` public connectivity tested where available).
+
+## 2026-12-20 — Conservative `known_time` defaults for bars, filings, and FRED
+- **Problem:** Market bars, SEC filings without `acceptanceDateTime`, and FRED observations only carry open/date timestamps; setting `known_time = event_time` introduces intra-bar / intra-day look-ahead.
+- **Fix:** Bars set `known_time = event_time + timeframe.duration` (and `ccxt` drops unclosed trailing candles). Filings without `acceptanceDateTime` and FRED observations set `known_time` to `23:59:59Z` of their filing/vintage date (`max(obs_date, realtime_start)`).
+
+## 2026-12-20 — Stacked PRs (`phase-1-data-layer` off `phase-0-scaffolding`)
+- **Problem:** PR #1 (`initial-plan`) and PR #2 (`phase-0-scaffolding`) are open and unmerged.
+- **Fix:** Branched `phase-1-data-layer` from `phase-0-scaffolding` without force-merging earlier PRs.
+
+## 2026-12-20 — `.gitignore` `data/` masked `core/helix/data/`
+- **Problem:** The original unanchored `data/` pattern in `.gitignore` matched the Python package `core/helix/data/`, preventing it from being tracked in git.
+- **Fix:** Anchored it to `/data/` (and keep `core/data/` ignored if created) so only runtime Parquet/DuckDB directories are ignored.
+
+## 2026-12-20 — Phase 2 cross-check without adding `vectorbt` dependency
+- **Problem:** `PLAN.md` Section 1 notes `vectorbt` uses Apache-2.0 + Commons Clause (research only), and `AGENTS.md` limits copied/bundled code strictly to MIT, Apache-2.0, or BSD.
+- **Fix:** Verified SMA(5, 20) crossover and buy-and-hold against independent hand-calculation reference loops in `core/tests/test_backtest_engine.py` (< 0.1% and < 0.05% error) without adding `vectorbt` to `core/pyproject.toml`.
+
+## 2026-12-20 — Phase 4 TreeSHAP via LightGBM native `pred_contrib=True`
+- **Problem:** The standalone `shap` package pulls heavy transitive dependencies (e.g., `numba`/`llvmlite`) that frequently lag behind new Python minor releases.
+- **Fix:** Used LightGBM's built-in exact TreeSHAP engine (`booster.predict(features, pred_contrib=True)`) directly inside `helix/ml/meta_model.py`, keeping dependencies minimal and exact.
+
+## 2026-12-20 — Phase 5 LLM adapters over `httpx` REST endpoints
+- **Problem:** Bundling four vendor SDKs (`anthropic`, `openai`, `google-genai`, `ollama`) adds substantial version churn and transitive dependencies.
+- **Fix:** Implemented thin, strictly typed `httpx` REST adapters behind the single `LLMProvider` protocol in `helix/ai/providers/adapters.py`, using current verified API model IDs (`claude-sonnet-5-5`, `gpt-6.2-sol`, `gemini-4-hydrogen`, Ollama `llama3.2`) and clean `httpx.MockTransport` unit tests.
+
+## 2026-12-20 — Phase 7 5-day unattended Alpaca paper soak
+- **Problem:** Running 5 consecutive trading days unattended on Alpaca paper requires real Alpaca paper keys and 5 calendar trading days of wall-clock uptime.
+- **Fix:** Built and deterministically verified `PaperSimBroker`, `AlpacaBroker` (paper default), `CcxtBroker` (sandbox default), 3-gate live lock, persisted idempotent `OrderManager` restart recovery (zero duplicates), minute-cadence `reconcile_positions` (halt + alert on drift), and `TradingLoop`. The live 5-day Alpaca paper soak remains documented as pending user credentials and elapsed trading days.
+
+## 2026-12-20 — Phase 8 chart renderer (`lightweight-charts` v5 Apache-2.0)
+- **Problem:** LuxAlgo Vela's Pine addon is AGPL-3.0 (explicitly forbidden) and `PLAN.md` Section 1 designates `tradingview/lightweight-charts` (Apache-2.0 with attribution link) as the approved fallback canvas renderer.
+- **Fix:** Integrated `lightweight-charts@^5.4.0` directly on `/chart` with candlestick, volume histogram, SMA 20, AI sentiment pane, entry/exit markers, 100k-bar stress selector, WebSocket status, required TradingView attribution link, and entry in `THIRD_PARTY_NOTICES.md`.
+
+## 2026-12-20 — Phase 8 Playwright / Lighthouse headless browser execution
+- **Problem:** Installing full Playwright Chromium binaries inside CI slows every PR and isn't pre-installed locally.
+- **Fix:** Added `web/playwright.config.ts` and `web/tests/dashboard.spec.ts` covering all 7 routes and the kill-switch modal; live Chromium E2E and Lighthouse ≥ 90 audits remain documented as ready to execute against a running stack.
+
+## 2026-12-21 — Terminal UI Redesign (TradingView / Vela Dark Palette, zero glow)
+- **Problem:** The initial Phase 8 dashboard used generic `#09090b`/`#0f0f12` zinc cards with glowing emerald/rose/amber/purple badges, a wide `w-52` sidebar, and a boxed 460px chart page.
+- **Fix:** Replaced the entire dashboard shell and all 7 routes with the flat TradingView/Vela dark palette (`#131722` canvas, `#161A25` panels, `#1E222D` elevated surfaces, `#2A2E39` 1px hairlines, `#2962FF` single cobalt accent, `#089981`/`#F23645` semantic market colors), `Inter` + `JetBrains Mono` typography (`tabular-nums`), a compact collapsible `48px` icon rail, `40px` utility bar with instant `⌘K` symbol/command palette, full-bleed `/chart` terminal workbench (left drawing/tool strip, OHLCV crosshair legend, EMA/SMA/BB/VWAP/RSI/Sentiment overlays, horizontal price levels, bottom Strategy Tester/Audit/Levels drawer, right Watchlist/AI Analyst/Signals dock), interactive `lightweight-charts` equity vs benchmark & drawdown reports, monthly return heatmap, interactive Phase 9 Promotion Gate evaluator, and editable Risk Limits form with `confirm_loosen` guard.
+- **API enrichments:** Added `timeframe` query parameter to `GET /api/v1/bars`, added `GET /api/v1/watchlist` computing metrics/sparklines from the same deterministic demo bars plotted on `/chart`, and enriched `run_demo_backtest` with `benchmark_curve`, `drawdown_curve`, `monthly_returns`, and `trades` derived strictly from the Phase 2 `BacktestEngine`. All demo feeds remain visibly marked `DEMO`.
+- **License note:** Continued using `tradingview/lightweight-charts` (Apache-2.0, with required attribution link); LuxAlgo Vela's AGPL-3.0 Pine addon remains excluded.
+
+## 2026-12-21 — Quant Spaces (Isolated Paper-Only Sleeves with Auto-Cooldown & Post-Mortems)
+- **Problem:** User asked for multiple independent funded "spaces/accounts" where the bot allocates capital, liquidates and re-enters continuously, notifies on losses/depletion, and pauses to analyze what went wrong — without compromising `AGENTS.md` hard rules.
+- **Fix:** Added `core/helix/spaces/manager.py` (`SpaceManager`), `/api/v1/spaces*` REST endpoints, `core/tests/test_spaces.py`, and `/spaces` dashboard route. Spaces are hard-locked to `mode="paper"` with unlevered cash limits (`<= 1x`), deterministic signals (never an LLM placing orders directly), persisted JSON state (`helix_data_dir/spaces.json`), automatic flatten-to-cash circuit breakers (`max_loss_streak`, `max_drawdown_pct`, `min_equity_floor`), `AlertDispatcher` + `AuditLog` notifications, and structured deterministic post-mortem diagnostics (`analyst_mode="deterministic_rules"`). No guaranteed returns are claimed, and live capital stays gated behind Phase 9.
+
+## 2026-12-21 — Free Feeds, API Firewall, Zero-Custody Funding, Quant Playbook & Installable App
+- **Zero-key real market data:** Added `core/helix/data/sources/free_market.py` pulling live public OHLCV bars from Kraken (`BTC/USD`, `ETH/USD`, `SOL/USD`) and Yahoo Finance (`SPY`, `QQQ`, `AAPL`, etc.), plus live Fear & Greed (Alternative.me) and ECB FX rates (Frankfurter), cached in memory with graceful fallback to `demo` when offline or rate-limited. All responses label exact `source` (`kraken_public`, `yahoo_public`, or `demo`).
+- **Funding (zero-custody):** Helix never collects card/bank credentials or holds customer deposits. Users deposit directly at regulated brokers and supply **trade-only** API keys with withdrawals disabled; virtual top-up/withdrawal inside paper Quant Spaces uses `POST /api/v1/spaces/{id}/transfer`. Live orders remain locked behind Phase 7/9.
+- **Security & firewalls:** Added `SecurityFirewallMiddleware` (`core/helix/api/security.py`) with CIDR IP allowlist (`HELIX_ALLOWED_IPS`), sliding-window rate limiting (`10/min` login, `240/min` API), `2 MB` body cap, strict security headers, and optional strict bearer-session enforcement (`HELIX_REQUIRE_AUTH=true`), plus `deploy/firewall-ufw.sh`, `deploy/fail2ban-helix.conf`, hardened `deploy/Caddyfile`, and `docs/SECURITY.md`.
+- **Quant Playbook (honest framing):** Added `core/helix/ai/quant_playbook.py` (6 institutional research chapters covering microstructure, multiple testing/DSR/PBO, Fractional Kelly/vol targeting, alpha families, red-team checks, and post-mortems) injected into `ResearchAssistant`/`TradeExplainer` prompts alongside an inline AI provider/model selector on `/ai`. No prompt guarantees trading profits, and LLMs never place orders.
+- **Downloadable app:** Added PWA service worker (`web/public/sw.js`), one-click Chromium install prompt (`InstallAppButton`), and cross-platform standalone app launchers (`desktop/launch-macos.command`, `launch-windows.bat`, `launch-linux.sh`).
+
+## 2026-12-21 — Multi-Model AI Ensemble Router, Local Model Discovery & Subscription CLIs
+- **Multi-model combining:** Added `core/helix/ai/ensemble_router.py` supporting `single`, `cascade` (fast/free primary → deep secondary on short/uncertain/failed replies), `blend` (primary draft → secondary red-team critic checking overfitting, costs, and Kelly sizing), and `vote` (parallel responses with lexical agreement score), plus full per-step latency/token trace. Supports any custom model ID (never hardcoding nonexistent fictional model names).
+- **Local models:** Added `OpenAICompatibleProvider` (LM Studio, vLLM, llama.cpp, OpenRouter) and read-only `discover_local_models()` probing Ollama `/api/tags` and optional `LOCAL_LLM_BASE_URL/models` (`1.5s` timeout). Local Ollama models work out of the box at `$0/token`.
+- **Subscriptions honesty & security:** Consumer chat subscriptions (Claude Pro/Max, ChatGPT Plus/Pro, Gemini Advanced) do not expose reusable headless API keys for third-party web apps, and Helix never scrapes browser cookies or reads CLI token/keychain files. `detect_cli_subscriptions()` reports binary presence only (`claude`, `codex`, `gemini`, `ollama`) alongside official docs links; 24/7 headless VPS deployments use developer API keys or free local Ollama.
+
+## 2026-12-21 — One interpreter, real data, and evidence instead of demos (`feat-pro-terminal`)
+- **Problem:** The dashboard ran on a seeded random walk. Its SPY closed at 485 when the real one closed at 731. The chart's "AI sentiment" pane was a sine wave and its trade arrows were fixed positions. Spaces traded invented bars, the overview was hardcoded, nothing ran in the background, and daily-loss and drawdown limits could never trigger.
+- **Fix:** `HistoryStore` provides real adjusted closed bars or an error, never a stand-in. A validated `StrategySpec` is run by one interpreter in both the backtest and the desk. All demo endpoints and generated prices are gone from the API.
+- **`ctx.data.feature(...)`:** `AGENTS.md` says strategies see data only through `ctx.data.get(..., as_of=ctx.now)`. Building a DataFrame per bar is too slow for hundreds of runs, so a second accessor returns one row of a precomputed indicator under the same `as_of` guard. Two tests protect it: indicators must not change when later bars are removed, and neither may any strategy's past decisions.
+- **PBO is reported only for searches.** Among near-identical neighbours of one strategy it tends to 50% whatever the truth, so it would fail good strategies at random. Where no selection happened, the promotion gate treats it as not applicable; the deflated Sharpe still applies.
+- **The seal date is pinned per symbol set** the first time it is studied. A moving 80/20 split would leak a few sealed days into research every week.
+- **Attempts are counted per symbol set, not per strategy type,** because they all draw on the same data.
+
+## 2026-12-21 — Spaces rebuilt; reviews; broker route
+- **Replaced** `spaces/manager.py` and its tests. The new desk decides on closed bars and fills only at a quote struck after the decision while the market is open. Moving money into an existing space was dropped, because it made its return figure meaningless; open another space instead.
+- **Sells skip the desk's loss checks** since spaces are long-only and a sale always reduces risk. Otherwise a loss limit could trap money in the market. The kill switch still blocks ordinary sells; "stop and sell everything" overrides it.
+- **Reviews decide by fixed rules.** The model may explain a loss, not judge it. An answer containing a figure that is not in the facts is discarded. So is one that argues against the loss limit: in a staged crash a local 9B model called a correct stop a mistake and advised trusting larger losses, and lessons are fed to the copilot.
+- **Real money:** implemented and gated as in Phase 7 and 9, plus a passcode, separate keys, reconciliation and tighter limits. It has been tested only against a fake broker. No request has been sent to Alpaca, paper or live.
+- **Crypto stays off the broker** because Alpaca takes its fee in the coin, which breaks exact reconciliation.
+
+## 2026-12-21 — Interface and desktop app
+- **Rebuilt** the interface with one visual language. Routes are now `/`, `/copilot`, `/research`, `/report`, `/search`, `/spaces`, `/space`, `/chart`, `/activity`, `/settings`. Ids are query parameters so that the site can be exported as static files.
+- **Removed** the service worker, which could serve an outdated page after an update.
+- **The ensemble router** remains available through the API and has no screen; the copilot replaced it.
+- **Desktop:** the engine and a native web view in one process (pywebview, BSD-3-Clause), packaged with PyInstaller. PyInstaller is GPL-2.0 with an exception that allows shipping apps under any license; it is a build tool and none of its source is copied here.
+- **Default Claude model** is now `claude-opus-5-6`, and the answer limit went from 1,024 to 16,000 tokens, since the model's thinking counts towards it.
+- **Logo:** an original drawing, a brain-shaped connectome crossed by a rising price path, generated by `desktop/brand/make_logo.py`. It does not reuse any other product's artwork.
+- **Container data folder:** on a fresh Linux host Docker created `./data` as root, so the app user could never save anything there. The image now fixes ownership at start and then drops root with `setpriv`.
+
+## 2026-12-21 — AI spaces (`feat-ai-spaces`)
+- **Request:** give an AI a small amount of money, let it grow by any means, shut it down if it loses everything, no debt.
+- **"Any means" is every market the app can price and test:** crypto, cross-asset ETFs, sectors and index funds, long only and
+  unlevered. Unlevered is what makes "no debt" true. The curated single-stock list is left out because today's winners were
+  picked with hindsight.
+- **Models write strategies as data and may veto. They never place an order,** so `AGENTS.md` holds. Fixed rules decide what
+  passes, how large it is and when it stops.
+- **A pot owns ordinary spaces.** Decisions, fills, fees and limits are the tested desk code. The pot adds funding, collection
+  and a floor. Sleeves are saved after the money has left the pot, or removed after it has come back, so a crash can leave an
+  orphan sleeve, which the next start deletes, but cannot create or lose money.
+- **AI spaces are ring-fenced from the desk's loss limits.** A pot is allowed to lose nearly everything, and it must not trip the
+  desk's kill switch by doing so. The kill switch still stops AI spaces.
+- **Ranking is by growth minus one standard error,** since the job is growth. Raw growth would reward the luckiest gambler.
+- **The rehearsal** replays the act of picking a winner each quarter with past data only. Odds are built from it and not from the
+  winner's own backtest, and half the average gain is removed: models have read about the past, and the assets are known to have
+  survived.
+- **Repeating a search on fixed history finds luck eventually.** Attempts are counted across all rounds, and a generated or
+  model-written strategy must beat what luck alone would reach after that many (deflated Sharpe of at least 50%). Published
+  strategies are exempt because they predate the search.
+- **Runners-up:** only published and model-written ideas get a second hearing, three at most. Trying generated ideas until one
+  passes would defeat the checks.
+- **The earliest seal binds a whole contest.** Ideas on fewer symbols can have an earlier seal date, and selection used to read
+  past it. Fixed in `StrategySearch`, with a test.
+- **Real money:** not available to an AI space. A strategy inside one can take the existing route with every existing condition.
+
+## 2026-12-21 — Subscriptions, OpenRouter and pairs
+- **Changed:** the earlier decision was to detect subscription apps but never use them. The Claude Code and Codex documentation both
+  describe running those apps non-interactively with the user's own sign-in, so the app now starts them, unmodified, for the user
+  sitting at the computer. It never reads or stores a login. They are never chosen automatically.
+- **Before selling this app or running it for others,** Anthropic requires agreeing to its Commercial Terms to run Claude Code
+  inside a product, and forbids offering claude.ai login or routing requests through users' plans on their behalf.
+- **Gemini CLI is left out** because Google's terms prohibit third-party software from using its login. Use a key or OpenRouter.
+- **Pairs** cost three calls instead of one. Nothing here has shown that a pair earns more than a single model; running one of each
+  is how to find out.
+
+## 2026-12-21 — New name
+- **quAIntitative** everywhere a person reads it. The Python package, `HELIX_` settings and the bundle identifier keep their names, so
+  settings files, scripts and saved data keep working. An existing `Helix` data folder is used where it is.

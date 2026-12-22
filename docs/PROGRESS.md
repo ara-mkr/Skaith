@@ -1,0 +1,46 @@
+# quAIntitative Build Progress
+
+All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (#2 → #11).
+
+| Phase | Branch | PR | Status |
+|---|---|---|---|
+| 0 — Scaffolding | `phase-0-scaffolding` | #2 | Done (4/4 CI green) |
+| 1 — Data layer | `phase-1-data-layer` | #3 | Done (4/4 CI green; live `ccxt` Kraken smoke test passed) |
+| 2 — Backtesting engine | `phase-2-backtest-engine` | #4 | Done (4/4 CI green; **100% branch coverage on `fills.py`**) |
+| 3 — Validation & anti-overfitting | `phase-3-validation` | #5 | Done (4/4 CI green) |
+| 4 — Strategy library & ML | `phase-4-strategies-ml` | #6 | Done (4/4 CI green; honest WF report in `docs/STRATEGIES.md`) |
+| 5 — AI layer | `phase-5-ai-layer` | #7 | Done (4/4 CI green) |
+| 6 — Portfolio & risk engine | `phase-6-portfolio-risk` | #8 | Done (4/4 CI green; **100% branch coverage on `helix/risk/`**) |
+| 7 — Execution & live loop | `phase-7-execution-live` | #9 | Done (4/4 CI green) |
+| 8 — Dashboard | `phase-8-dashboard` | #10 | Done (4/4 CI green; `lightweight-charts` v5 + 7 routes + PWA) |
+| 9 — Promotion gate & deployment | `phase-9-promotion-deploy` | #11 | Done (4/4 CI green) |
+| UI Redesign — Trading Terminal (Loop 1) | `ui-redesign-terminal` | #12 | Done (4/4 CI green; flat TradingView/Vela workbench) |
+| UI Polish — Multi-Chart & Power Tools (Loop 2) | `ui-terminal-v2` | #13 | Done (4/4 CI green; split grid, MACD, compare, CSV, resize, shortcuts, toasts) |
+| Quant Spaces — Paper Sleeves & Auto-Cooldown | `feat-quant-spaces` | #14 | Done (4/4 CI green; + `127.0.0.1` CORS fix) |
+| Production Hardening — Free Feeds, Firewall, Funding, Playbook, PWA | `feat-production-hardening` | #15 | Done (4/4 CI green) |
+| AI Multi-Model Router — Ensemble, Local Discovery & Subscriptions | `feat-ai-router-ensemble` | — | Done; included in the next row |
+| Real data, evidence engine, copilot, spaces, reviews, broker route, new interface, Mac app | `feat-pro-terminal` | See GitHub | Done; see the open items below |
+| AI spaces, model pairs, subscriptions, OpenRouter, new name | `feat-ai-spaces` | See GitHub | Done; see the open items below |
+
+## Open after `feat-ai-spaces`
+- AI spaces have run real rounds with real models and prices, but no space has yet lived through weeks of trading. The
+  first honest measure of any model is its forward result, and that takes time.
+- The Claude subscription route is tested against recorded answers. The sign-in on the development computer had expired,
+  so no live answer has come through it. The ChatGPT route has answered live.
+- OpenRouter is tested against recorded answers, and its public model list was read live. No key was available.
+- AI spaces use simulated money only.
+
+## Open after `feat-pro-terminal`
+- The broker route has only been tested against a fake broker. It needs an Alpaca paper key and a few days of running before anyone relies on it.
+- Spaces have not yet run through a live market session.
+- The Mac app is not signed or notarised, which needs a paid Apple developer account.
+- Windows and Linux builds of the desktop app are untested.
+- No sealed data has been opened. That is the user's decision, once per strategy.
+
+## External / User-Action Items Remaining
+These items require user API keys, a live VPS, Chromium, or elapsed calendar trading days:
+1. Live 10y daily / 2y 1m **Alpaca** data pull (`ALPACA_API_KEY` / `ALPACA_SECRET_KEY`).
+2. 5 trading days unattended **Alpaca paper** soak (and ≥ 30 days paper trading before any live promotion).
+3. Headless Chromium Playwright execution and Lighthouse ≥ 90 check against a running stack.
+4. Fresh VPS provisioning test (< 15 min) + live `pg_dump` / restore verification following `docs/RUNBOOK.md`.
+5. Opening the repo in a live GitHub Codespace.

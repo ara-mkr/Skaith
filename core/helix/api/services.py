@@ -1,0 +1,478 @@
+"""Long-lived application services shared by all API routes."""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import sys
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import IO, Any, Literal
+
+import httpx
+from pydantic import BaseModel, Field, ValidationError
+
+from helix.ai.copilot import Copilot, ProviderChoice, over_budget
+from helix.ai.ensemble_router import EnsembleConfig
+from helix.ai.fusion import FusedProvider
+from helix.ai.local_discovery import discover_local_models
+from helix.ai.providers.adapters import (
+    DEFAULT_ANTHROPIC_MODEL,
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_OPENAI_MODEL,
+    DEFAULT_OPENROUTER_MODEL,
+    AnthropicProvider,
+    GeminiProvider,
+    OllamaProvider,
+    OpenAICompatibleProvider,
+    OpenAIProvider,
+    openrouter,
+    openrouter_models,
+)
+from helix.ai.providers.base import LLMProvider
+from helix.ai.providers.subscription import PLANS, model_label
+from helix.api.passcode import Passcode
+from helix.audit.log import AuditLog
+from helix.config import Settings
+from helix.data.history import HistoryStore
+from helix.execution.alerts import AlertDispatcher
+from helix.fsio import atomic_write_text
+from helix.missions.keeper import MissionKeeper
+from helix.missions.models import ModelRef, Team
+from helix.notify import Notice, NotificationCenter, NotifyPreferences
+from helix.research.evidence import EvidenceLab
+from helix.research.jobs import JobRunner
+from helix.research.search import StrategySearch
+from helix.risk.kill_switch import KillSwitch
+from helix.risk.limits import RiskLimits
+from helix.spaces.desk import DESK_LIMITS, PaperDesk
+from helix.spaces.review import LossReviewer
+from helix.spaces.venue import AlpacaVenue, Venue, VenueId
+
+logger = logging.getLogger(__name__)
+AIProviderId = Literal[
+    "auto",
+    "anthropic",
+    "openai",
+    "gemini",
+    "openrouter",
+    "claude_plan",
+    "chatgpt_plan",
+    "openai_compat",
+    "ollama",
+    "builtin",
+]
+# Subscriptions are left out: using someone's plan limits should be their decision.
+AUTO_ORDER = ("anthropic", "openai", "gemini", "openrouter", "openai_compat", "ollama")
+
+
+class AIChoice(BaseModel):
+    """Which model the app uses. `auto` takes the first one that is connected.
+
+    With a partner, both answer every question and the first one merges the two answers.
+    """
+
+    provider: AIProviderId = "auto"
+    model: str = Field(default="", max_length=120)
+    partner: ModelRef | None = None
+
+
+class Preferences(BaseModel):
+    """User choices that must survive a restart. Secrets live in the encrypted store instead."""
+
+    risk_limits: RiskLimits = Field(default_factory=lambda: DESK_LIMITS.model_copy())
+    ai: AIChoice = Field(default_factory=AIChoice)
+    ensemble: EnsembleConfig = Field(default_factory=EnsembleConfig)
+    notify: NotifyPreferences = Field(default_factory=NotifyPreferences)
+
+
+class PreferenceStore:
+    """JSON-backed preferences."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.path = Path(data_dir) / "preferences.json"
+        self._lock = threading.Lock()
+        self.current = Preferences()
+        if self.path.exists():
+            try:
+                self.current = Preferences.model_validate_json(
+                    self.path.read_text(encoding="utf-8")
+                )
+            except (OSError, ValidationError):
+                logger.warning("Preferences could not be read; using defaults")
+
+    def update(self, **changes: Any) -> Preferences:
+        with self._lock:
+            self.current = self.current.model_copy(update=changes)
+            atomic_write_text(self.path, self.current.model_dump_json(indent=2))
+            return self.current
+
+
+class DeskLock:
+    """Lets only one process trade a data directory, so orders can never be doubled."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.path = Path(data_dir) / "desk.lock"
+        self._handle: IO[str] | None = None
+
+    def acquire(self) -> bool:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        handle = self.path.open("a+")
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            handle.close()
+            return False
+        self._handle = handle
+        return True
+
+    def release(self) -> None:
+        if self._handle is not None:
+            self._handle.close()  # closing the file drops the lock
+            self._handle = None
+
+
+class Services:
+    """Wires the engine together once per process."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        data_dir = Path(settings.helix_data_dir)
+        self.preferences = PreferenceStore(data_dir)
+        self.audit = AuditLog(data_dir)
+        self.kill_switch = KillSwitch(data_dir, audit_log=self.audit)
+        self.history = HistoryStore(data_dir)
+        self.lab = EvidenceLab(data_dir, self.history)
+        self.search = StrategySearch(data_dir, self.lab)
+        self.jobs = JobRunner(data_dir)
+        self.passcode = Passcode(data_dir)
+        self.notices = NotificationCenter(
+            data_dir, preferences=lambda: self.preferences.current.notify
+        )
+        self.notices.channels.append(self._send_outside)
+        self.desk = PaperDesk(
+            data_dir,
+            history=self.history,
+            lab=self.lab,
+            audit=self.audit,
+            kill_switch=self.kill_switch,
+            limits=lambda: self.preferences.current.risk_limits,
+            notices=self.notices,
+            venues=self.venue,
+            on_halt=self._review_after_halt,
+            live_allowed=lambda: self.settings.helix_mode == "live",
+        )
+        self.reviewer = LossReviewer(
+            data_dir,
+            desk=self.desk,
+            lab=self.lab,
+            audit=self.audit,
+            notices=self.notices,
+            choose_provider=self.choose_provider,
+        )
+        self.copilot = Copilot(
+            data_dir=data_dir,
+            lab=self.lab,
+            search=self.search,
+            jobs=self.jobs,
+            audit=self.audit,
+            choose_provider=self.choose_provider,
+            daily_budget_usd=lambda: self.settings.llm_daily_budget_usd,
+            lessons=lambda: self.reviewer.lessons(8),
+        )
+        self.missions = MissionKeeper(
+            data_dir,
+            desk=self.desk,
+            lab=self.lab,
+            search=self.search,
+            audit=self.audit,
+            notices=self.notices,
+            kill_switch=self.kill_switch,
+            assemble=self.assemble,
+            within_budget=lambda c: (
+                not over_budget(self.audit, c[0].provider_name, self.settings.llm_daily_budget_usd)
+            ),
+            lessons=lambda: self.reviewer.lessons(8),
+            launch=self._launch_round,
+        )
+        self.desk.ledgers = self.missions.ledgers
+        self.desk.after_tick.append(self.missions.tick)
+        self.lock = DeskLock(data_dir)
+        self.is_primary = False
+        self.is_spectator = False  # another process trades this folder; look, do not touch
+        self._local: tuple[float, list[dict[str, Any]]] = (0.0, [])
+        self._plans: tuple[float, dict[str, tuple[bool, bool]]] = (0.0, {})
+        self._router_models: tuple[float, list[dict[str, str]]] = (0.0, [])
+
+    def start(self) -> None:
+        """Begin trading, unless another process already trades this data directory."""
+        self.is_primary = self.lock.acquire()
+        self.is_spectator = not self.is_primary
+        if self.is_primary:
+            self.missions.start()
+            self.desk.start()
+        else:
+            logger.warning("Another process owns this data directory; the desk stays idle")
+
+    def stop(self) -> None:
+        self.desk.stop()
+        self.jobs.shutdown()
+        self.lock.release()
+
+    # Trading connections -------------------------------------------------------------------
+
+    def _send_outside(self, notice: Notice) -> None:
+        AlertDispatcher.from_settings(self.settings).send(f"{notice.title}\n{notice.body}".strip())
+
+    def _review_after_halt(self, space_id: str) -> None:
+        self.start_review(space_id)
+
+    def venue(self, where: VenueId) -> Venue:
+        """Connect to the user's broker. The live endpoint takes only the live keys."""
+        cfg = self.settings
+        if where == "broker_live":
+            if not cfg.alpaca_live_enabled:
+                raise ValueError("Add your real-money Alpaca keys in Settings")
+            # A space opened earlier must still be able to sell after live mode is switched off.
+            opened = any(s.venue == "broker_live" for s in self.desk.list_spaces())
+            return AlpacaVenue(
+                cfg.alpaca_live_api_key.get_secret_value(),
+                cfg.alpaca_live_secret_key.get_secret_value(),
+                live=True,
+                gate_open=cfg.helix_mode == "live" or opened,
+            )
+        if not cfg.alpaca_enabled:
+            raise ValueError("Add your Alpaca paper keys in Settings")
+        return AlpacaVenue(
+            cfg.alpaca_api_key.get_secret_value(), cfg.alpaca_secret_key.get_secret_value()
+        )
+
+    def start_review(self, space_id: str) -> str:
+        """Queue a loss review and return its job id."""
+        name = self.desk.get(space_id).name
+        job = self.jobs.submit(
+            "review", f"Reviewing {name}", lambda report: self.reviewer.run(space_id, report)
+        )
+        return job.id
+
+    def _launch_round(self, mission_id: str) -> Callable[[], bool]:
+        """Queue one round of thinking and return a check for whether it is still alive."""
+        name = self.missions.get(mission_id).name
+        job = self.jobs.submit(
+            "ai_space",
+            f"{name} is thinking",
+            lambda report: self.missions.run_cycle(mission_id, report),
+        )
+
+        def active() -> bool:
+            try:
+                return self.jobs.get(job.id).status in {"queued", "running"}
+            except KeyError:
+                return False
+
+        return active
+
+    # AI connection -------------------------------------------------------------------------
+
+    def local_models(self) -> list[dict[str, Any]]:
+        """Installed Ollama chat models, best first. Cached briefly because the UI polls."""
+        if os.environ.get("HELIX_ENABLE_LIVE_OLLAMA", "1") == "0":
+            return []
+        at, rows = self._local
+        if time.monotonic() - at > 20 or not at:
+            found = discover_local_models(self.settings.ollama_base_url)["models"]
+            rows = [m for m in found if "embed" not in m["name"].lower()]
+            rows = rank_local_models(rows, total_memory_gb())
+            self._local = (time.monotonic(), rows)
+        return rows
+
+    def build_provider(self, provider: str, model: str) -> ProviderChoice | None:
+        """Instantiate one provider if it is connected."""
+        cfg = self.settings
+        built: LLMProvider
+        if provider == "anthropic" and cfg.anthropic_enabled:
+            built = AnthropicProvider(cfg.anthropic_api_key.get_secret_value())
+            return built, model or DEFAULT_ANTHROPIC_MODEL
+        if provider == "openai" and cfg.openai_enabled:
+            built = OpenAIProvider(cfg.openai_api_key.get_secret_value())
+            return built, model or DEFAULT_OPENAI_MODEL
+        if provider == "gemini" and cfg.gemini_enabled:
+            built = GeminiProvider(cfg.gemini_api_key.get_secret_value())
+            return built, model or DEFAULT_GEMINI_MODEL
+        if provider == "openrouter" and cfg.openrouter_enabled:
+            built = openrouter(cfg.openrouter_api_key.get_secret_value())
+            return built, model or DEFAULT_OPENROUTER_MODEL
+        if provider in PLANS and self.plans()[provider][1]:
+            plan = PLANS[provider]
+            return plan(), model or plan.default_model
+        if provider == "openai_compat" and (url := os.environ.get("LOCAL_LLM_BASE_URL", "")):
+            built = OpenAICompatibleProvider(url, os.environ.get("LOCAL_LLM_API_KEY", ""))
+            return built, model or built.default_model
+        if provider == "ollama" and (local := self.local_models()):
+            names = [m["name"] for m in local]
+            return OllamaProvider(cfg.ollama_base_url), model if model in names else names[0]
+        return None
+
+    def plans(self) -> dict[str, tuple[bool, bool]]:
+        """Per subscription: is the vendor's app installed, and is it signed in? Cached briefly."""
+        if os.environ.get("HELIX_ENABLE_PLANS", "1") == "0":
+            return dict.fromkeys(PLANS, (False, False))
+        at, found = self._plans
+        if time.monotonic() - at > 60 or not at:
+            found = {k: (p.path() is not None, p.signed_in()) for k, p in PLANS.items()}
+            self._plans = (time.monotonic(), found)
+        return found
+
+    def _lead(self) -> ProviderChoice | None:
+        """The user's main model, or None for the built-in assistant."""
+        want = self.preferences.current.ai
+        if want.provider == "builtin":
+            return None
+        if want.provider != "auto":
+            return self.build_provider(want.provider, want.model)
+        for name in AUTO_ORDER:
+            if choice := self.build_provider(name, ""):
+                return choice
+        return None
+
+    def choose_provider(self) -> ProviderChoice | None:
+        """What answers questions right now: one model, a fused pair, or None for the rules."""
+        lead, ref = self._lead(), self.preferences.current.ai.partner
+        partner = self.build_provider(ref.provider, ref.model) if ref else None
+        if lead is None or partner is None:
+            return lead or partner
+        if (lead[0].provider_name, lead[1]) == (partner[0].provider_name, partner[1]):
+            return lead  # a model agreeing with itself adds cost and nothing else
+        fused = FusedProvider(lead, partner)
+        return fused, fused.default_model
+
+    def assemble(self, team: Team) -> list[ProviderChoice]:
+        """The models of one AI space, each separate so that every one brings its own ideas."""
+        own = self.preferences.current.ai
+        lead = self.build_provider(team.lead.provider, team.lead.model) if team.lead else None
+        if team.lead is None:
+            lead = self._lead()
+        ref = team.partner or (own.partner if team.lead is None else None)
+        partner = self.build_provider(ref.provider, ref.model) if ref else None
+        out: list[ProviderChoice] = []
+        for choice in (lead, partner):
+            if choice and all(
+                (choice[0].provider_name, choice[1]) != (c[0].provider_name, c[1]) for c in out
+            ):
+                out.append(choice)
+        return out
+
+    def router_models(self) -> list[dict[str, str]]:
+        """What OpenRouter offers, refreshed every hour. Empty when it cannot be reached."""
+        at, rows = self._router_models
+        if not at or time.monotonic() - at > 3600:
+            try:
+                rows = openrouter_models()
+                self._router_models = (time.monotonic(), rows)
+            except (httpx.HTTPError, ValueError, KeyError) as exc:
+                logger.info("OpenRouter list unavailable: %s", type(exc).__name__)
+        return rows
+
+    def ai_status(self) -> dict[str, Any]:
+        """What the copilot will use right now, and what else could be connected."""
+        cfg, choice = self.settings, self.choose_provider()
+        local, plans = self.local_models(), self.plans()
+        return {
+            "preference": self.preferences.current.ai.model_dump(),
+            "active": (
+                {
+                    "provider": choice[0].provider_name,
+                    "model": model_label(choice[0].provider_name, choice[1]),
+                }
+                if choice
+                else {"provider": "builtin", "model": "rules"}
+            ),
+            "providers": [
+                _option("anthropic", "Claude", cfg.anthropic_enabled, DEFAULT_ANTHROPIC_MODEL),
+                _option("openai", "OpenAI", cfg.openai_enabled, DEFAULT_OPENAI_MODEL),
+                _option("gemini", "Gemini", cfg.gemini_enabled, DEFAULT_GEMINI_MODEL),
+                _option(
+                    "openrouter", "OpenRouter", cfg.openrouter_enabled, DEFAULT_OPENROUTER_MODEL
+                ),
+                *(
+                    {
+                        **_option(k, name, plans[k][1], PLANS[k].default_model),
+                        "kind": "plan",
+                        "installed": plans[k][0],
+                        "help": PLANS[k].sign_in,
+                    }
+                    for k, name in (
+                        ("claude_plan", "Claude subscription"),
+                        ("chatgpt_plan", "ChatGPT subscription"),
+                    )
+                ),
+                {
+                    **_option("ollama", "On this computer (Ollama)", bool(local), ""),
+                    "kind": "local",
+                    "installed": bool(local),
+                    "models": [m["name"] for m in local],
+                },
+            ],
+            "daily_budget_usd": cfg.llm_daily_budget_usd,
+        }
+
+
+def total_memory_gb() -> float:
+    """Installed memory, or 16 when it cannot be read."""
+    try:
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 1024**3
+    except (AttributeError, ValueError, OSError):  # Windows has no sysconf
+        return 16.0
+
+
+def rank_local_models(rows: list[dict[str, Any]], memory_gb: float) -> list[dict[str, Any]]:
+    """Largest comfortable model first; ones that would push the computer into swapping go last.
+
+    A model needs roughly its file size plus working space, and everything else on the computer
+    still needs room, so a quarter of memory is the most the automatic choice will take.
+    """
+    fits = [m for m in rows if m["size_gb"] <= memory_gb / 4]
+    heavy = [m for m in rows if m["size_gb"] > memory_gb / 4]
+    return [
+        *sorted(fits, key=lambda m: (-m["size_gb"], m["name"])),
+        *sorted(heavy, key=lambda m: (m["size_gb"], m["name"])),
+    ]
+
+
+def _option(pid: str, label: str, ready: bool, model: str) -> dict[str, Any]:
+    return {
+        "id": pid,
+        "label": label,
+        "ready": ready,
+        "default_model": model,
+        "kind": "key",
+        "installed": True,
+        "help": "",
+        "models": [],
+    }
+
+
+def spend_today(audit: AuditLog, day: str) -> float:
+    """Dollars spent on AI calls on an ISO date (UTC)."""
+    total = 0.0
+    for ev in audit.read_all(category="llm"):
+        cost = ev.payload.get("cost_usd", 0.0)
+        if ev.timestamp.date().isoformat() == day and isinstance(cost, int | float):
+            total += cost
+    return total
+
+
+def dump(model: BaseModel) -> dict[str, Any]:
+    """JSON-safe dict of a model."""
+    out: dict[str, Any] = json.loads(model.model_dump_json())
+    return out
