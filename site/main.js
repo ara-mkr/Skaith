@@ -485,7 +485,7 @@ if (!calm) {
   const box = $("#sealed");
   const canvas = $("canvas", box);
   const pen = canvas.getContext("2d");
-  const COUNT = 49;
+  const COUNT = 97;
   const frames = Array(COUNT).fill(null);
   let live = false, at = 0, drawn = -1, ready = 0;
   const near = new IntersectionObserver(([e]) => {
@@ -496,13 +496,11 @@ if (!calm) {
     const next = async () => {
       const i = order.shift();
       if (i === undefined) return;
-      const img = new Image();
-      img.src = `art/glass/${String(i).padStart(2, "0")}.webp`;
       try {
-        await img.decode();
-        frames[i] = img;
+        /* Decoded up front, so that drawing a frame never has to wait. */
+        frames[i] = await createImageBitmap(await (await fetch(`art/glass/${String(i).padStart(2, "0")}.webp`)).blob());
         drawn = -1;
-        if (++ready === 7) box.classList.add("ready");
+        if (++ready === 13) box.classList.add("ready");
       } catch { /* the still stays */ }
       next();
     };
@@ -523,13 +521,13 @@ if (!calm) {
     const r = box.getBoundingClientRect();
     const goal = clamp(-r.top / (r.height - innerHeight)) * (COUNT - 1);
     at = mix(at, goal, 0.16);
-    if (Math.abs(at - drawn) > 0.004 && ready >= 7) {
+    if (Math.abs(at - drawn) > 0.004 && ready >= 13) {
       drawn = at;
       const low = nearest(Math.floor(at), -1);
       const high = nearest(Math.ceil(at), 1);
       const paint = (i, a) => {
         if (i < 0) return;
-        const { naturalWidth: w, naturalHeight: h } = frames[i];
+        const { width: w, height: h } = frames[i];
         const s = Math.max(canvas.width / w, canvas.height / h);
         pen.globalAlpha = a;
         pen.drawImage(frames[i], (canvas.width - w * s) * mix(0.5, 0.72, at / (COUNT - 1)), (canvas.height - h * s) / 2, w * s, h * s);
