@@ -78,7 +78,7 @@ export async function loadDays(url, step = 1) {
 
 export class Dust {
   constructor(canvas, count) {
-    const gl = (this.gl = canvas.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance" }));
+    const gl = (this.gl = canvas.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true }));
     if (!gl) throw new Error("no WebGL2");
     this.canvas = canvas;
     this.count = count;
@@ -144,6 +144,7 @@ export class Dust {
     this.canvas.width = Math.round(w * ratio);
     this.canvas.height = Math.round(h * ratio);
     this.ratio = ratio;
+    this.grow = clamp(Math.sqrt(w * h) / 1400, 1, 2.4); // points keep their share of a very large screen
     this.aspect = w / h;
   }
 
@@ -209,7 +210,7 @@ export class Dust {
 
     gl.useProgram(this.drawP.p);
     view(this.drawP);
-    gl.uniform1f(this.drawP.at.u_ratio, this.ratio);
+    gl.uniform1f(this.drawP.at.u_ratio, this.ratio * this.grow);
     gl.uniform1f(this.drawP.at.u_shade, this.shade);
     gl.uniform1f(this.drawP.at.u_sweep, this.snap ? 99 : ((this.time * 0.32) % 7) - 3.2);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -387,8 +388,9 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       const mid = box.y + free / 2;
       const step = box.w * 0.27;
       const cx = box.x + box.w / 2;
-      const seats = won.map((d, k) => ({ d, x: small ? cx + (k ? 1 : -1) * step : cx + (k ? 0.45 : -2) * r, y: small ? mid - r * 0.35 : mid, r }));
-      seats.push({ d: veto, x: cx + (small ? 0 : r * 2.5), y: small ? mid + r * 1.75 : mid + r * 0.5, r: r * 0.36 });
+      const apart = Math.max(r, 74); // room for the names on a short screen
+      const seats = won.map((d, k) => ({ d, x: small ? cx + (k ? 1 : -1) * step : cx + (k ? 0.45 : -2) * apart, y: small ? mid - r * 0.35 : mid, r }));
+      seats.push({ d: veto, x: cx + (small ? 0 : apart * 2.5), y: small ? mid + r * 1.75 : mid + r * 0.5, r: r * 0.36 });
       const rest = rows(ideas.filter((d) => d.state < 2), { x: box.x, y: box.y + box.h * 0.93, w: box.w, h: box.h * 0.07 }, 16);
       return balls(seatsFrom([...seats, ...rest], (s) => (s.d === veto ? { color: AMBER } : { shine: s.d.state === 3 ? 1 : 0.3 })), (d) => (d.state === 3 ? 900 : d.state === 2 ? 110 : 2));
     },

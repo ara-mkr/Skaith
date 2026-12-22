@@ -1,6 +1,7 @@
 import { Dust, loadDays, makeLayouts } from "./dust.js";
 import Lenis from "./vendor/lenis.js";
 
+document.documentElement.classList.add("run");
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -13,9 +14,22 @@ const { reports, checks, odds } = window.ROUND;
 const ideas = window.ROUND.ideas.map(([name, kind, by, market, growth, fall, sharpe, state], i) => ({ name, kind, by, market, growth, fall, sharpe, state, i }));
 const RESULTS = ["Beaten", "Checked, no money", "Vetoed", "Got money"];
 const author = (d) => (d.by === "Generated" ? "Random" : d.by);
+/* Styles go in through the object model, so the page's policy needs no inline styles. */
+const css = (el, text) => text.split(";").forEach((rule) => {
+  const at = rule.indexOf(":");
+  if (at > 0) el.style.setProperty(rule.slice(0, at).trim(), rule.slice(at + 1).trim());
+});
+const fill_in = (el, html) => {
+  el.innerHTML = html;
+  $$("[data-s]", el).forEach((n) => css(n, n.dataset.s));
+};
+const touch = matchMedia("(pointer: coarse)").matches;
+/* A small machine, or a visitor saving data, gets fewer points and no film. */
+const saving = !!navigator.connection?.saveData;
+const weak = saving || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
 
 /* Wheel scrolling with weight. Keyboards, touch and reduced motion keep the browser's own. */
-const lenis = calm ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 1.05, anchors: { offset: -60 }, autoRaf: true });
+const lenis = calm || touch ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 1.05, anchors: { offset: -60 }, autoRaf: true });
 
 /* Downloads name the visitor's system when it is one we build for. */
 const system = /Mac/.test(navigator.platform) && !navigator.maxTouchPoints ? "Mac" : /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent) ? "Linux" : "";
@@ -27,16 +41,25 @@ if (system) $$(".get:not(.small)").forEach((a) => (a.textContent = `Download for
   const glide = $(".glide");
   const preview = $(".preview");
   const triggers = $$("[aria-controls=sheet]");
-  preview.innerHTML = ["round", "views", "chart", "copilot", "checks", "veto"].map((n) => `<img data-n="${n}" alt="" loading="lazy" src="shots/${n}.webp">`).join("");
-  const show = (n) => $$("img", preview).forEach((i) => i.classList.toggle("on", i.dataset.n === n));
+  /* The menu's pictures are only fetched once somebody opens it. */
+  preview.innerHTML = ["round", "views", "chart", "copilot", "checks", "veto"].map((n) => `<img data-n="${n}" alt="">`).join("");
+  let wanted = "round";
+  const show = (n) => {
+    wanted = n;
+    $$("img", preview).forEach((i) => {
+      if (i.dataset.n === n && nav.classList.contains("open") && preview.offsetParent && !i.src) i.src = `shots/small/${n}.webp`;
+      i.classList.toggle("on", i.dataset.n === n);
+    });
+  };
   const open = (on) => {
     nav.classList.toggle("open", on);
     triggers.forEach((t) => t.setAttribute("aria-expanded", on));
+    if (on) show(wanted);
   };
   show("round");
   $$(".links > a, .links > button").forEach((el) =>
     el.addEventListener("pointerenter", () => {
-      glide.style.cssText = `opacity:1;width:${el.offsetWidth}px;transform:translateX(${el.offsetLeft}px)`;
+      css(glide, `opacity:1;width:${el.offsetWidth}px;transform:translateX(${el.offsetLeft}px)`);
       if (el.tagName === "A") open(false);
     }),
   );
@@ -87,11 +110,11 @@ function fallback() {
 }
 
 async function tell() {
-  const narrow = innerWidth < 760;
-  const data = await loadDays("days.bin.gz", narrow ? 2 : 1);
+  let narrow = innerWidth < 760;
+  const data = await loadDays("days.bin.gz", weak ? 4 : narrow || touch ? 2 : 1);
   const dust = new Dust($("canvas", stage), data.days.length);
   const tag = $(".tag");
-  const sharp = Math.min(devicePixelRatio || 1, 2);
+  const sharp = Math.min(devicePixelRatio || 1, weak ? 1.25 : 2);
   let ratio = sharp;
   let W, H, make, layers = [], view = "map", by = "growth", swap = 1, before = null, picked, progress = 0, live = true, hand = null, turn = -0.56, spin = 0, drag = null;
 
@@ -108,9 +131,10 @@ async function tell() {
   const space = (scene) => {
     const text = $(".wrap", scenes[scene]);
     const top = text.offsetTop + text.offsetHeight + (H < 700 ? 14 : 34);
-    const side = clamp(W * 0.05, 18, 80);
-    const w = Math.min(W - side * 2, 1280);
-    return { x: (W - w) / 2, y: top, w, h: Math.max(H - top - (narrow ? 34 : 56), 180) };
+    const em = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; // large screens scale everything up
+    const side = clamp(W * 0.05, 18, 80 * em);
+    const w = Math.min(W - side * 2, 1280 * em);
+    return { x: (W - w) / 2, y: top, w, h: Math.max(H - top - (narrow || H < 560 ? 40 : 56), H < 560 ? 110 : 180) };
   };
 
   const build = (made) => ({ ...made, buffers: dust.layout(made) });
@@ -122,14 +146,17 @@ async function tell() {
   }
 
   function showLabels() {
-    const { rules = [], ticks = [], foot, notes = [], heads = [], pivot } = picked;
+    const { rules = [], ticks = [], foot, notes: found = [], heads = [], pivot } = picked;
     const box = space(LAST);
     const low = Math.max(0, ...rules.map((r) => r.y));
-    labels.innerHTML = rules.map((r) => `<i style="top:${r.y}px;left:${box.x}px;width:${box.w}px"><b>${r.text}</b></i>`).join("")
-      + ticks.map((t) => `<span class="mid" style="left:${t.x}px;top:${low + 8}px">${t.text}</span>`).join("")
-      + (foot ? `<span style="left:${box.x + (narrow ? 38 : 64)}px;top:${low + 8}px">${foot}</span>` : "")
-      + (narrow ? "" : notes.map((n) => `<span class="aside" style="left:${n.x + 24}px;top:${n.y - 11}px">${n.text}</span>`).join(""))
-      + heads.map((h) => `<span class="mid head" style="left:${h.x}px;top:${h.y}px"><b>${h.count}</b>${narrow ? h.text.replace(" and more", "") : h.text}</span>`).join("");
+    /* Names never sit on top of each other. */
+    const notes = found.map((n) => ({ ...n })).sort((a, b) => a.y - b.y);
+    notes.forEach((n, i) => i && (n.y = Math.max(n.y, notes[i - 1].y + 24)));
+    fill_in(labels, rules.map((r) => `<i data-s="top:${r.y}px;left:${box.x}px;width:${box.w}px"><b>${r.text}</b></i>`).join("")
+      + ticks.map((t) => `<span class="mid" data-s="left:${t.x}px;top:${low + 8}px">${t.text}</span>`).join("")
+      + (foot ? `<span data-s="left:${box.x + (narrow ? 38 : 64)}px;top:${low + 8}px">${foot}</span>` : "")
+      + (narrow ? "" : notes.map((n) => `<span class="aside" data-s="left:${n.x + 24}px;top:${n.y - 11}px">${n.text}</span>`).join(""))
+      + heads.map((h) => `<span class="mid head" data-s="left:${h.x}px;top:${h.y}px"><b>${h.count}</b>${narrow ? h.text.replace(" and more", "") : h.text}</span>`).join(""));
     if (pivot) dust.pivot = pivot;
     wires.innerHTML = picked.axes ? picked.axes.map(([, , t]) => `<line/><text>${t}</text>`).join("") : "";
     digits.classList.toggle("on", view === "numbers");
@@ -147,9 +174,9 @@ async function tell() {
   function names() {
     const line = (d, where, cls = "") => {
       const s = where.seats[d.i].px;
-      return `<p class="${cls}" style="left:${s.x}px;top:${s.y + s.r * 1.16}px">${d.name.split(narrow && !cls ? /[:,]/ : ":")[0]}<span>${d.state === 2 ? "Vetoed by ChatGPT" : cls ? `${author(d)}, ${d.market.split(",")[0].toLowerCase()}` : author(d)}</span></p>`;
+      return `<p class="${cls}" data-s="left:${s.x}px;top:${s.y + s.r * 1.16}px">${d.name.split(narrow && !cls ? /[:,]/ : ":")[0]}<span>${d.state === 2 ? "Vetoed by ChatGPT" : cls ? `${author(d)}, ${d.market.split(",")[0].toLowerCase()}` : author(d)}</span></p>`;
     };
-    named.innerHTML = [3, 4].map((n) => `<div data-at="${n}">${ideas.filter((d) => (n === 3 ? d.state : d.state >= 2)).map((d) => line(d, layers[n], n === 4 && d.state === 3 ? "big" : "")).join("")}</div>`).join("");
+    fill_in(named, [3, 4].map((n) => `<div data-at="${n}">${ideas.filter((d) => (n === 3 ? d.state : d.state >= 2)).map((d) => line(d, layers[n], n === 4 && d.state === 3 ? "big" : "")).join("")}</div>`).join(""));
   }
 
   function measure() {
@@ -159,6 +186,7 @@ async function tell() {
     before = null;
     W = stage.clientWidth;
     H = stage.clientHeight;
+    narrow = W < 760;
     dust.resize(W, H, ratio);
     make = makeLayouts(data, ideas, { W, H });
     layers = [make.hero(), make.days(), make.ideas(space(2)), make.eleven(space(3)), make.two(space(4))].map(build);
@@ -249,6 +277,11 @@ async function tell() {
   let since = 0;
   let last = 0;
   let watch = true;
+  let ready = false;
+  let lost = false;
+  let chapter = -1;
+  const chapters = $$(".chapters button");
+  chapters.forEach((c, n) => c.addEventListener("click", () => scrollTo({ top: story.offsetTop + n * STEP * innerHeight, behavior: calm ? "instant" : "smooth" })));
   let lean = [0, 0];
   function frame(now) {
     const dt = clamp((now - then) / 1000, 0.001, 1 / 20);
@@ -300,6 +333,11 @@ async function tell() {
       wires.style.opacity = picked.axes ? end : 0;
       digits.style.opacity = view === "numbers" ? clamp((progress - LAST + 0.18) * 6) : 0;
       $$("div", named).forEach((n) => (n.style.opacity = clamp(1 - Math.abs(progress - n.dataset.at) * 7)));
+      const here = Math.round(progress);
+      if (here !== chapter) {
+        chapter = here;
+        chapters.forEach((c, n) => (n === here ? c.setAttribute("aria-current", "true") : c.removeAttribute("aria-current")));
+      }
       wire();
       hover();
       /* A slow graphics chip gets a softer picture. If that gains nothing, the browser itself is capped, as in Low Power Mode. */
@@ -314,10 +352,15 @@ async function tell() {
         dust.resize(W, H, ratio);
       }
     }
-    requestAnimationFrame(frame);
+    if (live) requestAnimationFrame(frame);
   }
 
-  new IntersectionObserver(([e]) => (live = e.isIntersecting)).observe(story);
+  /* Nothing is drawn while the story is off the screen. */
+  new IntersectionObserver(([e]) => {
+    const was = live;
+    live = e.isIntersecting && !lost;
+    if (live && !was && ready) requestAnimationFrame(frame);
+  }).observe(story);
   stage.addEventListener("pointermove", (e) => {
     const box = stage.getBoundingClientRect();
     const [x, y] = [e.clientX - box.left, e.clientY - box.top];
@@ -338,13 +381,16 @@ async function tell() {
     stage.setPointerCapture(e.pointerId);
   });
   ["pointerup", "pointercancel"].forEach((ev) => stage.addEventListener(ev, () => { drag = null; if (matchMedia("(hover: none)").matches) hand = null; }));
-  dust.gl.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); live = false; fallback(); });
+  dust.gl.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; live = false; fallback(); });
   let size = [innerWidth, 0];
+  /* While a window is being dragged the picture only stretches; the points are laid out again once it settles. */
+  let settle = 0;
   new ResizeObserver(() => {
     const now = [stage.clientWidth, stage.clientHeight];
-    if (now[0] === size[0] && Math.abs(now[1] - size[1]) < 2) return;
+    if (!ready || (now[0] === size[0] && Math.abs(now[1] - size[1]) < 2)) return;
     size = now;
-    measure();
+    clearTimeout(settle);
+    settle = setTimeout(measure, 140);
   }).observe(stage);
 
   controls();
@@ -354,6 +400,7 @@ async function tell() {
   measure();
   if (!calm && scrollY < innerHeight) dust.scatter(1.5);
   document.documentElement.classList.add("alive");
+  ready = true;
   window.DUST = { get ratio() { return ratio; }, go: (n) => scrollTo({ top: story.offsetTop + n * STEP * innerHeight, behavior: "instant" }), get progress() { return progress; } };
   requestAnimationFrame(frame);
 }
@@ -416,7 +463,7 @@ const segment = (seg, onChange) => $$("button", seg).forEach((b, i, all) => b.ad
     touched = true;
     update();
   });
-  const place = () => pot.places().forEach(([x, y], k) => (labels[k].style.cssText = `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`));
+  const place = () => pot.places().forEach(([x, y], k) => (css(labels[k], `left:${(x * 100).toFixed(2)}%;top:${(y * 100).toFixed(2)}%`)));
 
   /* Plays the year once when it first comes into view. */
   function play() {
@@ -440,36 +487,122 @@ const segment = (seg, onChange) => $$("button", seg).forEach((b, i, all) => b.ad
       let seen = false;
       let then = performance.now();
       const size = () => {
-        pot.size(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight, Math.min(devicePixelRatio || 1, 2));
+        pot.size(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight, Math.min(devicePixelRatio || 1, weak ? 1 : 2));
         place();
       };
       box.classList.add("solid");
       size();
       new ResizeObserver(size).observe(canvas.parentElement);
       new IntersectionObserver(([v]) => {
-        live = v.isIntersecting;
-        if (!live || seen) return;
+        if (!v.isIntersecting || seen) return;
         seen = true;
         if (calm || touched) update();
         else play();
       }, { threshold: 0.35 }).observe(canvas);
       if (!calm) box.addEventListener("pointermove", (v) => v.pointerType !== "touch" && pot.turn((v.clientX / innerWidth - 0.5) * 0.34), { passive: true });
-      requestAnimationFrame(function loop(now) {
-        if (live) pot.frame((now - then) / 1000);
+      let running = false;
+      const loop = (now) => {
+        pot.frame((now - then) / 1000);
         then = now;
-        requestAnimationFrame(loop);
-      });
+        running = live;
+        if (running) requestAnimationFrame(loop);
+      };
+      new IntersectionObserver(([v]) => {
+        live = v.isIntersecting;
+        if (live && !running) {
+          running = true;
+          then = performance.now();
+          requestAnimationFrame(loop);
+        }
+      }).observe(canvas);
     } catch {
       canvas.remove();
     }
   }, { rootMargin: "120% 0px" });
-  near.observe(box);
+  if (!weak) near.observe(box); // without the coins, the three figures stand alone
   say();
   update();
 }
 
+/* The mark: dust gathers into the eye and its candle as the three steps go by. */
+{
+  const box = $("#how");
+  const pin = $(".pin", box);
+  const canvas = $("canvas", box);
+  const spot = $(".spot", box);
+  const solid = $("img", spot);
+  const steps = $$("li", box);
+  const still = () => box.classList.remove("live");
+  if (!calm && window.WebGL2RenderingContext) {
+    box.classList.add("live");
+    const near = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return;
+      near.disconnect();
+      try {
+        const { makeMark } = await import("./mark.js");
+        const mark = await makeMark(canvas, weak ? 9000 : touch ? 16000 : 32000);
+        let live = false, running = false, at = 0, hand = [-9999, -9999], push = 0, moved = 0;
+        const size = () => {
+          const a = pin.getBoundingClientRect();
+          const b = solid.getBoundingClientRect();
+          mark.size(a.width, a.height, Math.min(devicePixelRatio || 1, weak ? 1 : 2), { x: b.left - a.left, y: b.top - a.top, side: b.width });
+        };
+        const loop = (now) => {
+          const r = box.getBoundingClientRect();
+          /* Starts gathering as the section comes into view, and is whole well before it leaves. */
+          const goal = clamp((innerHeight * 0.6 - r.top) / (r.height - innerHeight * 0.55));
+          at += (goal - at) * 0.1;
+          const whole = ease(clamp((at - 0.86) / 0.1));
+          solid.style.opacity = whole;
+          push += ((now - moved < 900 ? 1 : 0) - push) * 0.08;
+          mark.draw(at, now / 1000, 1 - whole * 0.9, hand, push);
+          steps.forEach((li, i) => li.classList.toggle("on", at > [0.08, 0.42, 0.72][i]));
+          running = live;
+          if (running) requestAnimationFrame(loop);
+        };
+        pin.addEventListener("pointermove", (v) => {
+          const a = pin.getBoundingClientRect();
+          hand = [v.clientX - a.left, v.clientY - a.top];
+          moved = performance.now();
+        }, { passive: true });
+        canvas.addEventListener("webglcontextlost", (v) => { v.preventDefault(); live = false; still(); });
+        new ResizeObserver(size).observe(pin);
+        new IntersectionObserver(([v]) => {
+          live = v.isIntersecting;
+          if (live && !running) {
+            running = true;
+            size();
+            requestAnimationFrame(loop);
+          }
+        }).observe(box);
+      } catch {
+        still();
+      }
+    }, { rootMargin: "100% 0px" });
+    near.observe(box);
+  }
+}
+
+/* Phones cannot run the app, so offer to pass the link to a computer. */
+if (touch && !system) {
+  $(".source").hidden = true;
+  $$(".send").forEach((b) => {
+    b.hidden = false;
+    b.addEventListener("click", async () => {
+      const link = "https://github.com/ara-mkr/Skaith/releases/latest";
+      try {
+        if (navigator.share) await navigator.share({ title: "Skaith", url: link });
+        else {
+          await navigator.clipboard.writeText(link);
+          b.textContent = "Link copied";
+        }
+      } catch { /* the visitor closed the share sheet */ }
+    });
+  });
+}
+
 /* The glass: scrolling moves the camera along real candles to the sealed ones. */
-if (!calm) {
+if (!calm && !weak) {
   const box = $("#sealed");
   const canvas = $("canvas", box);
   const pen = canvas.getContext("2d");

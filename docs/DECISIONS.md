@@ -60,6 +60,17 @@
 - **Problem:** Installing full Playwright Chromium binaries inside CI slows every PR and isn't pre-installed locally.
 - **Fix:** Added `web/playwright.config.ts` and `web/tests/dashboard.spec.ts` covering all 7 routes and the kill-switch modal; live Chromium E2E and Lighthouse ≥ 90 audits remain documented as ready to execute against a running stack.
 
+## 2026-12-21 — Website: solid green, the logo from dust, ready for a host
+- **Solid emerald** (`#12b374`) everywhere the brand appears. No gradients or gloss.
+- **The logo forms from dust** in "How it works" (`site/mark.js`). One scroll position drives every point in the shader, so it costs almost nothing
+  and can be scrolled both ways. The final frame is the real SVG.
+- **Any amount.** The copy no longer says you give $100. The odds still use $100 as an example, so that one coin is one dollar.
+- **Speed:** nothing draws off screen, layouts wait until a window drag settles, menu pictures load when the menu opens, and small machines get
+  a quarter of the points, no 3D coins and no film.
+- **Security:** `site/_headers` allows only same-origin files, with no inline script or style. `site/tools/serve.py` sends the same headers
+  locally. The host must read `_headers` (Cloudflare Pages, Netlify); GitHub Pages does not.
+- **Legal pages are drafts** with marked gaps. A lawyer should read them before anything is sold. No cookies or trackers, so no banner.
+
 ## 2026-12-21 — Terminal UI Redesign (TradingView / Vela Dark Palette, zero glow)
 - **Problem:** The initial Phase 8 dashboard used generic `#09090b`/`#0f0f12` zinc cards with glowing emerald/rose/amber/purple badges, a wide `w-52` sidebar, and a boxed 460px chart page.
 - **Fix:** Replaced the entire dashboard shell and all 7 routes with the flat TradingView/Vela dark palette (`#131722` canvas, `#161A25` panels, `#1E222D` elevated surfaces, `#2A2E39` 1px hairlines, `#2962FF` single cobalt accent, `#089981`/`#F23645` semantic market colors), `Inter` + `JetBrains Mono` typography (`tabular-nums`), a compact collapsible `48px` icon rail, `40px` utility bar with instant `⌘K` symbol/command palette, full-bleed `/chart` terminal workbench (left drawing/tool strip, OHLCV crosshair legend, EMA/SMA/BB/VWAP/RSI/Sentiment overlays, horizontal price levels, bottom Strategy Tester/Audit/Levels drawer, right Watchlist/AI Analyst/Signals dock), interactive `lightweight-charts` equity vs benchmark & drawdown reports, monthly return heatmap, interactive Phase 9 Promotion Gate evaluator, and editable Risk Limits form with `confirm_loosen` guard.
