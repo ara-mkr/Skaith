@@ -21,6 +21,7 @@ from helix.fsio import atomic_write_text
 from helix.missions import authors
 from helix.missions.authors import MARKETS, Written, judge, textbook, write_together
 from helix.missions.models import (
+    MAX_CAPITAL,
     STYLES,
     Cycle,
     Idea,
@@ -170,6 +171,12 @@ class MissionKeeper:
     # What the user can do ------------------------------------------------------------------
 
     def create(self, body: NewMission) -> Mission:
+        most = min(MAX_CAPITAL, self.desk.largest_order())
+        if body.capital > most:
+            raise ValueError(
+                f"An AI space can start with at most ${f'{most:,.2f}'.removesuffix('.00')}. "
+                "The app refuses any single order above that."
+            )
         now = self.desk.now()
         m = Mission(
             id=f"ms-{uuid.uuid4().hex[:10]}",
