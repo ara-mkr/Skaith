@@ -44,3 +44,13 @@ The verdict table in section 2 of the plan is unchanged. It leaves some words op
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
 - The app looks every 30 seconds; the replay looks at the open, two points inside the day's range, and the close.
 - Coins are quoted along a straight path through each day's open, low, high and close.
+
+## Interruptions
+
+- **22 Dec 2026, live test:** it kept running, but the Mac slept 11 times between 07:24 and 15:04 New York time, 228 minutes
+  in all (only sleeps over 5 minutes are counted). The 11 spaces could not trade then, some of it while the stock market was open.
+  Every gap is in `outages.jsonl` in the test's folder.
+- **22 Dec 2026, local AI questions:** they started about 5 hours late or more. Two waiting jobs each looked for a process name that
+  was also in the other's command line, so both waited for ever. No answers were lost.
+- `d_sides.json` (cash, worst fall and wins of the comparison arms) was added after the results were seen. It explains them and
+  cannot change a verdict.
