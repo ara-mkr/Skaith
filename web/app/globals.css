@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Bright emerald is the brand, --up is money made, --down is money lost. Strategies are near-white. */
+/* Solid emerald is the brand, --up is money made, --down is money lost. Strategies are near-white. */
 :root {
   color-scheme: dark;
   --ground: #070b0a;
@@ -11,7 +11,7 @@
   --ink: #eef3f0;
   --soft: #bccac3;
   --muted: #8b9b94;
-  --brand: #17c784;
+  --brand: #12b374;
   --strategy: #e6ece8;
   --up: #2fae8f;
   --down: #f0716c;
@@ -38,7 +38,7 @@
 }
 
 ::selection {
-  background: #04704a;
+  background: #08704c;
   color: #fff;
 }
 
