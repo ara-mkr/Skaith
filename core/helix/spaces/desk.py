@@ -55,9 +55,13 @@ DESK_LIMITS = RiskLimits(
 )
 _QUOTE_TTL = timedelta(seconds=45)
 _ACTIONS_TTL = timedelta(hours=1)
-_JUMP = 0.25  # a move this large asks at once whether the shares were split
+_JUMP = 0.15  # a move this large asks at once whether the shares were split
+# New shares per old one. 5 for 4 and 4 for 3 are left out: they are very rare, and a plain fall of
+# 20 to 29 percent looks the same and must be acted on at once.
+_SPLIT_RATIOS = (1.5, 2, 3, 4, 5, 8, 10, 15, 20, 25, 50)
+_SPLIT_TOLERANCE = 0.05  # the market's own move comes on top of the ratio
 _ASK_AGAIN = timedelta(minutes=1)
-_JUMP_PATIENCE = timedelta(minutes=30)  # how long an unexplained jump waits for the split list
+_JUMP_PATIENCE = timedelta(minutes=30)  # how long a move that looks like a split waits for the list
 _POINT_EVERY = timedelta(minutes=5)
 SOLD_BY_USER = "Sold to cash by you"
 _MAX_FILLS = 1000
@@ -602,15 +606,16 @@ class PaperDesk:
     def _set_aside_jumps(
         self, space: Space, quotes: dict[str, Quote], bars: Any, now: datetime
     ) -> dict[str, Quote]:
-        """Hold a huge unexplained move for a while: the split list can arrive after the split.
+        """Hold a price that looks like a split nobody has listed yet: the list can come late.
 
-        Nothing is marked, sold or bought on that price meanwhile. A real crash is acted on after
-        the wait, and both the wait and its end are logged.
+        Nothing is marked, sold or bought on it meanwhile, and both the wait and its end are logged.
+        A sale the user asked for at a real broker never waits: the broker knows the right shares.
         """
         out = {}
+        asked = space.venue != "simulated" and space.status_reason == SOLD_BY_USER
         for symbol, quote in quotes.items():
             last = _last_price(space, symbol, bars)
-            if is_crypto(symbol) or not last or abs(quote.price / last - 1) <= _JUMP:
+            if asked or is_crypto(symbol) or not last or not _like_a_split(quote.price / last):
                 space.puzzles.pop(symbol, None)
                 out[symbol] = quote
                 continue
@@ -620,8 +625,8 @@ class PaperDesk:
                 space.log(
                     now,
                     "warning",
-                    f"{symbol} moved {move:+.0%} and no split is listed. Waiting up to "
-                    f"{minutes} minutes for an explanation before acting on it",
+                    f"{symbol} moved {move:+.0%}, which looks like a split, but none is listed. "
+                    f"Waiting up to {minutes} minutes for the list before acting on it",
                 )
             elif now - space.puzzles[symbol] >= _JUMP_PATIENCE:
                 del space.puzzles[symbol]
@@ -812,7 +817,8 @@ class PaperDesk:
             if halted and not order.protective:
                 order.note = "Held back by the kill switch"
             elif quote is None:
-                order.note = "Waiting for a price"
+                puzzled = order.symbol in space.puzzles
+                order.note = "Checking for a split" if puzzled else "Waiting for a price"
             elif not market_is_open(order.symbol, now) or quote.as_of <= order.decided_at:
                 order.note = "Waiting for the market to open"
             elif now - quote.as_of > timedelta(minutes=20):
@@ -1211,6 +1217,12 @@ class PaperDesk:
             "spaces": len(books),
             "running": sum(b.running for b in books),
         }
+
+
+def _like_a_split(change: float) -> bool:
+    """Is a new price over an old one close to a usual split, or to a reverse split?"""
+    shares = max(change, 1 / change) if change > 0 else 0.0
+    return any(abs(shares / ratio - 1) <= _SPLIT_TOLERANCE for ratio in _SPLIT_RATIOS)
 
 
 def _last_price(space: Space, symbol: str, bars: Any) -> float | None:

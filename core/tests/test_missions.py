@@ -87,7 +87,7 @@ class Pot:
         return self.keeper.create(NewMission(**body)).id
 
     def jump(self, **prices: float) -> None:
-        """A move so large that the desk first waits half an hour for a split list."""
+        """A move that looks like a split, and the half hour the desk waits for the list."""
         self.world.tick(**prices)
         self.world.tick(self.world.now + timedelta(minutes=30))
 
@@ -150,8 +150,6 @@ def test_at_the_floor_everything_is_sold_and_it_never_comes_back(
     mid = pot.open(floor=0.5, style="bold")
     pot.fund(mid, report)
     pot.world.tick(SPY=45.0)
-    assert pot.keeper.get(mid).status == "alive", "it could still be a split"
-    pot.jump(SPY=45.0)
     m = pot.keeper.get(mid)
     assert m.status == "dead" and "floor" in m.end_reason
     for _ in range(3):

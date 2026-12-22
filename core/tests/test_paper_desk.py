@@ -207,7 +207,7 @@ def test_kill_switch_blocks_buys_but_flatten_still_sells(world: World) -> None:
 
 def test_desk_drawdown_trips_the_kill_switch_without_new_orders(world: World) -> None:
     run_until_invested(world, limits=SpaceLimits(max_drawdown=0.9, max_daily_loss=0.9))
-    world.tick(SPY=80.0)  # in steps: one huge jump would first wait for a split list
+    world.tick(SPY=80.0)  # in steps: one fall to 70 could be a 3-for-2 split
     world.tick(SPY=70.0)
     assert world.kill.is_halted() and "Desk down" in world.kill.state().reason
 
@@ -609,7 +609,7 @@ def test_a_late_split_list_does_not_halt_the_space(world: World) -> None:
     world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=50.0)
     waiting = world.desk.get(sid)
     assert (waiting.status, waiting.value()) == ("running", worth)
-    assert any("no split is listed" in e.text for e in waiting.events)
+    assert any("none is listed" in e.text for e in waiting.events)
     world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "split", 2.0)]
     world.tick(TUESDAY_OPEN + timedelta(minutes=6), SPY=50.0)
     after = world.desk.get(sid)
@@ -645,3 +645,36 @@ def test_a_split_and_a_dividend_on_one_day_both_count(world: World) -> None:
     assert after.holdings["SPY"].quantity == pytest.approx(2 * before.holdings["SPY"].quantity)
     assert after.value() == pytest.approx(before.value())
     assert after.equity[-1].benchmark == pytest.approx(1000.0)
+
+
+@pytest.mark.parametrize(
+    ("price", "waits"),
+    [(72.0, False), (80.0, False), (58.0, False), (66.0, True), (49.0, True), (10.2, True),
+     (150.0, True), (130.0, False)],
+)  # fmt: skip
+def test_only_a_move_that_looks_like_a_split_waits(world: World, price: float, waits: bool) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=price)
+    space = world.desk.get(sid)
+    assert bool(space.puzzles) is waits
+    assert (space.status == "halted") is (price < 100 and not waits)
+
+
+def test_a_sale_you_ask_for_waits_only_with_simulated_money(world: World) -> None:
+    paper = world.desk.create(CreateSpace(name="Paper", capital=1000), HOLD).id
+    broker = world.desk.create(CreateSpace(name="Broker", capital=1000), HOLD, venue="broker_paper")
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    world.tick()
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=50.0)
+    for sid in (paper, broker.id):
+        assert world.desk.get(sid).puzzles
+        world.desk.liquidate(sid)
+    world.tick()
+    world.tick()
+    assert world.desk.get(paper).orders[0].note == "Checking for a split"
+    assert world.desk.get(broker.id).holdings == {}
+    world.tick(world.now + timedelta(minutes=30))
+    assert world.desk.get(paper).holdings == {}
