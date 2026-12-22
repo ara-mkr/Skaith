@@ -1,0 +1,74 @@
+[
+ {
+  "area": "Research",
+  "what": "refuses mixing coins and stocks",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Research",
+  "what": "refuses an unknown strategy",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Research",
+  "what": "says when a symbol has no prices",
+  "ok": true,
+  "seen": "{'id': 'c8220a40f62e', 'kind': 'backtest', 'title': 'Hold bitcoin', 'status': 'failed', 'progress': 0.02, 'message': 'Loading price history', 'result': None, 'error': 'Could not load price history for ZZZZQQ (HTTPStatusError). Check the symbol and your internet connection.', 'created_at': '2026-12-2"
+ },
+ {
+  "area": "Research",
+  "what": "writes a full report",
+  "ok": true,
+  "seen": "{'id': 'b4e38c98f063', 'kind': 'backtest', 'title': 'Crypto trend, volatility targeted', 'status': 'done', 'progress': 1.0, 'message': 'Done', 'result': {'run_id': '20261222044633-34fb6c'}, 'error': '', 'created_at': '2026-12-22T04:46:24.569635Z', 'finished_at': '2026-12-22T04:46:33.598660Z'}"
+ },
+ {
+  "area": "Research",
+  "what": "warns about coins that survived",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Research",
+  "what": "sealed data starts closed",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Research",
+  "what": "opens the sealed data once",
+  "ok": true,
+  "seen": "200"
+ },
+ {
+  "area": "Research",
+  "what": "never opens it twice",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Research",
+  "what": "a second report does not reopen it",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Research",
+  "what": "a search can be cancelled",
+  "ok": true,
+  "seen": "cancelled"
+ },
+ {
+  "area": "Research",
+  "what": "a search reports the overfitting check",
+  "ok": true,
+  "seen": "{'id': 'd920305cd959', 'kind': 'search', 'title': 'Search across 3 symbols', 'status': 'done', 'progress': 1.0, 'message': 'Done', 'result': {'search_id': 's-20261222044659-99f4', 'run_id': '20261222044659-a90d27'}, 'error': '', 'created_at': '2026-12-22T04:46:49.710723Z', 'finished_at': '2026-12-22"
+ },
+ {
+  "area": "Research",
+  "what": "the winner gets all 13 checks",
+  "ok": true,
+  "seen": "13"
+ }
+]

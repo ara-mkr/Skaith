@@ -1,4 +1,4 @@
-"""Phase F: use the real server as a person would, over HTTP, with bad input, crashes and no network.
+"""Phase F: use the real server as a person would, over HTTP, with bad input and crashes.
 
 Own port, own data folder, simulated money. Coins trade day and night, so orders really fill.
 """
@@ -206,7 +206,8 @@ def single_spaces(app: App) -> None:
     check(a, "live checklist says no", code == 200 and live["ready"] is False)
     failing = [c["id"] for c in live["checks"] if not c["passed"]]
     check(a, "live checklist names what is missing",
-          {"sealed", "paper", "stocks", "mode", "passcode", "broker"} <= set(failing), failing)  # fmt: skip
+          {"sealed", "paper", "stocks", "mode", "passcode", "broker"} <= set(failing),
+          failing)  # fmt: skip
     ask = {"capital": 100, "phrase": "I UNDERSTAND THIS USES REAL MONEY", "passcode": "whatever1"}
     check(
         a,
@@ -281,7 +282,7 @@ def settings(app: App) -> None:
     check(
         "Charts", "an unknown symbol gets no made-up prices", not bars.get("bars"), str(bars)[:200]
     )
-    code, log = call("GET", "/audit")
+    code, _ = call("GET", "/audit")
     check("Activity log", "loads", code == 200, code)
 
 
@@ -291,7 +292,7 @@ def offline(app: App) -> None:
     m = wait(f"/missions/{m['id']}", lambda x: x["cycles"], 120)
     check(a, "stays in cash and says why", m["cash"] == 100 and m["cycles"]
           and any("skipped" in n for n in m["cycles"][0]["notes"]), m["events"][:2])  # fmt: skip
-    code, bars = call("GET", "/bars?symbol=SPY&timeframe=1D&count=200")
+    _, bars = call("GET", "/bars?symbol=SPY&timeframe=1D&count=200")
     check(a, "shows no made-up chart", not bars.get("bars"), str(bars)[:200])
     done = job(call("POST", "/research/runs", {"strategy_id": "trend_200"}))
     check(a, "a backtest fails with a clear reason", done["status"] == "failed"

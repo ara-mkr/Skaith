@@ -58,10 +58,17 @@ def judge_year(job: tuple[str, int, int]) -> list[dict[str, Any]]:
     now = datetime(year, 12, 31, 23, 0, tzinfo=UTC)
     panels = Panels(frame, "real")
     _install(panels, seed=year)
+    return judge(market, now, ideas(market, year, count), panels)
+
+
+def judge(
+    market: str, now: datetime, specs: list[tuple[str, StrategySpec]], panels: Panels
+) -> list[dict[str, Any]]:
+    """Grade each strategy as the app would on that day, then follow it."""
     rows = []
     with tempfile.TemporaryDirectory(prefix="trial-") as folder:
         lab = EvidenceLab(Path(folder), WalledHistory(Path(folder), frame, lambda: now))
-        for author, spec in ideas(market, year, count):
+        for author, spec in specs:
             try:
                 e = lab.evaluate(spec, save=False)
             except Exception as exc:
@@ -71,7 +78,7 @@ def judge_year(job: tuple[str, int, int]) -> list[dict[str, Any]]:
             whole = pl.concat([frame(s) for s in spec.symbols()]).sort(["event_time", "symbol"])
             panel = panels(whole, make_config(spec))
             row: dict[str, Any] = {
-                "market": market, "year": year, "author": author, "name": spec.name,
+                "market": market, "year": now.year, "author": author, "name": spec.name,
                 "kind": spec.signal.kind, "fingerprint": spec.fingerprint(),
                 "grade": e.verdict.grade, "dsr": round(e.dsr, 4),
                 "passed": e.verdict.grade in {"promising", "strong"},
