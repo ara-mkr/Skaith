@@ -16,7 +16,7 @@ export function makePot(canvas, calm) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene();
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.03).texture;
@@ -35,7 +35,7 @@ export function makePot(canvas, calm) {
 
   const plate = new T.Mesh(
     new T.LatheGeometry([p(0, -0.42), p(5.1, -0.42), p(5.22, -0.36), p(5.22, -0.07), p(5.15, 0), p(5.0, 0), p(4.97, -0.03), p(0, -0.03)], 160),
-    new T.MeshStandardMaterial({ color: "#1b272e", metalness: 0.85, roughness: 0.42 }),
+    new T.MeshStandardMaterial({ color: "#141f26", metalness: 0.25, roughness: 0.5 }),
   );
   plate.receiveShadow = true;
   scene.add(plate);
@@ -46,6 +46,8 @@ export function makePot(canvas, calm) {
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.radius = 5;
   key.shadow.bias = -0.0004;
+  key.shadow.camera.near = 4;
+  key.shadow.camera.far = 26;
   const rim = new T.SpotLight("#6cb0f7", 700, 40, 0.8, 0.9);
   rim.position.set(8, 5, -8);
   scene.add(key, rim, key.target, rim.target);
@@ -137,13 +139,13 @@ export function makePot(canvas, calm) {
     });
     coins.instanceMatrix.needsUpdate = true;
     const wide = Math.sqrt(Math.max(1, want / HIGH));
-    const goal = (9.2 + wide * 1.35) * Math.max(1, 1.25 / camera.aspect);
+    const goal = (10.6 + wide * 1.4) * Math.max(1, 1.25 / camera.aspect);
     far += (goal - far) * (1 - Math.exp(-dt * 3));
     if (Math.abs(goal - far) > 0.004) busy = true;
     swing += (turn - swing) * (1 - Math.exp(-dt * 3.4));
     if (Math.abs(turn - swing) > 0.0006) busy = true;
     camera.position.set(Math.sin(swing + 0.42) * far, far * 0.42, Math.cos(swing + 0.42) * far);
-    camera.lookAt(0, 0.85, 0);
+    camera.lookAt(0, 0.75, 0);
     return busy;
   }
 

@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { FanChart, IdeaMap, TimeChart } from "@/components/charts";
+import { Suspense, useMemo, useState } from "react";
+import { FanChart, TimeChart } from "@/components/charts";
+import { IdeaViews } from "@/components/IdeaViews";
 import { MARKET_NAMES, statusOf } from "@/components/AiSpaces";
 import { LifeLine } from "@/components/LifeLine";
 import { ModelPicker } from "@/components/TeamPicker";
@@ -68,7 +69,26 @@ function IdeaDialog({ idea, onClose }: { idea: Idea; onClose: () => void }) {
 function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
   const [open, setOpen] = useState<Idea | null>(null);
   const [all, setAll] = useState(false);
-  const tested = cycle.ideas.filter((i) => i.status === "tested" && i.cagr !== null && i.max_drawdown !== null);
+  const drawn = useMemo(
+    () =>
+      cycle.ideas.flatMap((i, k) =>
+        i.status !== "tested" || i.cagr === null || i.max_drawdown === null || i.sharpe === null
+          ? []
+          : [
+              {
+                key: String(k),
+                name: i.name,
+                from: isModel(i.author) ? ("model" as const) : i.author === "textbook" ? ("textbook" as const) : ("generated" as const),
+                market: MARKET_NAMES[i.market],
+                growth: i.cagr,
+                fall: Math.abs(i.max_drawdown),
+                sharpe: i.sharpe,
+                winner: i.winner,
+              },
+            ],
+      ),
+    [cycle.ideas],
+  );
   const rank = (i: Idea) => (i.status === "tested" ? (i.score ?? -9) : i.status === "waiting" ? 99 : -99);
   const rows = [...cycle.ideas].sort((a, b) => Number(b.winner) - Number(a.winner) || rank(b) - rank(a));
   const mine = rows.filter((i) => isModel(i.author) || i.winner);
@@ -77,11 +97,9 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
   if (!cycle.ideas.length) return null;
   return (
     <div className="space-y-5">
-      {tested.length > 1 && (
+      {drawn.length > 1 && (
         <div className="rounded-lg border border-line bg-panel p-5">
-          <IdeaMap
-            ideas={tested.map((i) => ({ name: i.name, mine: isModel(i.author), winner: i.winner, cagr: i.cagr ?? 0, fall: i.max_drawdown ?? 0 }))}
-          />
+          <IdeaViews ideas={drawn} onOpen={(key) => setOpen(cycle.ideas[Number(key)])} />
         </div>
       )}
       <div className={cn(table.wrap, "max-h-[26rem] overflow-y-auto")}>

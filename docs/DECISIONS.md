@@ -159,9 +159,23 @@
   window and reads the page in it.
 - **Pricing** is a proposal in `docs/PRICING.md`. Nothing is for sale.
 
+## 2026-12-21 — Website, second version, and a new wordmark
+- **Every point is data.** The site draws 136,843 points on the GPU, one for each real market day in the 22 markets the app stores. They first
+  form each market's price history, then gather into the 118 real ideas. In scenes about the survivors, more points go to the ideas that
+  survived: the number of balls is data, the number of points in a ball is not.
+- **No prices are published.** Yahoo's terms do not allow republishing prices. `site/days.bin.gz` holds only the shape of each series, scaled
+  0 to 255 within its own market, and the size of each day's move. `site/tools/days.py` makes it.
+- **See it your way:** the same ideas as a scatter, ranking, groups, 3D or plain numbers. It is on the site and on the AI space page
+  (`web/components/IdeaViews.tsx`), always with a table beside it.
+- **Pictures:** real app screens, and Blender renders of real quarterly Bitcoin candles and of the app on a laptop. No people, no customers.
+- **Libraries:** three.js and Lenis are vendored, not loaded from elsewhere. `site/tools/vendor.sh` rebuilds them. There is still no build step.
+  Without WebGL 2 the page shows stills. With reduced motion nothing glides and scrolling is the browser's own.
+- **Wordmark:** the A is one climbing stroke against one upright, and the I is a candlestick: a strong up day with 70% body, a short wick on
+  top and a longer one below. It replaces the A with a dot, which looked like TradingView's. The brain icon stays as the app icon.
+
 ## 2026-12-21 — Website and wordmark
 - **Site:** plain HTML, CSS and JavaScript in `site/`, with no build step. Its data (`site/data.js`) and screenshots come from two real rounds
   run on 21 December 2026. It shows what failed, including the AI's own ideas, and makes no claim about returns anyone earned.
-- **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
-  icon stays as the app icon.
+- **Wordmark:** outlines based on Archivo (OFL), drawn by `desktop/brand/make_wordmark.py`. Its A was replaced, see above. The brain icon
+  stays as the app icon.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.

@@ -292,8 +292,8 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
   /* A ball of dust, lit from the upper left. */
   function ball(out, i, k, n, [x, y, z], r, color, shine) {
     const u = (k + 0.5) / n;
-    const t = k * 2.399963;
-    const ny = 1 - 2 * u;
+    const t = k * 2.399963 + (noise(i, 15) - 0.5) * 0.5;
+    const ny = clamp(1 - 2 * u + (noise(i, 16) - 0.5) * 0.03, -1, 1);
     const ring = Math.sqrt(1 - ny * ny);
     const [nx, nz] = [Math.cos(t) * ring, Math.sin(t) * ring];
     const halo = k % 8 === 0;
@@ -359,14 +359,23 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
 
   return {
     small,
-    hero: () => land({ base: -0.99, rise: 0.5, height: small ? 0.34 : 0.42, fade: 0.66 }),
+    hero: () => land({ base: -0.99, rise: small ? 0.4 : 0.5, height: small ? 0.34 : 0.42, fade: 0.66 }),
     days: () => land({ base: -0.96, rise: 0.78, height: small ? 0.42 : 0.62, fade: 0.5 }),
 
     ideas: (box) => balls(seatsFrom(rows([...ideas].sort((a, b) => b.kind - a.kind || a.i - b.i), box))),
     eleven(box) {
-      const top = { ...box, h: box.h * 0.62 };
-      const low = { x: box.x, y: box.y + box.h * 0.76, w: box.w, h: box.h * 0.24 };
-      const kept = rows(ideas.filter((d) => d.state).sort((a, b) => b.state - a.state || b.kind - a.kind), top, small ? 92 : 190);
+      const cols = small ? 3 : 6;
+      const list = ideas.filter((d) => d.state).sort((a, b) => b.state - a.state || b.kind - a.kind);
+      const lines = Math.ceil(list.length / cols);
+      const cell = { w: Math.min(box.w / cols, 196), h: Math.min((box.h * 0.8) / lines, 210) };
+      const r = Math.min(cell.w * 0.36, (cell.h - (small ? 42 : 66)) / 2);
+      const kept = list.map((d, k) => {
+        const line = Math.floor(k / cols);
+        const inLine = line === lines - 1 ? list.length - line * cols : cols;
+        return { d, x: box.x + box.w / 2 + ((k % cols) - (inLine - 1) / 2) * cell.w, y: box.y + line * cell.h + r, r };
+      });
+      const used = lines * cell.h;
+      const low = { x: box.x, y: box.y + used, w: box.w, h: Math.min(box.h - used, 150) };
       const rest = rows(ideas.filter((d) => !d.state), low, 30);
       return balls(seatsFrom([...kept, ...rest], (s) => ({ shine: s.d.state ? 1 : 0.42 })), (d) => (d.state ? 60 : 1));
     },
@@ -391,7 +400,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       return {
         ...balls(seatsFrom(ideas.map((d) => ({ d, x: x(d.fall), y: y(d.growth), r: d.state >= 2 ? r * 1.7 : d.state ? r * 1.35 : r })))),
         rules: [0, 0.05, 0.25, 0.5, 1].map((v) => ({ y: y(v), text: pct(v) })),
-        ticks: [0.2, 0.4, 0.6, 0.8].map((v) => ({ x: x(v), text: pct(v) })),
+        ticks: (small ? [0.4, 0.6, 0.8] : [0.2, 0.4, 0.6, 0.8]).map((v) => ({ x: x(v), text: pct(v) })),
         foot: "Worst fall",
         notes: ideas.filter((d) => d.state >= 2).map((d) => ({ x: x(d.fall), y: y(d.growth), text: d.name.split(",")[0] })),
       };

@@ -127,7 +127,7 @@ async function tell() {
       + ticks.map((t) => `<span class="mid" style="left:${t.x}px;top:${low + 8}px">${t.text}</span>`).join("")
       + (foot ? `<span style="left:${box.x + (narrow ? 38 : 64)}px;top:${low + 8}px">${foot}</span>` : "")
       + (narrow ? "" : notes.map((n) => `<span class="aside" style="left:${n.x + 24}px;top:${n.y - 11}px">${n.text}</span>`).join(""))
-      + heads.map((h) => `<span class="mid head" style="left:${h.x}px;top:${h.y}px"><b>${h.count}</b>${h.text}</span>`).join("");
+      + heads.map((h) => `<span class="mid head" style="left:${h.x}px;top:${h.y}px"><b>${h.count}</b>${narrow ? h.text.replace(" and more", "") : h.text}</span>`).join("");
     if (pivot) dust.pivot = pivot;
     wires.innerHTML = picked.axes ? picked.axes.map(([, , t]) => `<line/><text>${t}</text>`).join("") : "";
     digits.classList.toggle("on", view === "numbers");
@@ -145,7 +145,7 @@ async function tell() {
   function names() {
     const line = (d, where, cls = "") => {
       const s = where.seats[d.i].px;
-      return `<p class="${cls}" style="left:${s.x}px;top:${s.y + s.r * 1.16}px">${d.name.split(":")[0]}<span>${d.state === 2 ? "Vetoed by ChatGPT" : cls ? `${author(d)}, ${d.market.split(",")[0].toLowerCase()}` : author(d)}</span></p>`;
+      return `<p class="${cls}" style="left:${s.x}px;top:${s.y + s.r * 1.16}px">${d.name.split(narrow && !cls ? /[:,]/ : ":")[0]}<span>${d.state === 2 ? "Vetoed by ChatGPT" : cls ? `${author(d)}, ${d.market.split(",")[0].toLowerCase()}` : author(d)}</span></p>`;
     };
     named.innerHTML = [3, 4].map((n) => `<div data-at="${n}">${ideas.filter((d) => (n === 3 ? d.state : d.state >= 2)).map((d) => line(d, layers[n], n === 4 && d.state === 3 ? "big" : "")).join("")}</div>`).join("");
   }
@@ -466,6 +466,67 @@ const segment = (seg, onChange) => $$("button", seg).forEach((b, i, all) => b.ad
     }
   }, { rootMargin: "120% 0px" });
   near.observe(box);
+}
+
+/* The glass: scrolling moves the camera along real candles to the sealed ones. */
+if (!calm) {
+  const box = $("#sealed");
+  const canvas = $("canvas", box);
+  const pen = canvas.getContext("2d");
+  const COUNT = 49;
+  const frames = Array(COUNT).fill(null);
+  let live = false, at = 0, drawn = -1, ready = 0;
+  const near = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    /* Coarse to fine, so a slow connection still gets a whole move. */
+    const order = [8, 4, 2, 1].flatMap((n) => frames.map((_, i) => i).filter((i) => i % n === 0 && (n === 8 || i % (n * 2))));
+    const next = async () => {
+      const i = order.shift();
+      if (i === undefined) return;
+      const img = new Image();
+      img.src = `art/glass/${String(i).padStart(2, "0")}.webp`;
+      try {
+        await img.decode();
+        frames[i] = img;
+        drawn = -1;
+        if (++ready === 7) box.classList.add("ready");
+      } catch { /* the still stays */ }
+      next();
+    };
+    for (let k = 0; k < 4; k++) next();
+  }, { rootMargin: "150% 0px" });
+  near.observe(box);
+  box.classList.add("rolls");
+  const size = () => {
+    const ratio = Math.min(devicePixelRatio || 1, 1.5);
+    canvas.width = canvas.clientWidth * ratio;
+    canvas.height = canvas.clientHeight * ratio;
+    drawn = -1;
+  };
+  new ResizeObserver(size).observe(canvas);
+  new IntersectionObserver(([e]) => { const was = live; live = e.isIntersecting; if (live && !was) requestAnimationFrame(roll); }).observe(box);
+  const nearest = (i, step) => { while (i >= 0 && i < COUNT && !frames[i]) i += step; return frames[i] ? i : -1; };
+  function roll() {
+    const r = box.getBoundingClientRect();
+    const goal = clamp(-r.top / (r.height - innerHeight)) * (COUNT - 1);
+    at = mix(at, goal, 0.16);
+    if (Math.abs(at - drawn) > 0.004 && ready >= 7) {
+      drawn = at;
+      const low = nearest(Math.floor(at), -1);
+      const high = nearest(Math.ceil(at), 1);
+      const paint = (i, a) => {
+        if (i < 0) return;
+        const { naturalWidth: w, naturalHeight: h } = frames[i];
+        const s = Math.max(canvas.width / w, canvas.height / h);
+        pen.globalAlpha = a;
+        pen.drawImage(frames[i], (canvas.width - w * s) * mix(0.5, 0.72, at / (COUNT - 1)), (canvas.height - h * s) / 2, w * s, h * s);
+      };
+      paint(low < 0 ? high : low, 1);
+      if (high > low && low >= 0) paint(high, (at - low) / (high - low));
+    }
+    if (live) requestAnimationFrame(roll);
+  }
 }
 
 /* Pictures rise into place once. */
