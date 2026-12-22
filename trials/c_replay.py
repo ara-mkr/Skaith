@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import shutil
 import sys
 import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -38,6 +39,8 @@ def load(plan: Plan) -> dict[str, Any] | None:
 def one(phase: str, plan: Plan) -> str:
     if load(plan) is not None:
         return "kept"
+    if shutil.disk_usage(RUNS.parent).free < 1.2e9:
+        return "SKIPPED: the disk is nearly full"
     label = f"{plan.arm} {plan.start} {plan.style} ${plan.capital:g} x{plan.cost_factor:g}"
     try:
         out = Replay(plan).run()
@@ -58,7 +61,7 @@ def one(phase: str, plan: Plan) -> str:
 
 
 def run_all(phase: str, plans: list[Plan], workers: int) -> None:
-    with ProcessPoolExecutor(workers, max_tasks_per_child=8) as pool:
+    with ProcessPoolExecutor(workers, max_tasks_per_child=4) as pool:
         jobs = [pool.submit(one, phase, p) for p in plans]
         for i, job in enumerate(as_completed(jobs), start=1):
             print(f"{i}/{len(jobs)} {job.result()}", flush=True)

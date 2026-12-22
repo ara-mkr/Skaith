@@ -89,7 +89,7 @@ class Panels:
             whole = pl.concat([self.frames(s) for s in symbols]).sort(["event_time", "symbol"])
             return self.shipped(whole, config)
 
-        full = _keep(_full, key, 40, build)
+        full = _keep(_full, key, 24, build)
         n = bisect.bisect_right(full.timestamps, last)
 
         def cut() -> Any:
@@ -99,7 +99,7 @@ class Panels:
                 sigmas=full.sigmas[:n], advs=full.advs[:n], filled={}, cache={},
             )  # fmt: skip
 
-        return _keep(_cuts, (*key, n), 14, cut)
+        return _keep(_cuts, (*key, n), 6, cut)
 
 
 class MemoryTrials(trials_module.TrialRegistry):
@@ -136,8 +136,12 @@ _shipped = SimpleNamespace(
 def _simulate(spec: Any, panel: Any, **kw: Any) -> Any:
     if kw.get("start") is not None:
         return fast.simulate(spec, panel, **kw)
-    key = ("run", spec.fingerprint(), id(panel), str(sorted(kw)))
-    return _keep(_runs, key, 40, lambda: (panel, fast.SHIPPED(spec, panel, **kw)))[1]
+    key = ("full run", spec.fingerprint(), str(sorted(kw)))
+    if key not in panel.cache:  # lives and dies with the panel it was run on
+        run = fast.SHIPPED(spec, panel, **kw)
+        run.result.signals.clear()  # nobody reads them, and they are the bulk of the memory
+        panel.cache[key] = run
+    return panel.cache[key]
 
 
 def _copy(self: Any, *, update: Any = None, deep: bool = False) -> Any:

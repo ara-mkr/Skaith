@@ -141,7 +141,7 @@ def run(home: Path) -> None:
     history, quotes = HistoryStore(home / "shared"), SharedQuotes()
     names = [*SPACES, *HOLDERS]
     running = {n: boot(home, n, history, quotes) for n in names}
-    for name, svc in running.items():
+    for svc in running.values():
         svc.missions.start()
     write(home, "events.jsonl", {"event": "started", "pid": os.getpid(), "spaces": names})
     stop = threading.Event()
