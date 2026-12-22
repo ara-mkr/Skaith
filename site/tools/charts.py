@@ -18,6 +18,8 @@ HINDSIGHT = [("Crypto", 0.221, 0.531), ("Stocks, bonds, gold", 0.082, 0.139), ("
 # the average space alive each day. TRIAL is c_app.json, PICKS is d_random.json and d_no_checks.json, PASSED is b_reading.json.
 TRIAL = {"app": (0.0362, -0.156), "hold": (0.1031, -0.552)}
 PICKS = [("Skaith", 0.0378, "4 of 30", "g"), ("Random picks", 0.0444, "4 of 30", "s"), ("Checks switched off", 0.0460, "7 of 30", "s"), ("Just holding", 0.1099, "", "w")]
+# Next year of ideas asked for with names and dates hidden: e_judged.json (beat holding) and e_why.json (share of money invested).
+WRITERS = [("The app, without AI", 279, 0.072, 0.475), ("ChatGPT, cheaper model", 136, 0.184, 0.789), ("ChatGPT, stronger model", 124, 0.129, 0.646)]
 PASSED = [("Made money", 0.693, 0.682), ("Beat just holding", 0.200, 0.218)]
 
 
@@ -98,6 +100,17 @@ def passed():
     return figure("What happened in the year after the checks", svg(168, rows, ". ".join(label)), "300 strategies that passed and 1,603 that failed, judged at the end of each year from 2005 and followed for a full year. Share of each group, on past prices.", f"<span>{dot('g')}Passed the checks</span> <span>{dot('s')}Failed them</span>")
 
 
+def writers():
+    rows, label = "", []
+    for k, (name, n, beat, held) in enumerate(WRITERS):
+        y = k * 92
+        label.append(f"{name}, {n} ideas: {pct(beat)} beat just holding, {pct(held)} of the money invested")
+        rows += f'<text class="t" x="0" y="{y + 16}">{name}</text><text class="v" x="100%" y="{y + 16}" text-anchor="end">{n} ideas</text>'
+        for j, (v, cls) in enumerate(((beat, "g"), (held, "s"))):
+            rows += f'<rect class="{cls}" x="0" y="{y + 28 + j * 20}" width="{v * 88:.1f}%" height="12" rx="4"/><text class="s" x="{v * 88 + 1.5:.1f}%" y="{y + 39 + j * 20}">{pct(v)}</text>'
+    return figure("Who wrote the better ideas?", svg(260, rows, ". ".join(label)), "Ideas asked for at the end of 2012, 2016, 2019 and 2022 and followed for the next year, on past prices.", f"<span>{dot('g')}Share that beat just holding</span> <span>{dot('s')}Average share of money invested</span>")
+
+
 def hindsight():
     top, rows = 0.6, ""
     for k, (name, picked, held) in enumerate(HINDSIGHT):
@@ -176,7 +189,7 @@ def sketch(kind):
 
 
 TOKENS = {
-    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "PICKS": picks, "PASSED": passed, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
+    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "PICKS": picks, "PASSED": passed, "WRITERS": writers, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
     **{f"SKETCH_{k.upper()}": (lambda k=k: sketch(k)) for k in ("rule", "enough", "better", "luck", "life")},
     "CHECKS_SHORT": lambda: checks_passed(["costs", "alpha", "timing", "validation", "dsr", "drawdown"]),
 }
