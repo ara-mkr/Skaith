@@ -235,9 +235,9 @@ export class Dust {
 }
 
 /* Layouts. Boxes are in pixels, so that the points line up with the labels on the page. */
-const PALE = [238, 229, 221];
-const ASH = [146, 128, 127];
-const RED = [232, 56, 88];
+const PALE = [224, 235, 229];
+const ASH = [118, 138, 129];
+const GREEN = [24, 214, 142];
 const AMBER = [238, 168, 72];
 const LIGHT = [-0.52, 0.62, 0.59];
 
@@ -284,7 +284,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       const big = Math.abs(move);
       const loose = noise(i, 2) < 0.16;
       const lift = loose ? noise(i, 3) ** 2 * 0.1 : 0;
-      put(out, i, x / s, (y + lift) / s, z, loose ? 1 : 1.15 + big * 1.1, move > 0 ? PALE : RED, (1 - back * fade) * (loose ? 0.3 : 0.34 + big * 0.66));
+      put(out, i, x / s, (y + lift) / s, z, loose ? 1 : 1.15 + big * 1.1, move > 0 ? GREEN : PALE, (1 - back * fade) * (loose ? 0.3 : 0.34 + big * 0.66));
     });
     return out;
   }
@@ -330,7 +330,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
     }
     return { ...out, seats };
   }
-  const tint = (d) => (d.kind === 2 ? RED : d.kind === 1 ? PALE : ASH);
+  const tint = (d) => (d.kind === 2 ? GREEN : d.kind === 1 ? PALE : ASH);
 
   /* Equal seats in rows, centred. */
   function rows(list, box, most = 99) {

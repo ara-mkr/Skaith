@@ -67,13 +67,13 @@ const STEP = 1.15; // screens of scrolling between two scenes
 const LAST = scenes.length - 1;
 
 const VIEWS = {
-  map: { say: "Each ball is one strategy, red if AI wrote it. Up is more growth a year. Left is a smaller worst fall, the biggest drop from a high.", make: (l, box) => l.map(box) },
-  rank: { say: "Every strategy from first to last. Red ones were written by AI.", sorts: true, make: (l, box, by) => l.rank(box, by) },
-  market: { say: "What each strategy trades. Red ones were written by AI.", make: (l, box) => l.groups(box, ["Crypto", "Stocks, bonds, gold and more", "US sectors", "US index funds"].map((name) => ({ name, list: ideas.filter((d) => d.market === name) }))) },
+  map: { say: "Each ball is one strategy, green if AI wrote it. Up is more growth a year. Left is a smaller worst fall, the biggest drop from a high.", make: (l, box) => l.map(box) },
+  rank: { say: "Every strategy from first to last. Green ones were written by AI.", sorts: true, make: (l, box, by) => l.rank(box, by) },
+  market: { say: "What each strategy trades. Green ones were written by AI.", make: (l, box) => l.groups(box, ["Crypto", "Stocks, bonds, gold and more", "US sectors", "US index funds"].map((name) => ({ name, list: ideas.filter((d) => d.market === name) }))) },
   author: { say: "Who came up with it.", make: (l, box) => l.groups(box, [["Random", 0], ["Published", 1], ["Written by AI", 2]].map(([name, kind]) => ({ name, list: ideas.filter((d) => d.kind === kind) }))) },
-  result: { say: "How far each strategy got. Red ones were written by AI.", make: (l, box) => l.groups(box, RESULTS.map((name, state) => ({ name, list: ideas.filter((d) => d.state === state) }))) },
-  space: { say: "Higher is more growth. Red ones were written by AI. Drag to turn it.", turns: true, make: (l, box) => l.space(box) },
-  numbers: { say: "Every result, sorted. Red ones were written by AI. Amber bars are losses.", sorts: true, make: (l, box, by) => l.numbers(box, by) },
+  result: { say: "How far each strategy got. Green ones were written by AI.", make: (l, box) => l.groups(box, RESULTS.map((name, state) => ({ name, list: ideas.filter((d) => d.state === state) }))) },
+  space: { say: "Higher is more growth. Green ones were written by AI. Drag to turn it.", turns: true, make: (l, box) => l.space(box) },
+  numbers: { say: "Every result, sorted. Green ones were written by AI. Amber bars are losses.", sorts: true, make: (l, box, by) => l.numbers(box, by) },
 };
 
 function fallback() {
