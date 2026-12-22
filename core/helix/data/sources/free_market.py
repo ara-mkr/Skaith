@@ -1,8 +1,4 @@
-"""Zero-key public market data adapters (Kraken, Yahoo Finance, Alternative.me, Frankfurter).
-
-All endpoints require NO API keys and gracefully degrade to `None` on network errors
-or rate limits so callers can fall back cleanly to deterministic demo series labeled `demo: true`.
-"""
+"""Zero-key public market data adapters (Kraken, Yahoo Finance, Alternative.me, Frankfurter)."""
 
 from __future__ import annotations
 

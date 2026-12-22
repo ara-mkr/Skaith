@@ -1,9 +1,4 @@
-"""Locked holdout guard sealing the most recent 20% of history.
-
-Research tools must use `research_slice(...)`. The holdout slice can be evaluated
-strictly ONCE per `(strategy_id, version)` via `evaluate_holdout_once(...)`, and
-every attempt/evaluation is appended to `holdout_access.jsonl`.
-"""
+"""Locked holdout guard sealing the most recent 20% of history."""
 
 from __future__ import annotations
 
@@ -104,11 +99,7 @@ class HoldoutGuard:
         evaluator: Callable[[pl.DataFrame], tuple[T, dict[str, object]]],
         cutoff: datetime | None = None,
     ) -> T:
-        """Run `evaluator` on the locked holdout slice strictly once per strategy version.
-
-        Pass a pinned `cutoff` when the same idea is revisited over time; the computed split
-        moves forward as new bars arrive and would slowly leak holdout data into research.
-        """
+        """Run `evaluator` on the locked holdout slice strictly once per strategy version."""
         if self.has_been_used(strategy_id, version):
             raise HoldoutAlreadyUsedError(
                 f"Holdout already consumed for {strategy_id}@{version}; "

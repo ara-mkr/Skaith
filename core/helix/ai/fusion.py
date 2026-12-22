@@ -1,9 +1,4 @@
-"""Two models working as one.
-
-Both answer the same question without seeing each other. The lead then gets both drafts, unlabelled,
-and writes the final answer. Mistakes made by only one of them tend to be caught at that step. The
-result behaves like any other model, so the copilot and the loss review can use a pair unchanged.
-"""
+"""Two models working as one."""
 
 from __future__ import annotations
 

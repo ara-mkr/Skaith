@@ -1,8 +1,4 @@
-"""quAIntitative desktop app: the trading engine and its interface in one native window.
-
-Everything runs inside this process and listens on 127.0.0.1 only. Closing the window stops the
-engine, so spaces trade only while the app is open.
-"""
+"""quAIntitative desktop app: the trading engine and its interface in one native window."""
 
 from __future__ import annotations
 
@@ -114,11 +110,7 @@ def notify_desktop(title: str, body: str) -> None:
 
 
 def prepare_linux_window() -> None:
-    """Choose Qt, and work where Ubuntu blocks the browser engine's own sandbox.
-
-    The .deb installs a profile that allows the sandbox. The plain archive cannot, so there the
-    sandbox is turned off. The window only ever shows pages served by this app itself.
-    """
+    """Choose Qt, and work where Ubuntu blocks the browser engine's own sandbox."""
     os.environ.setdefault("QT_API", "pyside6")
     limit = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
     blocked = limit.exists() and limit.read_text().strip() == "1"

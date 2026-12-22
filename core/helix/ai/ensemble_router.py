@@ -1,16 +1,4 @@
-"""Multi-model AI Ensemble Router combining two providers/models for efficiency & rigor.
-
-Routing strategies:
-- `single`: Invoke `primary` only.
-- `cascade`: Invoke fast/cheap `primary` first; escalate to `secondary` only if `primary`
-  fails or returns a short/uncertain answer. Maximizes speed and cost efficiency.
-- `blend`: Dual-model council — `primary` drafts the research analysis and `secondary`
-  acts as a Quant Red-Team Critic auditing look-ahead, overfitting, costs, and sizing.
-- `vote`: Run `primary` and `secondary` independently and compute lexical agreement score
-  alongside both responses.
-
-Safety invariant: LLMs are research analysts only and never place orders.
-"""
+"""Multi-model AI Ensemble Router combining two providers/models for efficiency & rigor."""
 
 from __future__ import annotations
 

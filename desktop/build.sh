@@ -53,4 +53,4 @@ if [[ "$(uname)" == Darwin ]]; then
 else
   ./linux/package.sh "$version" "$arch"
 fi
-ls -lh dist/*."$([[ "$(uname)" == Darwin ]] && echo dmg || echo '*')" | grep quAIntitative-
+ls -lh dist/quAIntitative-*

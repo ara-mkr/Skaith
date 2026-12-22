@@ -1,10 +1,7 @@
 import type { AiSpaceRow } from "@/lib/api";
 import { cn, money } from "@/lib/format";
 
-/**
- * Where the money stands between being shut down and doubling. The scale is logarithmic, so
- * halving and doubling are equally far from the start.
- */
+/** Where the money stands between being shut down and doubling. */
 export function LifeLine({ space, labels = true }: { space: Pick<AiSpaceRow, "value" | "capital" | "floor_value" | "status">; labels?: boolean }) {
   const { value, capital, floor_value: floor } = space;
   const top = Math.max(capital * 2, value * 1.15);

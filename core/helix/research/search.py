@@ -1,9 +1,4 @@
-"""Automated strategy search that charges itself for every idea it tries.
-
-The winner is picked on the earliest 75% of unsealed history only. The later 25% is used once, to
-check that single choice. All attempts are logged, so the deflated Sharpe ratio and the overfitting
-probability in the winner's report reflect how hard we looked.
-"""
+"""Automated strategy search that charges itself for every idea it tries."""
 
 from __future__ import annotations
 
@@ -60,11 +55,7 @@ class SearchGoal(BaseModel):
 
 
 class Rehearsal(BaseModel):
-    """What following this search would have returned, choosing with past data only.
-
-    Every quarter the best idea so far is picked, and only its *next* quarter counts. That tests the
-    act of picking winners, which is what an AI space does, and not just the final pick.
-    """
+    """What following this search would have returned, choosing with past data only."""
 
     dates: list[datetime]
     returns: list[float]
@@ -148,11 +139,7 @@ def rehearse(
 
 
 def growth_floor(returns: Matrix, bars_per_year: int) -> Matrix:
-    """Yearly compound growth minus one standard error, per column.
-
-    Ranking by raw growth rewards the luckiest gambler. Taking off the uncertainty prefers ideas
-    that grew steadily enough for the growth to be believable.
-    """
+    """Yearly compound growth minus one standard error, per column."""
     logs = np.log1p(np.maximum(returns, -0.99))
     n = logs.shape[0]
     growth = logs.mean(axis=0) * bars_per_year

@@ -158,3 +158,10 @@
 - **Releases** are built by GitHub from a version tag, never from someone's laptop. On Linux the build installs the package, opens a real
   window and reads the page in it.
 - **Pricing** is a proposal in `docs/PRICING.md`. Nothing is for sale.
+
+## 2026-12-21 — Website and wordmark
+- **Site:** plain HTML, CSS and JavaScript in `site/`, with no build step. Its data (`site/data.js`) and screenshots come from two real rounds
+  run on 21 December 2026. It shows what failed, including the AI's own ideas, and makes no claim about returns anyone earned.
+- **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
+  icon stays as the app icon.
+- **Comments** were cut to one sentence each. The reasons behind the design live in this file.

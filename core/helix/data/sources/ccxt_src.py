@@ -1,9 +1,4 @@
-"""ccxt cryptocurrency OHLCV and order book snapshot adapter.
-
-Public market endpoints do not require API keys. OHLCV bars are stamped with
-`known_time = event_time + timeframe.duration`, and still-open trailing bars
-are dropped so strategies never see partial candles as finalized data.
-"""
+"""ccxt cryptocurrency OHLCV and order book snapshot adapter."""
 
 from __future__ import annotations
 

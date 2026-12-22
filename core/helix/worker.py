@@ -1,7 +1,4 @@
-"""Background worker entrypoint using APScheduler (v1).
-
-Later phases register data ingestion, reconciliation, and paper/live loop jobs here.
-"""
+"""Background worker entrypoint using APScheduler (v1)."""
 
 from __future__ import annotations
 

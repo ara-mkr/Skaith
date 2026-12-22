@@ -1,9 +1,5 @@
 # ruff: noqa: E501 - SVG fragments read better unbroken
-"""Generate the quAIntitative logo: a connectome in the shape of a brain, crossed by a rising price path.
-
-The layout is original and deterministic. Run it from `core/` after changing a constant:
-    uv run python ../desktop/brand/make_logo.py
-"""
+"""Generate the app icon: a brain-shaped network crossed by a rising price path."""
 
 from __future__ import annotations
 

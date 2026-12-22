@@ -1,12 +1,4 @@
-"""Research copilot: plain-English requests in, validated and tested strategies out.
-
-Safety properties, by construction:
-- The model can only choose from the read-and-research actions below. There is no action that
-  places an order, starts or stops a bot, changes a limit, or reads a secret.
-- Strategies are data validated by `StrategySpec`; the model never supplies code.
-- Numbers in the final answer are checked against tool results, and any that do not appear there
-  are reported to the user instead of being trusted.
-"""
+"""Research copilot: plain-English requests in, validated and tested strategies out."""
 
 from __future__ import annotations
 
@@ -224,11 +216,7 @@ _NUMBER = re.compile(r"(?<![\w.])[-+]?\d[\d,]*(?:\.\d+)?%?")
 
 
 def unverified_numbers(answer: str, evidence: str) -> list[str]:
-    """Figures in the answer that appear in no tool result and not in the user's own words.
-
-    Only percentages and decimals are checked: they read as findings, while bare integers are
-    mostly parameters and list markers.
-    """
+    """Figures in the answer that appear in no tool result and not in the user's own words."""
 
     def parse(token: str) -> float:
         return abs(float(token.replace(",", "").rstrip("%")))
@@ -504,8 +492,7 @@ class Copilot:
                 result = {"error": short_errors(exc)}
                 slips += 1
                 if slips == 2 and plain_reading == "test_strategy" and must_act and not acted:
-                    # The idea is clear even if the model cannot spell it. Build the rules from the
-                    # user's own words and let the model explain the outcome.
+                    # The idea is clear even if the model cannot spell it.
                     spec = builtin.parse_request(asked)["strategy"]
                     result = self._test(spec, None, reply, report)
                     result["note"] = (

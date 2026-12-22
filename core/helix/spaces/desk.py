@@ -1,18 +1,4 @@
-"""The desk: runs strategies forward in time on real prices, inside hard limits.
-
-How a trade happens, and why it is honest:
-1. A session closes. The strategy decides from closed bars only, using the backtest's own code.
-2. The resulting orders wait. They can fill only at a quote struck *after* the decision, while that
-   market is open, and they pay the same fees and spread as the backtest.
-3. Buys must pass the deterministic risk engine. Sells only ever reduce a position, so a loss limit
-   can never trap money in the market.
-
-4. A space that hits its loss limit sells out and stops. It cannot restart until its losses have
-   been reviewed (`helix.spaces.review`).
-
-Orders go to the built-in simulator unless a space was opened on the user's own broker account.
-Real money additionally needs every condition in `helix.spaces.live` to hold.
-"""
+"""The desk: runs strategies forward in time on real prices, inside hard limits."""
 
 from __future__ import annotations
 
@@ -744,11 +730,7 @@ class PaperDesk:
         space.orders = waiting
 
     def _risk_check(self, space: Space, order: PendingOrder, quote: Quote, now: datetime) -> str:
-        """Evaluate a buy against the desk-wide limits using the combined book.
-
-        An AI space is judged on its own book. Its money is simulated and it may lose all of it, so
-        neither its losses nor its positions may block, or be hidden by, the rest of the desk.
-        """
+        """Check a buy against the limits. Each AI space is judged on its own book."""
         book: dict[str, float] = {}
         for s in self._spaces.values():
             if s.mission_id != space.mission_id:
@@ -789,11 +771,7 @@ class PaperDesk:
         return decision.reason
 
     def _desk_marks(self) -> tuple[float, float, float]:
-        """Return combined `(equity, day-start equity, peak equity)`, net of money moved in or out.
-
-        Tracking profit instead of raw equity means that funding or closing a space can neither
-        trip a loss limit nor hide a real loss.
-        """
+        """Combined `(equity, day-start equity, peak equity)`, net of money moved in or out."""
         spaces = [s for s in self._spaces.values() if s.mission_id is None]
         equity = sum(s.value() for s in spaces)
         profit = self._closed_profit + sum(s.value() - s.capital for s in spaces)
@@ -825,8 +803,7 @@ class PaperDesk:
         if space.venue == "simulated":
             self._execute(space, order, quote.price, now)
             return True
-        # Persist the intent first. If the app dies mid-call, the restart asks the broker about
-        # this id instead of sending the order again.
+        # Saved before the call, so a restart asks about this order instead of repeating it.
         order.submitted, order.note = True, "Sent to the broker"
         space.orders = [o if o.id != order.id else order for o in space.orders]
         self._save(space)
@@ -843,8 +820,7 @@ class PaperDesk:
         client_id = f"{space.id}-{order.id}"
         state = self._venue(space.venue).lookup(client_id)
         if state is None:
-            # The broker never received it. The same id makes a repeat harmless, but the price may
-            # be old by now, so go back through the normal checks instead.
+            # The broker never received it.
             order.submitted, order.note = False, "Not received by the broker; checking again"
             return False
         return self._apply_state(space, order, state, now)

@@ -1,9 +1,4 @@
-"""Loss review: what went wrong, whether it was normal, and what to do about it.
-
-Facts come first and are computed here from recorded trades and prices. An AI model, when one is
-connected, may only explain those facts. It cannot change the decision, which follows fixed rules,
-and it cannot restart a space.
-"""
+"""Loss review: what went wrong, whether it was normal, and what to do about it."""
 
 from __future__ import annotations
 

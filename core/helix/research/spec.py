@@ -1,9 +1,4 @@
-"""Declarative, validated strategy specification.
-
-A strategy is data, not code. That is what lets the AI copilot propose one safely: the worst a bad
-proposal can do is fail validation. It also means the backtester and the live paper desk run the
-exact same interpreter (`helix.research.strategy`), so there is no second implementation to drift.
-"""
+"""Declarative, validated strategy specification."""
 
 from __future__ import annotations
 

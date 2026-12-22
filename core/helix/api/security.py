@@ -45,11 +45,7 @@ def _in_networks(ip: str, nets: list[_IPNetwork]) -> bool:
 
 
 def _client_ip(request: Request, trusted_proxies: list[_IPNetwork]) -> str:
-    """Real client address. `X-Forwarded-For` counts only when a trusted proxy sent it.
-
-    The header is read right to left: anything left of the first untrusted hop is
-    client-supplied text and could be forged.
-    """
+    """Client address. Trusts `X-Forwarded-For` only from a known proxy."""
     peer = request.client.host if request.client else "unknown"
     if not _in_networks(peer, trusted_proxies):
         return peer
@@ -165,8 +161,8 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
         ip = _client_ip(request, self._trusted_proxies)
         path = request.url.path
 
-        # 0) Pinned hosts stop DNS rebinding; the Origin check stops cross-site writes, which
-        # any web page could otherwise send to an API listening on localhost.
+        # 0) Pinned hosts stop DNS rebinding; the Origin check stops cross-site writes, which any
+        # web page could otherwise send to an API listening on localhost.
         if self._allowed_hosts and (request.url.hostname or "").lower() not in self._allowed_hosts:
             return self._apply_headers(
                 request, JSONResponse(status_code=400, content={"detail": "Unknown host"})

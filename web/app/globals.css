@@ -1,10 +1,6 @@
 @import "tailwindcss";
 
-/*
-  Petrol slate surfaces. Colour is spent on meaning only:
-  blue = the strategy, grey = the benchmark, green/red = money made or lost,
-  brass = sealed data, amber = needs attention.
-*/
+/* Petrol slate surfaces. */
 :root {
   color-scheme: dark;
   --ground: #0f181d;

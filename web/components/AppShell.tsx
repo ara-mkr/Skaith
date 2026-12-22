@@ -240,7 +240,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       <nav aria-label="Main" className="flex w-14 shrink-0 flex-col border-r border-line bg-panel py-4 lg:w-52">
         <Link href="/" className="mb-4 flex items-center justify-center gap-2 lg:justify-start lg:px-4" aria-label={`${APP_NAME}, go to the desk`}>
           <BrandMark className="size-9 shrink-0" />
-          <Wordmark className="hidden text-[17px] lg:inline" />
+          <Wordmark className="hidden h-[26px] lg:block" />
         </Link>
         <ul className="flex-1 space-y-0.5 px-2">
           {NAV.map(({ href, label, icon: Icon }) => (

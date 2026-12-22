@@ -1,10 +1,4 @@
-"""DuckDB + Parquet point-in-time data store.
-
-Every dataset stores both `event_time` and `known_time` in UTC. Every query
-requires a timezone-aware `as_of` timestamp and filters `known_time <= as_of`
-inside DuckDB SQL. Raw price history is never overwritten; corporate-action
-adjustments are applied dynamically using only actions known as of `as_of`.
-"""
+"""DuckDB + Parquet point-in-time data store."""
 
 from __future__ import annotations
 
@@ -209,12 +203,7 @@ def apply_point_in_time_adjustments(
     bars: pl.DataFrame,
     actions: pl.DataFrame,
 ) -> pl.DataFrame:
-    """Compute backward-adjusted OHLCV columns using already PIT-filtered actions.
-
-    Assumes both `bars` and `actions` have already been filtered to `known_time <= as_of`.
-    Never removes or mutates raw price columns; appends `adj_factor`, `adj_open`,
-    `adj_high`, `adj_low`, `adj_close`, and `adj_volume`.
-    """
+    """Compute backward-adjusted OHLCV columns using already PIT-filtered actions."""
     if bars.is_empty():
         return bars.with_columns(
             pl.lit(1.0).cast(pl.Float64).alias("adj_factor"),

@@ -1,6 +1,7 @@
-<img src="desktop/brand/app-icon.png" width="112" alt="">
-
-# quAIntitative
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="desktop/brand/wordmark-dark.svg">
+  <img src="desktop/brand/wordmark-light.svg" width="340" alt="quAIntitative">
+</picture>
 
 Give an AI a little money and one job: grow it. It writes trading strategies, tests them on decades of real prices and
 trades the ones that hold up. If it loses the money, it is shut down for good. It runs on your own computer, uses real
@@ -9,7 +10,7 @@ market prices and needs no account to start.
 Most strategies that look good in a backtest are luck. The app spends its effort trying to prove a strategy wrong, and
 says so plainly when it succeeds. An AI that finds nothing good enough keeps its money in cash.
 
-![The report page](docs/images/report.jpg)
+![One round of an AI space: what the model expected, which strategy passed, and every idea it was tested against](docs/images/ai-space.jpg)
 
 ## Get it
 

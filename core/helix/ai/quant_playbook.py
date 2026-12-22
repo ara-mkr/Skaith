@@ -1,10 +1,4 @@
-"""Institutional quantitative research playbook injected into analyst prompts.
-
-Honest framing: no prompt turns an LLM into a guaranteed market-beating desk.
-This playbook encodes rigorous research discipline — microstructure, multiple-testing
-corrections, fractional Kelly sizing, tail-risk math, and post-mortem forensics —
-so AI analysts produce sharp, falsifiable hypotheses instead of generic slop.
-"""
+"""Institutional quantitative research playbook injected into analyst prompts."""
 
 from __future__ import annotations
 

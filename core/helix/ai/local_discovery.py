@@ -1,10 +1,4 @@
-"""Read-only discovery for installed local models (Ollama/LM Studio) and official AI CLIs.
-
-Security & ToS invariants:
-- Never reads browser cookies, session files, keychains, or CLI credential stores.
-- Only probes loopback model listings (`/api/tags`, `/v1/models`) and binary presence
-  via `shutil.which`.
-"""
+"""Read-only discovery for installed local models (Ollama/LM Studio) and official AI CLIs."""
 
 from __future__ import annotations
 
