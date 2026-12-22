@@ -492,3 +492,5 @@
 {"at": "2026-12-22T04:52:14+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2016 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 51.0}
 {"at": "2026-12-22T04:53:51+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2019 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 83.9}
 {"at": "2026-12-22T04:54:34+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2019 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 38.6}
+{"at": "2026-12-22T04:55:29+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2022 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 55.1}
+{"at": "2026-12-22T04:56:17+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2022 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 47.2}

@@ -36,6 +36,10 @@ The verdict table in section 2 of the plan is unchanged. It leaves some words op
 11. **AI answers (phase E).** Asked on 31 December of 2012, 2016, 2019 and 2022, five times each blind and twice open.
     An AI adds something if its valid strategies, followed for the next year, beat the generator's from the same dates.
 
+12. **Comparison arms and stress runs** use the same start dates and seeds as the app: 30 dates for `random` and
+    `no_checks`, 20 for double costs and for trading a day late, 10 for four times the costs. Each is compared with the
+    app on those same dates only.
+
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
 - The app looks every 30 seconds; the replay looks at the open, two points inside the day's range, and the close.
