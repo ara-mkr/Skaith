@@ -475,7 +475,9 @@ def by_rules(scene: Scene, text: str) -> CoachReply:
         return CoachReply(say=trade_words(scene.trades[-1]) if scene.trades else _SKILLS)
     if has(r"\b(clear|remove|delete|erase|hide)\b.*\b(draw|line|chart|level|everything|all)"):
         return CoachReply(say="The drawings on this chart are gone.", clear=True)
-    if m := re.search(r"\b(buy|sell)\b\s+(\d[\d,]*(?:\.\d+)?)(?!\s*(?:%|percent|dollars))", low):
+    if m := re.search(
+        r"\b(buy|sell)\b\s+(\d[\d,]*(?:\.\d+)?)(?![\d,]*\d|\s*(?:%|percent|dollars))", low
+    ):
         side: Literal["buy", "sell"] = "buy" if m[1] == "buy" else "sell"
         idea = TicketIdea(
             side=side,
@@ -502,7 +504,8 @@ def by_rules(scene: Scene, text: str) -> CoachReply:
 
 def _price_after(word: str, text: str) -> float | None:
     m = re.search(
-        rf"\b(?:{word})\b(?: loss)?(?: is| of| at| to)?\s+\$?(\d[\d,]*(?:\.\d+)?)(?!\s*%)", text
+        rf"\b(?:{word})\b(?: loss)?(?: is| of| at| to)?\s+\$?(\d[\d,]*(?:\.\d+)?)(?![\d,]*\d|\s*%)",
+        text,
     )
     return float(m[1].replace(",", "")) or None if m else None
 
