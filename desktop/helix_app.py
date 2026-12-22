@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import logging.handlers
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -16,6 +17,7 @@ import threading
 import time
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 APP_NAME = "quAIntitative"
 OLD_NAME = "Helix"  # records made before the app was renamed live under this name
@@ -93,6 +95,37 @@ def notify_macos(title: str, body: str) -> None:
     )
 
 
+def notify_linux(title: str, body: str) -> None:
+    """Show a system notification where the desktop has `notify-send`; otherwise stay quiet."""
+    if tool := shutil.which("notify-send"):
+        subprocess.run(  # noqa: S603
+            [tool, f"--app-name={APP_NAME}", "--", title, body or " "],
+            check=False,
+            timeout=10,
+            capture_output=True,
+        )
+
+
+def notify_desktop(title: str, body: str) -> None:
+    if sys.platform == "darwin":
+        notify_macos(title, body)
+    elif sys.platform == "linux":
+        notify_linux(title, body)
+
+
+def prepare_linux_window() -> None:
+    """Choose Qt, and work where Ubuntu blocks the browser engine's own sandbox.
+
+    The .deb installs a profile that allows the sandbox. The plain archive cannot, so there the
+    sandbox is turned off. The window only ever shows pages served by this app itself.
+    """
+    os.environ.setdefault("QT_API", "pyside6")
+    limit = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
+    blocked = limit.exists() and limit.read_text().strip() == "1"
+    if blocked and not Path("/etc/apparmor.d/quaintitative").exists():
+        os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+
+
 def start_engine(home: Path, port: int) -> tuple[object, threading.Thread]:
     """Boot the API in a background thread and wait until it answers."""
     settings_file = home / "helix.env"
@@ -114,8 +147,7 @@ def start_engine(home: Path, port: int) -> tuple[object, threading.Thread]:
         helix_api_cors_origins="",
     )
     app = create_app(settings)
-    if sys.platform == "darwin":
-        app.state.services.notices.channels.append(lambda n: notify_macos(n.title, n.body))
+    app.state.services.notices.channels.append(lambda n: notify_desktop(n.title, n.body))
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None, access_log=False)
     )
@@ -164,17 +196,18 @@ def main() -> int:
         server, thread = start_engine(home, port)
     except Exception:
         logging.getLogger("helix").exception("Start-up failed")
-        if sys.platform == "darwin":
-            notify_macos(f"{APP_NAME} could not start", f"Details are in {home / 'helix.log'}")
+        notify_desktop(f"{APP_NAME} could not start", f"Details are in {home / 'helix.log'}")
         return 1
     if "--self-test" in sys.argv:
         return self_test(port)
 
+    if sys.platform == "linux":
+        prepare_linux_window()
     import webview
 
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
     webview.settings["ALLOW_DOWNLOADS"] = True
-    webview.create_window(
+    window = webview.create_window(
         APP_NAME,
         f"http://127.0.0.1:{port}/",
         width=1380,
@@ -183,10 +216,32 @@ def main() -> int:
         background_color="#0f181d",
         text_select=True,
     )
-    webview.start(private_mode=False, storage_path=str(home / "window"))
+    shown: list[str] = []
+    webview.start(
+        (lambda: shown.append(look_at_window(window))) if "--window-test" in sys.argv else None,
+        gui="qt" if sys.platform == "linux" else None,
+        private_mode=False,
+        storage_path=str(home / "window"),
+    )
     server.should_exit = True  # type: ignore[attr-defined]
     thread.join(timeout=8)
+    if "--window-test" in sys.argv:
+        print(f"window test: {shown[0] if shown else 'the window never opened'}")
+        return 0 if shown and shown[0] == "ok" else 1
     return 0
+
+
+def look_at_window(window: Any) -> str:
+    """Used by the build: prove that a real window opens and draws the interface."""
+    said = "the page stayed empty"
+    for _ in range(60):
+        time.sleep(0.5)
+        text = window.evaluate_js("document.querySelector('main')?.innerText || ''")
+        if text and "Give an AI" in str(text):
+            said = "ok"
+            break
+    window.destroy()
+    return said
 
 
 if __name__ == "__main__":

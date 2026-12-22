@@ -5,6 +5,8 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 here = Path(SPECPATH)
+sys.path.insert(0, str(here.parent / "core"))
+from helix import __version__
 mac = sys.platform == "darwin"
 
 datas = [(str(here / "build" / "web"), "web")] + collect_data_files("lightgbm")
@@ -39,9 +41,9 @@ if mac:
         name="quAIntitative.app",
         icon=str(here / "build" / "icon.icns"),
         bundle_identifier="app.helix.desktop",
-        version="1.1.0",
+        version=__version__,
         info_plist={
-            "CFBundleShortVersionString": "1.1.0",
+            "CFBundleShortVersionString": __version__,
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "LSApplicationCategoryType": "public.app-category.finance",
