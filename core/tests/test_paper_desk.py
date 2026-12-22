@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -234,11 +235,29 @@ def test_oversized_order_is_refused_by_the_risk_engine(tmp_path: Path) -> None:
     assert any("larger than the desk allows" in e.text for e in space.events)
 
 
+def _ending_at(price: float) -> Callable[[str], RawHistory]:
+    """The usual made-up history, scaled so its last close is exactly `price`."""
+    plain = noise_fetcher()
+
+    def fetch(symbol: str) -> RawHistory:
+        raw = plain(symbol)
+        last = raw.closes[-1]
+        assert last
+        columns = ("opens", "highs", "lows", "closes", "adj_closes")
+        scaled = {
+            c: [None if v is None else v / last * price for v in getattr(raw, c)] for c in columns
+        }
+        return replace(raw, **scaled)
+
+    return fetch
+
+
 @pytest.mark.parametrize("price", [39.28, 100.0, 176.99, 217.05])
 def test_a_buy_of_exactly_the_largest_order_is_not_refused_by_rounding(
     world: World, price: float
 ) -> None:
     most = DESK_LIMITS.max_order_notional
+    world.fetch = _ending_at(price)  # a first buy is sized on the last close
     sid = world.desk.create(CreateSpace(name="Full", capital=most), HOLD, mission_id="ms-1").id
     world.tick(MONDAY, SPY=price)
     world.tick(SPY=price)
