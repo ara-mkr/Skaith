@@ -37,15 +37,21 @@ function face() {
   fetch("mark.svg")
     .then((r) => r.text())
     .then((svg) => {
-      const mark = new Path2D(svg.match(/ d="([^"]+)"/)[1]);
+      const [eye, candle] = [...svg.matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
+      const sides = new Path2D("M-10-10H36V110H-10ZM64-10H110V110H64Z"); // the eye stops short of the candle
       const [x, y, side] = svg.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
-      pen.setTransform(500 / side, 0, 0, 500 / side, 262 - (x * 500) / side, 262 - (y * 500) / side);
+      pen.setTransform(540 / side, 0, 0, 540 / side, 242 - (x * 540) / side, 242 - (y * 540) / side);
       pen.lineJoin = "round";
-      raise((w, tone) => {
-        pen.strokeStyle = pen.fillStyle = tone;
-        pen.lineWidth = w * 3;
-        pen.stroke(mark);
-        pen.fill(mark, "evenodd");
+      [[eye, sides], [candle]].forEach(([shape, within]) => {
+        pen.save();
+        if (within) pen.clip(within);
+        raise((w, tone) => {
+          pen.strokeStyle = pen.fillStyle = tone;
+          pen.lineWidth = (w * side) / 400;
+          pen.stroke(shape);
+          pen.fill(shape, "evenodd");
+        });
+        pen.restore();
       });
       map.needsUpdate = true;
     })
@@ -55,7 +61,7 @@ function face() {
 
 /* Minted metal: relief on the faces, ridges round the edge, and shade where coins touch. */
 function minted(map, mirrored) {
-  const metal = new T.MeshStandardMaterial({ color: "#dfe7ea", metalness: 1, roughness: 0.2 });
+  const metal = new T.MeshStandardMaterial({ color: "#e9e2dd", metalness: 1, roughness: 0.2 });
   metal.onBeforeCompile = (sh) => {
     sh.uniforms.u_face = { value: map };
     sh.vertexShader = sh.vertexShader
@@ -91,14 +97,14 @@ function studio() {
     panel.lookAt(0, 0, 0);
     room.add(panel);
   };
-  const dim = new T.Color("#0a1014");
+  const dim = new T.Color("#120a0c");
   room.background = dim;
   light(9, 3.2, [0, 9, 2], 7);
-  light(1.4, 9, [-9, 3, 4], 9, "#f2f8fc");
-  light(0.7, 9, [-6, 2, 9], 5, "#e4eef5");
-  light(1.8, 9, [9, 3, -3], 8, "#79b8ff");
-  light(0.8, 8, [6, 3, 9], 2.6, "#cfe3f3");
-  light(14, 1.2, [0, 3, -10], 3.2, "#9cc6ee");
+  light(1.4, 9, [-9, 3, 4], 9, "#fffaf6");
+  light(0.7, 9, [-6, 2, 9], 5, "#f7ebe6");
+  light(1.8, 9, [9, 3, -3], 8, "#ff6f88");
+  light(0.8, 8, [6, 3, 9], 2.6, "#f3ddd8");
+  light(14, 1.2, [0, 3, -10], 3.2, "#e9b3ae");
   return room;
 }
 
@@ -142,13 +148,13 @@ export function makePot(canvas, calm) {
   const R = 2.12;
   const disc = new T.CircleGeometry(R - 0.06, 120).rotateX(-Math.PI / 2);
   const cut = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilZPass: T.ReplaceStencilOp });
-  const black = new T.MeshStandardMaterial({ color: "#0b1216", metalness: 0, roughness: 0.16, transparent: true, opacity: 0.78 });
-  const rail = new T.MeshStandardMaterial({ color: "#39464e", metalness: 1, roughness: 0.24 });
+  const black = new T.MeshStandardMaterial({ color: "#10090b", metalness: 0, roughness: 0.16, transparent: true, opacity: 0.78 });
+  const rail = new T.MeshStandardMaterial({ color: "#4a3a3d", metalness: 1, roughness: 0.24 });
   const side = new T.LatheGeometry([p(0, -0.26), p(R - 0.2, -0.26), p(R - 0.02, -0.23), p(R + 0.03, -0.17), p(R + 0.03, -0.05), p(R + 0.01, 0), p(R - 0.02, TOP), p(R - 0.06, TOP)], 140);
   /* A thin ring at the height of the money it started with. */
   const level = TOP + (START / WIDE) * THICK;
   const band = new T.LatheGeometry([p(1.72, -0.006), p(1.75, -0.006), p(1.75, 0.006), p(1.72, 0.006), p(1.72, -0.006)], 120);
-  const line = new T.MeshBasicMaterial({ color: "#6cb0f7" });
+  const line = new T.MeshBasicMaterial({ color: "#ec4a68" });
   for (let k = 0; k < PILES; k++) {
     const hole = new T.Mesh(disc, cut);
     hole.renderOrder = -3;
@@ -163,7 +169,7 @@ export function makePot(canvas, calm) {
     scene.add(hole, glass, ring, edge);
   }
 
-  const key = new T.SpotLight("#eaf4fb", 760, 50, 0.62, 0.7);
+  const key = new T.SpotLight("#fff4ee", 760, 50, 0.62, 0.7);
   key.position.set(-6, 14, 9);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
@@ -171,7 +177,7 @@ export function makePot(canvas, calm) {
   key.shadow.bias = -0.0004;
   key.shadow.camera.near = 4;
   key.shadow.camera.far = 34;
-  const rim = new T.SpotLight("#6cb0f7", 520, 40, 0.8, 0.9);
+  const rim = new T.SpotLight("#e8415f", 520, 40, 0.8, 0.9);
   rim.position.set(8, 5, -8);
   scene.add(key, rim, key.target, rim.target);
   const state = Array.from({ length: MOST + LOOSE }, (_, i) => {

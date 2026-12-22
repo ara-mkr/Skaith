@@ -235,10 +235,10 @@ export class Dust {
 }
 
 /* Layouts. Boxes are in pixels, so that the points line up with the labels on the page. */
-const PALE = [214, 228, 235];
-const SLATE = [112, 138, 151];
-const BLUE = [92, 168, 250];
-const RED = [240, 112, 106];
+const PALE = [238, 229, 221];
+const ASH = [146, 128, 127];
+const RED = [232, 56, 88];
+const AMBER = [238, 168, 72];
 const LIGHT = [-0.52, 0.62, 0.59];
 
 const noise = (i, k) => {
@@ -284,7 +284,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       const big = Math.abs(move);
       const loose = noise(i, 2) < 0.16;
       const lift = loose ? noise(i, 3) ** 2 * 0.1 : 0;
-      put(out, i, x / s, (y + lift) / s, z, loose ? 1 : 1.15 + big * 1.1, move > 0 ? BLUE : PALE, (1 - back * fade) * (loose ? 0.3 : 0.34 + big * 0.66));
+      put(out, i, x / s, (y + lift) / s, z, loose ? 1 : 1.15 + big * 1.1, move > 0 ? PALE : RED, (1 - back * fade) * (loose ? 0.3 : 0.34 + big * 0.66));
     });
     return out;
   }
@@ -330,7 +330,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
     }
     return { ...out, seats };
   }
-  const tint = (d) => (d.kind === 2 ? BLUE : d.kind === 1 ? PALE : SLATE);
+  const tint = (d) => (d.kind === 2 ? RED : d.kind === 1 ? PALE : ASH);
 
   /* Equal seats in rows, centred. */
   function rows(list, box, most = 99) {
@@ -390,7 +390,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       const seats = won.map((d, k) => ({ d, x: small ? cx + (k ? 1 : -1) * step : cx + (k ? 0.45 : -2) * r, y: small ? mid - r * 0.35 : mid, r }));
       seats.push({ d: veto, x: cx + (small ? 0 : r * 2.5), y: small ? mid + r * 1.75 : mid + r * 0.5, r: r * 0.36 });
       const rest = rows(ideas.filter((d) => d.state < 2), { x: box.x, y: box.y + box.h * 0.93, w: box.w, h: box.h * 0.07 }, 16);
-      return balls(seatsFrom([...seats, ...rest], (s) => (s.d === veto ? { color: RED } : { shine: s.d.state === 3 ? 1 : 0.3 })), (d) => (d.state === 3 ? 900 : d.state === 2 ? 110 : 2));
+      return balls(seatsFrom([...seats, ...rest], (s) => (s.d === veto ? { color: AMBER } : { shine: s.d.state === 3 ? 1 : 0.3 })), (d) => (d.state === 3 ? 900 : d.state === 2 ? 110 : 2));
     },
 
     /* The views a visitor can choose. */
@@ -465,7 +465,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
         else {
           const line = Math.floor(noise(i, 11) * 9) / 4 - 1;
           const along = noise(i, 12) * 2 - 1;
-          put(out, i, (k % 4 ? line : along) * side, cy, (k % 4 ? along : line) * side, 1, SLATE, 0.32);
+          put(out, i, (k % 4 ? line : along) * side, cy, (k % 4 ? along : line) * side, 1, ASH, 0.32);
         }
       }
       const e = side * 1.12;
@@ -481,12 +481,12 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       order.forEach((d, k) => {
         const x = box.x + (k % cols) * cell.w;
         const y = box.y + Math.floor(k / cols) * cell.h;
-        seats[d.i] = { px: { x: x + cell.w * 0.42, y: y + cell.h * 0.4, r: cell.h * 0.4 }, num: { x, y }, at: [wx(x), wy(y + cell.h * (small ? 0.94 : 0.84)), 0], long: wr(cell.w * 0.82), part: Math.abs(d[by]) / most, color: d[by] < 0 ? RED : tint(d) };
+        seats[d.i] = { px: { x: x + cell.w * 0.42, y: y + cell.h * 0.4, r: cell.h * 0.4 }, num: { x, y }, at: [wx(x), wy(y + cell.h * (small ? 0.94 : 0.84)), 0], long: wr(cell.w * 0.82), part: Math.abs(d[by]) / most, color: d[by] < 0 ? AMBER : tint(d) };
       });
       for (let i = 0; i < N; i++) {
         const s = seats[owner[i]];
         const on = place[i] % 4;
-        put(out, i, s.at[0] + s.long * noise(i, 13) * (on ? Math.max(s.part, 0.012) : 1), s.at[1] + (noise(i, 14) - 0.5) * wr(on ? 2.4 : 1), 0, on ? 1.15 : 1, on ? s.color : SLATE, on ? 0.8 : 0.16);
+        put(out, i, s.at[0] + s.long * noise(i, 13) * (on ? Math.max(s.part, 0.012) : 1), s.at[1] + (noise(i, 14) - 0.5) * wr(on ? 2.4 : 1), 0, on ? 1.15 : 1, on ? s.color : ASH, on ? 0.8 : 0.16);
       }
       return { ...out, seats };
     },
