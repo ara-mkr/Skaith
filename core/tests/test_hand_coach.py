@@ -375,6 +375,8 @@ def test_a_whole_trade_over_http(client: TestClient) -> None:
         "symbol": "BTC/USD", "side": "buy", "quantity": 1}).status_code == 404  # fmt: skip
     assert client.post("/api/v1/hand/open", json={"capital": 10_000}).status_code == 201
 
+    quote = client.get("/api/v1/hand/quote?symbol=btc/usd").json()
+    assert (quote["symbol"], quote["price"], quote["market_open"]) == ("BTC/USD", 100.0, True)
     ticket = {"symbol": "btc/usd", "side": "buy", "quantity": 60}
     seen = client.post("/api/v1/hand/preview", json=ticket).json()
     names = [w["id"] for w in seen["warnings"]]

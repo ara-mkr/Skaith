@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
+  ArrowLeftRight,
   CandlestickChart,
   FlaskConical,
   Layers,
@@ -25,6 +26,7 @@ import { useApi } from "@/lib/hooks";
 
 const NAV = [
   { href: "/", label: "Desk", icon: LayoutDashboard },
+  { href: "/trade", label: "Trade", icon: ArrowLeftRight },
   { href: "/copilot", label: "Copilot", icon: MessageSquareText },
   { href: "/research", label: "Research", icon: FlaskConical },
   { href: "/spaces", label: "Spaces", icon: Layers },
@@ -315,7 +317,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         </header>
-        <main id="main" className={cn("min-h-0 flex-1", path.startsWith("/chart") || path.startsWith("/copilot") ? "overflow-hidden" : "overflow-y-auto")}>
+        <main id="main" className={cn("min-h-0 flex-1", /^\/(chart|copilot|trade)/.test(path) ? "overflow-hidden" : "overflow-y-auto")}>
           {children}
         </main>
       </div>

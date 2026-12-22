@@ -65,7 +65,7 @@ HAND_LIMITS = RiskLimits(
     max_data_age_seconds=1200.0,
 )
 _WATCHING = timedelta(seconds=8)
-_LOOKING = timedelta(seconds=45)
+_LOOKING = timedelta(seconds=15)
 _OLD_PRICE = timedelta(minutes=20)
 _POINT_EVERY = timedelta(minutes=5)
 _RETRY = {"stale_data", "order_rate_limit_exceeded", "kill_switch_halted"}

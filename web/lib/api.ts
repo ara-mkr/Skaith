@@ -517,6 +517,7 @@ export interface Team {
   partner: ModelRef | null;
 }
 export interface AIStatus {
+  assistant: { name: string; chosen: string };
   preference: ModelRef & { partner: ModelRef | null };
   active: { provider: string; model: string };
   providers: {
@@ -595,6 +596,134 @@ export interface WatchRow {
   rvol?: number | null;
   rsi14?: number;
   sparkline?: number[];
+}
+
+// Trading by hand ------------------------------------------------------------------------------
+
+export type Shape = { label: string; why: string } & (
+  | { kind: "level"; price: number; role: "support" | "resistance" | "other" }
+  | { kind: "zone"; top: number; bottom: number; start: number | null }
+  | { kind: "trend_line"; start: number; start_price: number; end: number; end_price: number; extend: boolean }
+  | { kind: "risk_reward"; entry: number; stop: number; target: number }
+  | { kind: "marker"; time: number; price: number; shape: "up" | "down" | "dot" }
+  | { kind: "note"; time: number; price: number }
+);
+export interface Drawing {
+  id: string;
+  symbol: string;
+  author: string;
+  created_at: string;
+  shape: Shape;
+  words: string;
+}
+export interface Ticket {
+  symbol: string;
+  side: "buy" | "sell";
+  quantity: number;
+  stop: number | null;
+  target: number | null;
+}
+export interface TradeWarning {
+  id: string;
+  level: "caution" | "high";
+  title: string;
+  text: string;
+}
+export interface Preview {
+  ticket: Ticket;
+  price: number;
+  value: number;
+  cost: number;
+  account_share: number;
+  loss_at_stop: number | null;
+  gain_at_target: number | null;
+  size_for_small_risk: number | null;
+  problems: string[];
+  warnings: TradeWarning[];
+  market_open: boolean;
+}
+export interface HandPosition {
+  symbol: string;
+  quantity: number;
+  average_price: number;
+  opened_at: string;
+  stop: number | null;
+  target: number | null;
+  price: number;
+  value: number;
+  share: number;
+  pnl: number;
+  pnl_share: number;
+}
+export interface HandTrade {
+  symbol: string;
+  opened_at: string;
+  closed_at: string;
+  quantity: number;
+  entry: number;
+  exit: number;
+  pnl: number;
+  pnl_share: number;
+  stop: number | null;
+  risked: number | null;
+  multiple: number | null;
+  ended_by: "you" | "stop" | "target";
+  warnings: string[];
+}
+export interface FeedbackPoint {
+  id: string;
+  tone: "good" | "bad";
+  title: string;
+  text: string;
+}
+export interface HandFeedback {
+  record: {
+    trades: number;
+    wins: number;
+    win_rate: number;
+    average_win: number;
+    average_loss: number;
+    total: number;
+    per_trade: number;
+    best: number;
+    worst: number;
+  } | null;
+  last: FeedbackPoint[];
+  habits: FeedbackPoint[];
+  note: string;
+}
+export interface HandAccount {
+  started: true;
+  halted: boolean;
+  capital: number;
+  cash: number;
+  value: number;
+  total_return: number;
+  day_pnl: number;
+  positions: HandPosition[];
+  orders: (Ticket & { id: string; note: string; decided_at: string; decision_price: number })[];
+  fills: (Ticket & { id: string; price: number; cost: number; filled_at: string; reason: "you" | "stop" | "target" })[];
+  trades: HandTrade[];
+  events: { at: string; text: string }[];
+  feedback: HandFeedback;
+}
+export interface CoachMessage {
+  id: string;
+  role: "user" | "coach";
+  text: string;
+  status: "working" | "done" | "failed";
+  symbol: string;
+  spoken: boolean;
+  drawings: string[];
+  ticket: { side: "buy" | "sell"; quantity: number | null; stop: number | null; target: number | null } | null;
+  by: string;
+  note: string;
+  created_at: string;
+}
+export interface CoachState {
+  name: string;
+  has_ai: boolean;
+  messages: CoachMessage[];
 }
 
 export const fetchBars = (symbol: string, count = 500, timeframe: Timeframe = "1D") =>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -13,7 +14,7 @@ from helix.ai.names import MAX_NAME, clean_name
 from helix.api.routes import services
 from helix.api.services import Services, dump
 from helix.api.state import TIMEFRAME_STEPS
-from helix.data.history import DataUnavailableError, normalize_symbol
+from helix.data.history import DataUnavailableError, market_is_open, normalize_symbol
 from helix.hand.book import NoAccountError, UnseenWarningsError
 from helix.hand.feedback import give_feedback
 from helix.hand.models import Exits, HandAccount, Ticket
@@ -106,6 +107,19 @@ def preview(ticket: Ticket, request: Request) -> dict[str, Any]:
     """What an order would do, and every warning about it. Sends nothing."""
     with _plain_errors():
         return dump(services(request).hand.preview(ticket))
+
+
+@router.get("/hand/quote")
+def quote(symbol: str, request: Request) -> dict[str, Any]:
+    with _plain_errors():
+        sym = normalize_symbol(symbol)
+        found = services(request).hand.price(sym)
+    return {
+        "symbol": sym,
+        "price": found.price,
+        "as_of": found.as_of.isoformat(),
+        "market_open": market_is_open(sym, datetime.now(tz=UTC)),
+    }
 
 
 class OrderBody(BaseModel):
