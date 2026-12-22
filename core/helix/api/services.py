@@ -58,6 +58,7 @@ from helix.risk.limits import RiskLimits
 from helix.spaces.desk import DESK_LIMITS, PaperDesk
 from helix.spaces.review import LossReviewer
 from helix.spaces.venue import AlpacaVenue, Venue, VenueId
+from helix.voice.studio import VoiceStudio
 
 logger = logging.getLogger(__name__)
 AIProviderId = Literal[
@@ -229,6 +230,7 @@ class Services:
             over_budget=lambda p: over_budget(self.audit, p, self.settings.llm_daily_budget_usd),
             name=self.assistant,
         )
+        self.voice = VoiceStudio(data_dir)
         self.hand.on_closed = lambda symbol: self.coach.after_trade(lambda: self.scene(symbol))
         self.lock = DeskLock(data_dir)
         self.is_primary = False

@@ -43,6 +43,7 @@ from helix.api.state import (
     build_watchlist,
     is_risk_loosened,
 )
+from helix.api.voice_routes import router as voice_router
 from helix.audit import AuditCategory, AuditLog
 from helix.config import HelixMode, Settings, get_settings
 from helix.data.history import normalize_symbol
@@ -191,6 +192,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.services = svc
     app.include_router(router)
     app.include_router(hand_router)
+    app.include_router(voice_router)
 
     def _audit(cfg: Settings) -> AuditLog:
         return AuditLog(cfg.helix_data_dir)
