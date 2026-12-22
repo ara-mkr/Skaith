@@ -64,6 +64,15 @@ def test_bad_requests_are_refused(client: TestClient) -> None:
         assert reply.status_code == 422, bad
 
 
+def test_too_much_starting_money_is_refused_in_plain_words(client: TestClient) -> None:
+    reply = client.post("/api/v1/missions", json={"name": "x", "capital": 1_000_000})
+    assert reply.status_code == 422
+    assert reply.json()["detail"] == (
+        "An AI space can start with at most $250,000. The app refuses any single order above that."
+    )
+    assert client.get("/api/v1/missions").json()["missions"] == []
+
+
 def test_its_strategies_cannot_be_moved_from_outside(client: TestClient) -> None:
     from helix.spaces.desk import CreateSpace
     from tests.test_paper_desk import HOLD
