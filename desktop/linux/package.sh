@@ -27,7 +27,7 @@ Version: $version
 Architecture: $deb_arch
 Maintainer: quAIntitative contributors <noreply@github.com>
 Installed-Size: $(du -sk "$root/opt" | cut -f1)
-Depends: libnss3, libegl1, libgl1, libopengl0, libxcb-cursor0, libxkbcommon-x11-0, libxkbfile1, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2 | libasound2t64, libfontconfig1, libdbus-1-3
+Depends: libnss3, libegl1, libgl1, libopengl0, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-randr0, libxcb-render-util0, libxcb-shape0, libxcb-util1, libxcb-xinerama0, libxcb-xkb1, libxkbcommon-x11-0, libxkbfile1, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libasound2 | libasound2t64, libfontconfig1, libdbus-1-3
 Recommends: libnotify-bin
 Section: utils
 Priority: optional
@@ -36,4 +36,4 @@ Description: Give an AI a little money and one job: grow it
  Writes and backtests trading strategies with the AI model of your choice, and runs the ones that
  hold up on simulated money, inside hard limits. Everything stays on your computer.
 CONTROL
-dpkg-deb --root-owner-group --build "$root" "$out.deb" >/dev/null
+dpkg-deb -Zzstd -z9 --root-owner-group --build "$root" "$out.deb" >/dev/null

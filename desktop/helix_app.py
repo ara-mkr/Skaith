@@ -139,6 +139,8 @@ def start_engine(home: Path, port: int) -> tuple[object, threading.Thread]:
         helix_api_cors_origins="",
     )
     app = create_app(settings)
+    if "--window-test" in sys.argv:
+        listen_to_window(app)
     app.state.services.notices.channels.append(lambda n: notify_desktop(n.title, n.body))
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None, access_log=False)
@@ -223,15 +225,38 @@ def main() -> int:
     return 0
 
 
+SEEN: list[str] = []  # what the window under test says it is showing
+
+
+def listen_to_window(app: Any) -> None:
+    """The page's security policy blocks `eval`, so under test it reports its text by request."""
+    from starlette.requests import Request
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+
+    async def heard(request: Request) -> PlainTextResponse:
+        SEEN.append(request.query_params.get("text", ""))
+        return PlainTextResponse("ok")
+
+    app.router.routes.insert(0, Route("/window-test", heard))
+
+
 def look_at_window(window: Any) -> str:
     """Used by the build: prove that a real window opens and draws the interface."""
+    ask = (
+        "fetch('/window-test?text=' + encodeURIComponent("
+        "(document.querySelector('main')?.innerText || '').slice(0, 400)))"
+    )
     said = "the page stayed empty"
-    for _ in range(60):
-        time.sleep(0.5)
-        text = window.evaluate_js("document.querySelector('main')?.innerText || ''")
-        if text and "Give an AI" in str(text):
-            said = "ok"
-            break
+    try:
+        for _ in range(60):
+            time.sleep(0.5)
+            window.run_js(ask)
+            if any("Give an AI" in text for text in SEEN):
+                said = "ok"
+                break
+    except Exception as exc:
+        said = f"{type(exc).__name__}: {exc}"
     window.destroy()
     return said
 
