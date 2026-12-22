@@ -14,7 +14,7 @@ function Inner() {
   useEffect(() => setReport(data), [data]);
   if (report) return <ReportView report={report} onChange={setReport} />;
   return (
-    <Page title="Report">
+    <Page title="Report" back={{ href: "/research", label: "Research" }}>
       {error || !id ? <ErrorNote retry={reload}>{error || "No report was chosen."}</ErrorNote> : <Loading label="Opening the report" shape="report" />}
     </Page>
   );

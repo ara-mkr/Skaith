@@ -45,7 +45,7 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
       );
   const growth = view === "growth";
   return (
-    <div className="rounded-lg border border-line bg-panel p-5">
+    <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="type-wide text-section font-semibold">{growth ? `What ${money(STAKE)} became` : "How far below its peak"}</h2>
         <div className="flex gap-2">

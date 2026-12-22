@@ -7,6 +7,7 @@ import { Spark } from "@/components/charts";
 import { StrategyEditor } from "@/components/editor";
 import { Button, Empty, ErrorNote, GradeMark, JobBar, Loading, Page, Section } from "@/components/ui";
 import { post, type CatalogItem, type Job, type RunRow, type SearchRow, type Spec } from "@/lib/api";
+import { useCommand } from "@/lib/commands";
 import { ago } from "@/lib/format";
 import { useApi, useJob } from "@/lib/hooks";
 import { RunsTable } from "@/components/research/RunsTable";
@@ -40,31 +41,36 @@ export default function ResearchPage() {
     }
   }
 
+  const blank = catalog.data?.strategies[0].spec;
+  const build = blank && !active ? () => setEditing({ ...blank, name: "My strategy", thesis: "" }) : null;
+  useCommand("new-strategy", build);
+
   return (
     <Page
       title="Research"
+      help="Published ideas come with their textbook settings, and every test is kept, including the bad ones. Hiding failures is how people fool themselves."
       actions={
         <>
-          <Button onClick={() => setDialog("search")} disabled={active}>
-            Search for a strategy
+          <Button small onClick={() => setDialog("search")} disabled={active}>
+            Search for a strategy…
           </Button>
-          <Button look="primary" disabled={!catalog.data || active} onClick={() => catalog.data && setEditing({ ...catalog.data.strategies[0].spec, name: "My strategy", thesis: "" })}>
-            Build a strategy
+          <Button small look="primary" disabled={!build} onClick={() => build?.()}>
+            Build a strategy…
           </Button>
         </>
       }
     >
-      <div className="space-y-3 empty:hidden">
+      <div className="mb-5 space-y-3 empty:hidden">
         {error && <ErrorNote>{error}</ErrorNote>}
         {catalog.error && <ErrorNote retry={catalog.reload}>{catalog.error}</ErrorNote>}
         {job && <JobBar job={job} onCancel={() => void post(`/jobs/${job.id}/cancel`)} />}
       </div>
 
-      <Section title="Starting points" className="mt-4" note="Published ideas with their textbook settings. None has been tuned to look good.">
+      <Section title="Starting points" className="mt-0">
         {!catalog.data ? (
           <Loading />
         ) : (
-          <ul className="grid border-t border-line lg:grid-cols-2 lg:gap-x-10">
+          <ul className="grid border-t border-line @4xl:grid-cols-2 @4xl:gap-x-10">
             {catalog.data.strategies.map((s) => (
               <li key={s.id} className="flex gap-4 border-b border-line py-4">
                 <div className="min-w-0 flex-1">
@@ -91,7 +97,7 @@ export default function ResearchPage() {
         )}
       </Section>
 
-      <Section title="Reports" note="Every test is kept, including the bad ones. Hiding failures is how people fool themselves.">
+      <Section title="Reports">
         {runs.data ? (
           runs.data.runs.length ? (
             <RunsTable runs={runs.data.runs} />

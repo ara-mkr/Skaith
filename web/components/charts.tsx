@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { useWidth } from "@/lib/hooks";
+import { useSize } from "@/lib/hooks";
 import { cn, pct } from "@/lib/format";
 
 export interface Series {
@@ -18,7 +18,8 @@ interface TimeChartProps {
   series: Series[];
   format: (v: number) => string;
   timeLabel: (iso: string) => string;
-  height?: number;
+  /** Pixels, or "fill" to take the height left in a flex column. */
+  height?: number | "fill";
   log?: boolean;
   zero?: boolean;
   /** Share of the width, at the right edge, that is covered by the seal. */
@@ -55,19 +56,20 @@ export function TimeChart({
   series,
   format,
   timeLabel,
-  height = 300,
+  height: tall = 300,
   log = false,
   zero = false,
   sealed,
   marks = [],
 }: TimeChartProps) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width, measured] = useSize<HTMLDivElement>();
+  const height = tall === "fill" ? measured : tall;
   const [hover, setHover] = useState<number | null>(null);
   const clip = useId();
   const n = times.length;
   const plotW = Math.max(0, width - PAD.left - PAD.right);
   const dataW = plotW * (1 - (sealed?.share ?? 0));
-  const plotH = height - PAD.top - PAD.bottom;
+  const plotH = Math.max(0, height - PAD.top - PAD.bottom);
 
   const { lo, hi, ticks } = useMemo(() => {
     let a = Infinity;
@@ -111,7 +113,7 @@ export function TimeChart({
   }
 
   return (
-    <figure>
+    <figure className={tall === "fill" ? "flex min-h-0 flex-1 flex-col" : undefined}>
       <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
         <span className="flex flex-wrap gap-x-5">
           {series.map((s) => (
@@ -124,8 +126,8 @@ export function TimeChart({
         </span>
         <span className="text-muted">{n ? timeLabel(times[at]) : ""}</span>
       </figcaption>
-      <div ref={ref} className="relative" style={{ height }}>
-        {width > 0 && n > 0 && (
+      <div ref={ref} className={cn("relative", tall === "fill" && "min-h-0 flex-1 overflow-hidden")} style={tall === "fill" ? undefined : { height }}>
+        {width > 0 && height > 0 && n > 0 && (
           <svg
             width={width}
             height={height}
@@ -192,7 +194,7 @@ export function TimeChart({
               <g pointerEvents="none">
                 <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--soft)" strokeWidth={1} />
                 {series.map((s) => (
-                  <circle key={s.key} cx={x(hover)} cy={y(s.values[hover])} r={4} fill={s.color} stroke="var(--panel)" strokeWidth={2} />
+                  <circle key={s.key} cx={x(hover)} cy={y(s.values[hover])} r={4} fill={s.color} stroke="var(--ground)" strokeWidth={2} />
                 ))}
               </g>
             )}
@@ -219,7 +221,7 @@ export function YearBars({
   rows: { year: number; strategy: number; benchmark: number }[];
   names: [string, string];
 }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const height = 220;
   const all = rows.flatMap((r) => [r.strategy, r.benchmark, 0]);
@@ -353,7 +355,7 @@ export function Spark({ values, className, tint = "var(--strategy)" }: { values:
 
 /** Every idea a search tried, against the best score luck alone would reach. */
 export function LuckChart({ sharpes, luck }: { sharpes: number[]; luck: number }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const height = 170;
   const lo = Math.min(0, ...sharpes);
   const hi = Math.max(luck, ...sharpes) * 1.05;
@@ -434,7 +436,7 @@ export function FanChart({
   floor: number;
   format: (v: number) => string;
 }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const height = 250;
   const n = fan.length;
@@ -520,7 +522,7 @@ export function FanChart({
             {hover !== null && (
               <g pointerEvents="none">
                 <line x1={x(at)} x2={x(at)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--soft)" />
-                <circle cx={x(at)} cy={y(f.p50 * start)} r={4} fill="var(--strategy)" stroke="var(--panel)" strokeWidth={2} />
+                <circle cx={x(at)} cy={y(f.p50 * start)} r={4} fill="var(--strategy)" stroke="var(--ground)" strokeWidth={2} />
               </g>
             )}
             {fan.map((_, i) =>
@@ -539,7 +541,7 @@ export function FanChart({
 
 /** Tested ideas by growth and worst fall. The models' own ideas stand out from the rest. */
 export function IdeaMap({ ideas }: { ideas: { name: string; mine: boolean; winner: boolean; cagr: number; fall: number }[] }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const height = 260;
   const left = 50;

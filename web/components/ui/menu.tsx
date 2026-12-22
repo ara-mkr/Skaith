@@ -28,7 +28,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         aria-expanded={open}
         aria-label={label}
         title={label}
-        className="flex size-8 items-center justify-center rounded-md border border-line-strong text-soft hover:bg-raised hover:text-ink"
+        className="flex size-7 items-center justify-center rounded-md border border-line-strong text-soft hover:bg-raised hover:text-ink"
       >
         <MoreHorizontal className="size-4" aria-hidden />
       </button>

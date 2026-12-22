@@ -9,7 +9,7 @@ import { LifeLine } from "@/components/LifeLine";
 import { ModelPicker } from "@/components/TeamPicker";
 import { Rules } from "@/components/Rules";
 import { useToast } from "@/components/ToastProvider";
-import { Button, Dialog, ErrorNote, GradeMark, Loading, Menu, Page, PassMark, Section, Select, Tabs, buttonClass, table } from "@/components/ui";
+import { Block, Button, Dialog, ErrorNote, Facts, GradeMark, Loading, Menu, Page, PassMark, Section, Select, Tabs, table } from "@/components/ui";
 import { ApiError, api, del, post, put, type AiSpace, type AppSettings, type Cycle, type Idea, type ModelRef } from "@/lib/api";
 import { ago, cn, moment, money, moneyChange, pct, pctChange, ratio, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -78,7 +78,7 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
   return (
     <div className="space-y-5">
       {tested.length > 1 && (
-        <div className="rounded-lg border border-line bg-panel p-5">
+        <div>
           <IdeaMap
             ideas={tested.map((i) => ({ name: i.name, mine: isModel(i.author), winner: i.winner, cagr: i.cagr ?? 0, fall: i.max_drawdown ?? 0 }))}
           />
@@ -185,7 +185,7 @@ function Round({ cycle, live = false }: { cycle: Cycle; live?: boolean }) {
       {cycle.views.length > 0 && (
         <div className={cn("grid gap-4", cycle.views.length > 1 && "md:grid-cols-2")}>
           {cycle.views.map((v) => (
-            <blockquote key={v.author} className="rounded-lg border border-line bg-panel p-4">
+            <blockquote key={v.author}>
               <p className="text-soft">{v.text}</p>
               <footer className="mt-2 text-body text-muted">{v.author}, before testing</footer>
             </blockquote>
@@ -219,15 +219,15 @@ function OddsPanel({ cycle, space }: { cycle: Cycle; space: AiSpace }) {
       title="The year ahead, simulated"
       note={`4,000 possible years, built by reshuffling ${o.years_of_data} years of what these strategies would have earned. Half of the average gain is taken off, because history flatters. This is not a forecast.`}
     >
-      <dl className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
+      <dl className="mb-4 flex flex-wrap gap-x-10 gap-y-3">
         {facts.map((f) => (
-          <div key={f.label} className="bg-panel p-4">
+          <div key={f.label}>
             <dt className="text-body text-muted">{f.label}</dt>
             <dd className="type-wide mt-1 text-section font-semibold">{f.value}</dd>
           </div>
         ))}
       </dl>
-      <div className="rounded-lg border border-line bg-panel p-5">
+      <div>
         <FanChart fan={o.fan} start={space.value} floor={space.floor_value} format={(v) => money(v, v >= 1000 ? 0 : 2)} />
       </div>
     </Section>
@@ -272,6 +272,59 @@ function TeamDialog({ space, onClose, onDone }: { space: AiSpace; onClose: () =>
   );
 }
 
+function Inspector({ s }: { s: AiSpace }) {
+  return (
+    <>
+      <Block title="About">
+        <Facts
+          rows={[
+            ["Run by", s.team.length ? s.team.join(" + ") : "Built-in rules"],
+            ["Started", ago(s.created_at)],
+            ["With", money(s.capital)],
+            ["Shut down at", money(s.floor_value)],
+            ["Money", "Simulated"],
+            ["Holding SPY instead", pctChange(s.benchmark_return, 2)],
+            ...(s.ai_cost > 0
+              ? ([
+                  ["AI bill so far", money(s.ai_cost, 2)],
+                  ["After paying it", moneyChange(s.value - s.capital - s.ai_cost, 2)],
+                ] as [string, string][])
+              : []),
+          ]}
+        />
+        <p className="mt-2 text-muted">No model or backtest can promise a profit.</p>
+      </Block>
+      <Block title="Log">
+        <ul className="space-y-2">
+          {s.events.map((e, i) => (
+            <li key={i} className={e.kind === "end" ? "text-down" : e.kind === "warning" ? "text-warn" : e.kind === "good" ? "text-up" : "text-soft"}>
+              <span className="block text-meta text-muted">{moment(e.at)}</span>
+              {e.text}
+            </li>
+          ))}
+        </ul>
+      </Block>
+      {s.retired.length > 0 && (
+        <Block title="Strategies it has dropped">
+          <ul className="space-y-2">
+            {s.retired.map((r, i) => (
+              <li key={i}>
+                <span className="flex justify-between gap-3">
+                  <span className="font-semibold">{r.name}</span>
+                  <span className={cn("shrink-0", tone(r.came_out - r.put_in))}>{moneyChange(r.came_out - r.put_in)}</span>
+                </span>
+                <span className="text-muted">
+                  {r.reason}. {ago(r.closed_at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+    </>
+  );
+}
+
 function Inner() {
   const id = useSearchParams().get("id");
   const router = useRouter();
@@ -302,26 +355,26 @@ function Inner() {
     await reload();
   }
 
-  if (!s) return <Page title="AI space">{error || !id ? <ErrorNote retry={reload}>{error || "No space was chosen."}</ErrorNote> : <Loading shape="figure" />}</Page>;
+  if (!s) return <Page title="AI space" back={{ href: "/spaces", label: "Spaces" }}>{error || !id ? <ErrorNote retry={reload}>{error || "No space was chosen."}</ErrorNote> : <Loading shape="figure" />}</Page>;
   const st = statusOf(s);
   const latest = s.cycles[0];
   const cycle = s.cycles.find((c) => c.id === round) ?? latest;
   const withOdds = s.cycles.find((c) => c.odds && c.chosen.length);
-  const afterBill = s.value - s.capital - s.ai_cost;
 
   return (
     <Page
       title={s.name}
+      back={{ href: "/spaces", label: "Spaces" }}
       actions={
         <>
-          {s.status === "alive" && !thinking && <Button onClick={() => act("think", "Thinking again")}>Think now</Button>}
-          {s.status === "alive" && <Button onClick={() => act("pause", "Paused")}>Pause</Button>}
+          {s.status === "alive" && !thinking && <Button small onClick={() => act("think", "Thinking again")}>Think now</Button>}
+          {s.status === "alive" && <Button small onClick={() => act("pause", "Paused")}>Pause</Button>}
           {(s.status === "paused" || s.status === "cashed_out") && (
-            <Button look="primary" onClick={() => act("resume", "Running again")}>
+            <Button small look="primary" onClick={() => act("resume", "Running again")}>
               Resume
             </Button>
           )}
-          {s.status !== "dead" && <Button onClick={() => setAsk("team")}>Models</Button>}
+          {s.status !== "dead" && <Button small onClick={() => setAsk("team")}>Models</Button>}
           <Menu
             label="More actions"
             items={[
@@ -331,30 +384,27 @@ function Inner() {
           />
         </>
       }
+      inspector={<Inspector s={s} />}
+      inspectorLabel="Details and log"
     >
       <ErrorNote>{problem}</ErrorNote>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
         <div>
-          <p className="type-wide text-figure font-medium">
-            {money(s.value)}
-            <span className={cn("ml-3 text-section", tone(s.value - s.capital))}>{pctChange(s.total_return)}</span>
-          </p>
-          <p className="mt-1 text-soft">
-            <span className={st.cls}>{st.text}</span>. Run by {s.team.length ? s.team.join(" + ") : "the built-in rules"}. Started {ago(s.created_at)}. Simulated
-            money.
-          </p>
-          <p className="mt-1 text-body text-muted">
-            Holding SPY instead: {pctChange(s.benchmark_return)}. {s.ai_cost > 0 && <>AI bill so far {money(s.ai_cost, 2)}, so {moneyChange(afterBill, 2)} after paying it.</>}
+          <p className="type-wide text-figure font-medium">{money(s.value)}</p>
+          <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
+            <span className={st.cls}>{st.text}</span>
+            <span className={tone(s.day_return)}>{pctChange(s.day_return, 2)} today</span>
+            <span className={tone(s.value - s.capital)}>{pctChange(s.total_return, 2)} since start</span>
           </p>
         </div>
-        <div className="self-center">
+        <div className="min-w-80 flex-1">
           <LifeLine space={s} />
         </div>
       </div>
 
       {s.status === "dead" && (
-        <div className="mt-6 rounded-lg border border-down/50 p-5">
-          <p className="type-wide font-semibold">Shut down for good</p>
+        <div className="mt-6">
+          <p className="type-wide dot font-semibold [--dot:var(--down)]">Shut down for good</p>
           <p className="mt-1 text-soft">
             {s.end_reason}. It never borrowed, so nothing is owed. {s.sleeves.length > 0 && "Its last holdings are being sold."}
           </p>
@@ -378,7 +428,7 @@ function Inner() {
       )}
 
       {s.curve.length > 2 && (
-        <div className="mt-8 rounded-lg border border-line bg-panel p-5">
+        <div className="mt-6">
           <TimeChart
             title={`Value of ${s.name}`}
             height={260}
@@ -464,36 +514,6 @@ function Inner() {
         </Section>
       )}
 
-      <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
-        <Section title="Log">
-          <ul className="max-h-80 space-y-2 overflow-y-auto pr-2">
-            {s.events.map((e, i) => (
-              <li key={i} className="flex justify-between gap-4 text-body">
-                <span className={e.kind === "end" ? "text-down" : e.kind === "warning" ? "text-warn" : e.kind === "good" ? "text-up" : "text-soft"}>{e.text}</span>
-                <span className="shrink-0 text-muted">{moment(e.at)}</span>
-              </li>
-            ))}
-          </ul>
-        </Section>
-        {s.retired.length > 0 && (
-          <Section title="Strategies it has dropped" note="A strategy dropped here is never used here again.">
-            <ul className="border-t border-line">
-              {s.retired.map((r, i) => (
-                <li key={i} className="flex justify-between gap-4 border-b border-line py-2.5">
-                  <span className="min-w-0">
-                    <span className="font-medium">{r.name}</span>
-                    <span className="block text-body text-muted">
-                      {r.reason}. {ago(r.closed_at)}
-                    </span>
-                  </span>
-                  <span className={cn("shrink-0 font-semibold", tone(r.came_out - r.put_in))}>{moneyChange(r.came_out - r.put_in)}</span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-      </div>
-
       {ask === "team" && <TeamDialog space={s} onClose={() => setAsk("")} onDone={() => void reload()} />}
       {ask === "cash" && (
         <Dialog title="Cash out?" onClose={() => setAsk("")}>
@@ -531,12 +551,6 @@ function Inner() {
           </div>
         </Dialog>
       )}
-      <p className="mt-10 text-body text-muted">
-        No model or backtest can promise a profit.{" "}
-        <Link href="/spaces" className={cn(buttonClass("quiet", true), "h-auto px-0")}>
-          All spaces
-        </Link>
-      </p>
     </Page>
   );
 }

@@ -21,7 +21,7 @@ export function ErrorNote({ children, retry }: { children: ReactNode; retry?: ()
 
 export function Empty({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-line px-6 py-10">
+    <div className="py-6">
       <p className="type-wide text-section font-semibold">{title}</p>
       <p className="mt-1 max-w-[60ch] text-soft">{children}</p>
       {action && <div className="mt-4 flex gap-2">{action}</div>}

@@ -1,5 +1,5 @@
 export { buttonClass, Button } from "./button";
-export { Page, Section } from "./page";
+export { Page, Section, Block, Facts, PaneBar } from "./page";
 export { GradeMark, PassMark } from "./marks";
 export { Field, inputBase, inputClass } from "./field";
 export { Dialog } from "./dialog";
@@ -8,3 +8,4 @@ export { Tabs } from "./tabs";
 export { table } from "./table";
 export { Select, type Option } from "./select";
 export { Menu, type MenuItem } from "./menu";
+export { Divider } from "./divider";

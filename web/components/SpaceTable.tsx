@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Spark } from "@/components/charts";
 import { table } from "@/components/ui";
-import type { SpaceRow } from "@/lib/api";
+import { statusOf } from "@/components/ai-spaces/labels";
+import type { AiSpaceRow, SpaceRow } from "@/lib/api";
 import { cn, money, pct, pctChange, tone } from "@/lib/format";
 
 export const STATUS: Record<SpaceRow["status"], { label: string; cls: string }> = {
@@ -18,52 +18,93 @@ export const VENUES: Record<SpaceRow["venue"], string> = {
   broker_live: "Real money",
 };
 
-export function SpaceTable({ rows }: { rows: SpaceRow[] }) {
+interface Row {
+  id: string;
+  href: string;
+  name: string;
+  status: string;
+  cls: string;
+  money: string;
+  real: boolean;
+  value: number;
+  day: number;
+  total: number;
+  below: number;
+  limit: string;
+  holding: string;
+}
+
+const own = (s: SpaceRow): Row => ({
+  id: s.id,
+  href: `/space?id=${s.id}`,
+  name: s.name,
+  status: STATUS[s.status].label,
+  cls: STATUS[s.status].cls,
+  money: VENUES[s.venue],
+  real: s.venue === "broker_live",
+  value: s.equity,
+  day: s.day_return,
+  total: s.total_return,
+  below: s.drawdown,
+  limit: `Stops at ${pct(s.limits.max_drawdown, 0)}`,
+  holding: s.holdings.length ? s.holdings.map((h) => h.symbol).join(", ") : s.waiting_orders ? "Orders waiting" : "Cash",
+});
+
+const ai = (s: AiSpaceRow): Row => ({
+  id: s.id,
+  href: `/ai-space?id=${s.id}`,
+  name: s.name,
+  status: statusOf(s).text,
+  cls: statusOf(s).cls,
+  money: "Simulated",
+  real: false,
+  value: s.value,
+  day: s.day_return,
+  total: s.total_return,
+  below: s.peak > 0 ? s.value / s.peak - 1 : 0,
+  limit: `Shuts down at ${money(s.floor_value)}`,
+  holding: s.strategies.join(", ") || "Nothing it trusts yet",
+});
+
+export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: AiSpaceRow[] }) {
   const router = useRouter();
+  const all = [...aiRows.map(ai), ...rows.map(own)];
   // The same decimals all the way down the column.
-  const cents = rows.every((s) => s.equity >= 10_000) ? 0 : 2;
+  const cents = all.every((s) => s.value >= 10_000) ? 0 : 2;
   return (
-    <div className={table.wrap}>
-      <table className={table.root}>
-        <thead className={table.head}>
-          <tr>
-            <th>Space</th>
-            <th>Status</th>
-            <th>Money</th>
-            <th className="text-right">Value</th>
-            <th className="text-right">Today</th>
-            <th className="text-right">Since start</th>
-            <th className="text-right">Below peak</th>
-            <th>Holding</th>
-            <th />
+    <table className={table.root}>
+      <thead className={table.head}>
+        <tr>
+          <th>Space</th>
+          <th>Status</th>
+          <th>Money</th>
+          <th className="text-right">Value</th>
+          <th className="text-right">Today</th>
+          <th className="text-right">Since start</th>
+          <th className="text-right">Below peak</th>
+          <th>Holding</th>
+        </tr>
+      </thead>
+      <tbody>
+        {all.map((s) => (
+          <tr key={s.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(s.href)}>
+            <td className="max-w-60 truncate font-semibold">
+              <Link href={s.href} onClick={(e) => e.stopPropagation()} className="cursor-default">
+                {s.name}
+              </Link>
+            </td>
+            <td className={cn("whitespace-nowrap", s.cls)}>{s.status}</td>
+            <td className={cn("whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft")}>{s.money}</td>
+            <td className="text-right font-semibold">{money(s.value, cents)}</td>
+            <td className={cn("text-right", tone(s.day))}>{pctChange(s.day, 2)}</td>
+            <td className={cn("text-right", tone(s.total))}>{pctChange(s.total, 2)}</td>
+            <td className="text-right text-soft" title={s.limit}>
+              {pct(s.below)}
+            </td>
+            <td className="max-w-52 truncate text-soft">{s.holding}</td>
           </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr key={s.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(`/space?id=${s.id}`)}>
-              <td className="max-w-60 truncate font-medium">
-                <Link href={`/space?id=${s.id}`} onClick={(e) => e.stopPropagation()}>
-                  {s.name}
-                </Link>
-              </td>
-              <td className={cn("whitespace-nowrap", STATUS[s.status].cls)}>{STATUS[s.status].label}</td>
-              <td className={s.venue === "broker_live" ? "font-medium text-down" : "text-soft"}>{VENUES[s.venue]}</td>
-              <td className="text-right font-semibold">{money(s.equity, cents)}</td>
-              <td className={cn("text-right", tone(s.day_return))}>{pctChange(s.day_return, 2)}</td>
-              <td className={cn("text-right", tone(s.total_return))}>{pctChange(s.total_return, 2)}</td>
-              <td className="text-right text-soft" title={`Stops at ${pct(s.limits.max_drawdown, 0)}`}>
-                {pct(s.drawdown)}
-              </td>
-              <td className="max-w-52 truncate text-soft">
-                {s.holdings.length ? s.holdings.map((h) => h.symbol).join(", ") : s.waiting_orders ? "Orders waiting" : "Cash"}
-              </td>
-              <td>
-                <Spark values={s.spark} className="h-5 w-20" tint={s.total_return >= 0 ? "var(--up)" : "var(--down)"} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
 }

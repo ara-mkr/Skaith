@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Columns2, Download, Minus, PanelRight, Square, Trash2 } from "lucide-react";
+import { ChevronDown, Columns2, Download, Minus, Square, Trash2 } from "lucide-react";
 import {
   ChartPane,
   type ChartFill,
@@ -11,11 +11,12 @@ import {
   type IndicatorState,
   type UserLevel,
 } from "@/components/chart/ChartPane";
-import { Button, Select, Tabs } from "@/components/ui";
+import { Button, Page, Select, Tabs } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { cn, pctChange, price, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { typing } from "@/lib/shortcuts";
 import { barsToCsv } from "@/lib/indicators";
 
 const FRAMES: Timeframe[] = ["5m", "15m", "1h", "4h", "1D", "1W"];
@@ -106,8 +107,8 @@ export function TradingChart() {
   const [draft, setDraft] = useState("");
   const [drawing, setDrawing] = useState(false);
   const [log, setLog] = useState(false);
-  const [list, setList] = useState(true);
   const handles = useRef<(ChartPaneHandle | null)[]>([]);
+  const symbol = useRef<HTMLInputElement>(null);
   const watch = useApi<{ items: WatchRow[] }>("/watchlist", 60_000);
   const pane = panes[Math.min(active, panes.length - 1)];
 
@@ -118,10 +119,18 @@ export function TradingChart() {
     if (wanted) setPanes((all) => all.map((x, k) => (k === 0 ? { ...x, symbol: wanted.toUpperCase(), levels: [] } : x)));
   }, [wanted]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawing(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawing(false);
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || document.querySelector("dialog[open]")) return;
+      const frame = FRAMES[Number(e.key) - 1];
+      if (e.key === "/") symbol.current?.focus();
+      else if (frame) patch(active, { timeframe: frame });
+      else return;
+      e.preventDefault();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [active, patch]);
 
   function download() {
     const bars = handles.current[active]?.getBars() ?? [];
@@ -134,10 +143,40 @@ export function TradingChart() {
     URL.revokeObjectURL(url);
   }
 
+  const watchlist = (
+    <div className="type-narrow">
+            {watch.error && <p className="p-3 text-down">{watch.error}</p>}
+            {watch.data?.items.map((w) => (
+              <button
+                key={w.symbol}
+                type="button"
+                data-row
+                onClick={() => show(w.symbol)}
+                className={cn("flex w-full items-center gap-3 border-b border-line px-4 py-1.5 text-left hover:bg-raised", w.symbol === pane.symbol && "bg-raised")}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{w.symbol}</span>
+                  <span className="block truncate text-meta text-muted" title={w.name}>{w.name}</span>
+                </span>
+                {w.available && w.last !== undefined ? (
+                  <>
+                    <span className="text-right">
+                      <span className="block">{price(w.last)}</span>
+                      <span className={cn("block text-meta", tone(w.change_pct ?? 0))}>{pctChange((w.change_pct ?? 0) / 100, 2)}</span>
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-meta text-muted">No price</span>
+                )}
+              </button>
+            ))}
+    </div>
+  );
+
   return (
+    <Page title={`${pane.symbol} chart`} flush inspector={watchlist} inspectorLabel="Watchlist">
     <div className="flex h-full flex-col">
-      <h1 className="sr-only">Chart</h1>
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -146,11 +185,13 @@ export function TradingChart() {
           }}
         >
           <input
+            ref={symbol}
+            title="Symbol  /"
             value={draft}
             onChange={(e) => setDraft(e.target.value.toUpperCase())}
             placeholder={pane.symbol}
             aria-label="Symbol"
-            className="h-7 w-28 rounded-md border border-line-strong bg-ground px-2.5 font-semibold placeholder:text-ink focus:border-ink focus:outline-none"
+            className="h-7 w-24 rounded-md border border-line-strong bg-ground px-2.5 font-semibold placeholder:text-ink focus:border-ink focus:outline-none"
           />
         </form>
         <Tabs label="Bar size" value={pane.timeframe} onChange={(timeframe) => patch(active, { timeframe })} options={FRAMES.map((f) => ({ id: f, label: f }))} />
@@ -167,9 +208,9 @@ export function TradingChart() {
           <summary className="flex h-7 list-none items-center gap-1 rounded-md border border-line-strong px-2.5 text-body font-medium hover:bg-raised">
             Indicators <ChevronDown className="size-3.5" aria-hidden />
           </summary>
-          <div className="absolute top-9 left-0 z-40 w-64 rounded-lg border border-line-strong bg-raised p-2">
+          <div className="absolute top-9 left-0 z-40 w-64 rounded-lg border border-line-strong bg-overlay p-1 shadow-[0_8px_24px_rgb(0_0_0/0.45)]">
             {INDICATORS.map(([k, label]) => (
-              <label key={k} className="flex items-center gap-2.5 rounded px-2 py-1.5 hover:bg-panel">
+              <label key={k} className="flex items-center gap-2.5 rounded px-2 py-1 hover:bg-line-strong">
                 <input
                   type="checkbox"
                   className="size-4 accent-(--ink)"
@@ -189,14 +230,6 @@ export function TradingChart() {
           options={[{ id: "", label: "No comparison" }, ...["SPY", "QQQ", "TLT", "GLD", "BTC/USD"].filter((s) => s !== pane.symbol).map((s) => ({ id: s, label: s }))]}
         />
         <div className="ml-auto flex items-center gap-1">
-          {RANGES.map(([label, n]) => (
-            <Button key={label} small look="quiet" onClick={() => handles.current[active]?.applyRange(n)}>
-              {label}
-            </Button>
-          ))}
-          <Button small look="quiet" aria-pressed={log} onClick={() => setLog(!log)} className={log ? "bg-raised text-ink" : ""}>
-            Log
-          </Button>
           <Button small look="quiet" aria-pressed={drawing} title="Draw a price line" aria-label="Draw a price line" onClick={() => setDrawing(!drawing)} className={drawing ? "bg-raised text-ink" : ""}>
             <Minus className="size-4" />
           </Button>
@@ -220,9 +253,6 @@ export function TradingChart() {
           >
             {panes.length === 1 ? <Columns2 className="size-4" /> : <Square className="size-4" />}
           </Button>
-          <Button small look="quiet" title="Watchlist" aria-label="Show or hide the watchlist" aria-pressed={list} onClick={() => setList(!list)}>
-            <PanelRight className="size-4" />
-          </Button>
         </div>
       </div>
       <div className="flex min-h-0 flex-1">
@@ -243,42 +273,25 @@ export function TradingChart() {
             />
           ))}
         </div>
-        {list && (
-          <aside aria-label="Watchlist" className="type-narrow hidden w-64 shrink-0 overflow-y-auto border-l border-line md:block">
-            {watch.error && <p className="p-3 text-down">{watch.error}</p>}
-            {watch.data?.items.map((w) => (
-              <button
-                key={w.symbol}
-                type="button"
-                onClick={() => show(w.symbol)}
-                className={cn("flex w-full items-center gap-3 border-b border-line px-3 py-2 text-left hover:bg-panel", w.symbol === pane.symbol && "bg-raised")}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{w.symbol}</span>
-                  <span className="block truncate text-meta text-muted" title={w.name}>{w.name}</span>
-                </span>
-                {w.available && w.last !== undefined ? (
-                  <>
-                    <span className="text-right">
-                      <span className="block">{price(w.last)}</span>
-                      <span className={cn("block text-meta", tone(w.change_pct ?? 0))}>{pctChange((w.change_pct ?? 0) / 100, 2)}</span>
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-meta text-muted">No price</span>
-                )}
-              </button>
-            ))}
-          </aside>
-        )}
       </div>
-      <p className="border-t border-line px-3 py-1 text-meta text-muted">
+      <div className="flex h-8 shrink-0 items-center gap-1 border-t border-line px-2">
+          {RANGES.map(([label, n]) => (
+            <Button key={label} small look="quiet" onClick={() => handles.current[active]?.applyRange(n)}>
+              {label}
+            </Button>
+          ))}
+          <Button small look="quiet" aria-pressed={log} onClick={() => setLog(!log)} className={log ? "bg-raised text-ink" : ""}>
+            Log
+          </Button>
+      <p className="ml-auto truncate px-1 text-meta text-muted">
         Prices from Yahoo Finance and Kraken. Charts by{" "}
         <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
           TradingView Lightweight Charts
         </a>
         .
       </p>
+      </div>
     </div>
+    </Page>
   );
 }

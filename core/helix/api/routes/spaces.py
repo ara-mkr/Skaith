@@ -6,11 +6,13 @@ from typing import Any
 from fastapi import HTTPException, Request
 from pydantic import BaseModel
 
+from helix import __version__
 from helix.api.routes.common import router, services
 from helix.api.routes.mission_views import _mission_row
 from helix.api.routes.passcode import require_passcode
 from helix.api.routes.space_views import _space_detail, _space_row
 from helix.api.services import dump, spend_today
+from helix.data.market_hours import us_session
 from helix.research.catalog import CATALOG
 from helix.research.jobs import Job
 from helix.spaces import CreateSpace, Space
@@ -60,8 +62,11 @@ def overview(request: Request) -> dict[str, Any]:
         reverse=True,
     )
     halt = svc.kill_switch.state()
+    market_open, changes_at = us_session(datetime.now(tz=UTC))
     return {
         "mode": svc.settings.helix_mode,
+        "version": __version__,
+        "market": {"open": market_open, "changes_at": changes_at.astimezone(UTC).isoformat()},
         "unread": svc.notices.unread(),
         "halted": halt.halted,
         "halt_reason": halt.reason if halt.halted else "",

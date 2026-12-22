@@ -29,15 +29,26 @@ export default function ActivityPage() {
   const rows = useMemo(() => entries(data?.events ?? [], risk.data?.events ?? []), [data, risk.data]);
 
   return (
-    <Page title="Activity" actions={<Tabs label="Show" value={view} options={[...VIEWS]} onChange={setView} />}>
-      <p className="mb-4 max-w-[72ch] text-soft">
-        The permanent record of every decision, order, refusal and AI call. Entries are only ever added, never edited.
-      </p>
-      {error && <ErrorNote retry={reload}>{error}</ErrorNote>}
-      {!data && !error && <Loading />}
-      {data && !rows.length && <Empty title="Nothing here yet">Entries appear as spaces trade and the copilot works.</Empty>}
+    <Page
+      title="Activity"
+      help="The permanent record of every decision, order, refusal and AI call. Entries are only ever added, never edited."
+      views={<Tabs label="Show" value={view} options={[...VIEWS]} onChange={setView} />}
+      flush
+    >
+      {!rows.length && (
+        <div className="px-6 py-5">
+          {error && <ErrorNote retry={reload}>{error}</ErrorNote>}
+          {!data && !error && <Loading />}
+          {data && <Empty title="Nothing here yet">Entries appear as spaces trade and the copilot works.</Empty>}
+        </div>
+      )}
       {rows.length > 0 && (
-        <div className={table.wrap}>
+        <>
+          {error && (
+            <div className="p-3">
+              <ErrorNote retry={reload}>{error}</ErrorNote>
+            </div>
+          )}
           <table className={table.root}>
             <thead className={table.head}>
               <tr>
@@ -59,7 +70,7 @@ export default function ActivityPage() {
                   <Fragment key={id}>
                     {(i === 0 || dayOf(rows[i - 1].raw.timestamp) !== day) && (
                       <tr className="border-b border-line">
-                        <th colSpan={7} scope="colgroup" className="px-4 pt-4 pb-1 text-left text-meta font-semibold text-soft">
+                        <th colSpan={7} scope="colgroup" className="px-6 pt-4 pb-1 text-left text-meta font-semibold text-soft">
                           {day}
                         </th>
                       </tr>
@@ -86,7 +97,7 @@ export default function ActivityPage() {
                     </tr>
                     {open === id && (
                       <tr className="border-b border-line bg-ground">
-                        <td colSpan={7} className="px-4 py-2">
+                        <td colSpan={7} className="px-6 py-2">
                           <pre className="text-meta whitespace-pre-wrap break-all text-soft select-text">
                             {JSON.stringify(row.raw, null, 2)}
                           </pre>
@@ -98,7 +109,7 @@ export default function ActivityPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </>
       )}
     </Page>
   );
