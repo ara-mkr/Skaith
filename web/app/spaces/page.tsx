@@ -26,7 +26,7 @@ export default function SpacesPage() {
     <Page
       title="Spaces"
       actions={
-        <Button look="primary" onClick={() => setAdding(true)}>
+        <Button look={pots.data?.missions.length ? "primary" : "plain"} onClick={() => setAdding(true)}>
           Give an AI some money
         </Button>
       }

@@ -178,7 +178,7 @@ function Round({ cycle, live = false }: { cycle: Cycle; live?: boolean }) {
   return (
     <div className="space-y-6">
       {cycle.decision && (
-        <p className="max-w-[72ch] border-l-2 border-brand pl-4">
+        <p className="max-w-[72ch]">
           {cycle.decision} <span className="text-body text-muted">Decided by {cycle.decided_by}.</span>
         </p>
       )}
@@ -373,7 +373,7 @@ function Inner() {
           }
         >
           <Round cycle={s.live} live />
-          {!s.live.ideas.length && <Loading label="Nothing to show yet. This part can take a minute or two." />}
+          {!s.live.ideas.length && <p className="text-muted">Nothing to show yet. This part can take a minute or two.</p>}
         </Section>
       )}
 

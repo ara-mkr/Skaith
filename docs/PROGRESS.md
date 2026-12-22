@@ -49,3 +49,14 @@ These items require user API keys, a live VPS, Chromium, or elapsed calendar tra
 The largest Python modules are now packages and the largest web components are folders; imports from outside are unchanged.
 Docstrings that only repeated a name were removed. `spaces/desk.py`, `api/main.py`, `api/services.py`, `web/lib/api.ts` and
 the chart components are still large: open pull requests change them, so split them after those merge.
+
+## App redesign, phase 1 of 4
+The spec is `docs/UI_UX_PLAN.md`; its section 15 has the build order. Phase 1 (`ui/phase-1`) removes the generated look without
+moving anything: one green, one type scale, an arrow cursor, a listbox and a menu of our own in place of native selects,
+destructive actions behind a menu and a confirmation, the activity log in columns, loading skeletons, and a chart whose labels no
+longer collide. It is based on `rename-skaith`.
+
+- Next is phase 2, the shell: sidebar with spaces, toolbar, status bar, panes and native menus. The page titles, intro paragraphs,
+  boxes and stock icons listed in section 1 are still there on purpose until then.
+- A skeleton waits 200 ms before it shows, but is not yet held for the 300 ms minimum in section 6.6.
+- Disabled buttons do not yet say why (section 6.1).

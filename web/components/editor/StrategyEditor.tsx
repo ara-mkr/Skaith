@@ -76,7 +76,7 @@ export function StrategyEditor({ start, onClose, onTest }: { start: Spec; onClos
           </Field>
           <Field label="Review">
             <Select
-              label="Rebalance"
+              label="Review"
               className="w-full"
               value={spec.rebalance}
               onChange={(rebalance) => patch({ rebalance })}
@@ -91,7 +91,7 @@ export function StrategyEditor({ start, onClose, onTest }: { start: Spec; onClos
         <div className="grid gap-4 sm:grid-cols-4">
           <Field label="Position sizes">
             <Select
-              label="Position size"
+              label="Position sizes"
               className="w-full"
               value={spec.sizing.method}
               onChange={(method) => patch({ sizing: { ...spec.sizing, method } })}
@@ -121,7 +121,7 @@ export function StrategyEditor({ start, onClose, onTest }: { start: Spec; onClos
           {check?.valid ? (
             <>
               <Rules rules={check.rules} />
-              {check.warning && <p className="mt-3 border-l-2 border-warn pl-3 text-soft">{check.warning}</p>}
+              {check.warning && <p className="mt-3 dot text-soft [--dot:var(--warn)]">{check.warning}</p>}
             </>
           ) : (
             <ul className="space-y-1 text-down">

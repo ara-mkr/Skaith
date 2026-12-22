@@ -117,6 +117,8 @@ Put these in `web/app/globals.css`, replacing the current `:root`.
 | `--down` | `#f0716c` | Losses, destructive actions | 6.7:1 |
 | `--warn` | `#e3a54a` | Needs attention, weak evidence (the website's amber) | 9.0:1 |
 | `--seal` | `#d9b45b` | Sealed data only, always with the hatch and a lock | |
+| `--series-1` | `#6aa5d8` | Chart only: first indicator line, price levels, RSI, MACD | 7.4:1 |
+| `--series-2` | `#9887ef` | Chart only: the symbol being compared | 6.5:1 |
 
 Rules:
 
@@ -702,14 +704,14 @@ green is rare (section 3.1), the neutrals do the work, and the layout is specifi
 
 ### Phase 1: remove the tells (no layout change)
 
-- [ ] One green; new tokens in `globals.css`; green primary button
-- [ ] Type scale applied; no other sizes left
-- [ ] Arrow cursor rule; `user-select: none` on chrome
-- [ ] Activity log as sentences and columns, approvals folded in
-- [ ] Destructive actions behind a menu and a confirm dialog
-- [ ] A listbox replaces every native `<select>`
-- [ ] Skeletons for chart, report, desk and tables
-- [ ] Chart label clipping and collisions fixed
+- [x] One green; new tokens in `globals.css`; green primary button
+- [x] Type scale applied; no other sizes left
+- [x] Arrow cursor rule; `user-select: none` on chrome
+- [x] Activity log as sentences and columns, approvals folded in
+- [x] Destructive actions behind a menu and a confirm dialog
+- [x] A listbox replaces every native `<select>`
+- [x] Skeletons for chart, report, desk and tables
+- [x] Chart label clipping and collisions fixed
 
 ### Phase 2: the shell
 

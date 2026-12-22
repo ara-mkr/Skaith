@@ -39,13 +39,13 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
       <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
           <GradeMark grade={report.verdict.grade} className="text-body" />
-          <p className="type-wide mt-1 text-figure font-semibold">{report.verdict.headline}</p>
+          <p className="type-wide mt-1 text-figure font-medium">{report.verdict.headline}</p>
           <p className="mt-1 max-w-[62ch] text-soft">{report.verdict.summary}</p>
           {h && (
-            <p className={cn("mt-3 max-w-[62ch] border-l-2 border-seal pl-3", h.passed ? "text-ink" : "text-soft")}>{h.summary}</p>
+            <p className={cn("mt-3 max-w-[62ch] dot [--dot:var(--seal)]", h.passed ? "text-ink" : "text-soft")}>{h.summary}</p>
           )}
           {report.warnings.map((w) => (
-            <p key={w} className="mt-3 max-w-[62ch] border-l-2 border-warn pl-3 text-soft">
+            <p key={w} className="mt-3 max-w-[62ch] dot text-soft [--dot:var(--warn)]">
               {w}
             </p>
           ))}

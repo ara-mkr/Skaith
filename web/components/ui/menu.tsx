@@ -62,7 +62,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
                 item.onSelect();
               }}
               onPointerMove={(e) => e.currentTarget.focus({ preventScroll: true })}
-              className={cn("flex min-h-7 w-full items-center rounded px-2 text-left outline-none focus:bg-raised", item.destructive && "text-down")}
+              className={cn("flex min-h-7 w-full items-center rounded px-2 text-left focus:bg-line-strong", item.destructive && "text-down")}
             >
               {item.label}
             </button>

@@ -74,7 +74,7 @@ export function FundDialog({ runId, name, grade, stocks, onClose }: { runId: str
         {brokerReady && (
           <Field label="Where orders go">
             <Select
-              label="Trade with"
+              label="Where orders go"
               className="w-full"
               value={venue}
               onChange={setVenue}

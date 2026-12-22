@@ -101,7 +101,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
           <legend className="mb-2 font-semibold">How hard it pushes</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {STYLES.map((o) => (
-              <label key={o.id} className={cn("rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-ink", style === o.id ? "border-ink bg-raised" : "border-line-strong hover:bg-raised/60")}>
+              <label key={o.id} className={cn("rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand", style === o.id ? "border-ink bg-raised" : "border-line-strong hover:bg-raised/60")}>
                 <input type="radio" name="style" className="sr-only" checked={style === o.id} onChange={() => setStyle(o.id)} />
                 <span className="block font-medium">{o.label}</span>
                 <span className="block text-body text-muted">{o.note}</span>

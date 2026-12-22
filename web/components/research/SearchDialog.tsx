@@ -33,7 +33,7 @@ export function SearchDialog({ onClose, onStart }: { onClose: () => void; onStar
           final score, so more tries mean a higher bar.
         </p>
         <Field label="Trade" hint={picked?.warning || picked?.symbols.join(", ")}>
-          <Select label="Market" className="w-full" value={universe} onChange={setUniverse} options={(data?.universes ?? []).map((u) => ({ id: u.id, label: u.name }))} />
+          <Select label="Trade" className="w-full" value={universe} onChange={setUniverse} options={(data?.universes ?? []).map((u) => ({ id: u.id, label: u.name }))} />
         </Field>
         <div className="grid grid-cols-3 gap-4">
           <Field label="Sharpe at least">

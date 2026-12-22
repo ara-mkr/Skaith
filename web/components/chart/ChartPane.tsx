@@ -357,6 +357,9 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     const volume = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "vol",
+      // The legend already gives the volume, and a tag here lands on the price labels.
+      lastValueVisible: false,
+      priceLineVisible: false,
     });
     chart.priceScale("vol").applyOptions({
       scaleMargins: hasOsc ? { top: 0.72, bottom: 0.2 } : { top: 0.84, bottom: 0 },
@@ -599,7 +602,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
               </span>
               <span className={activeBar.change >= 0 ? "text-up" : "text-down"}>
                 {activeBar.change >= 0 ? "+" : "−"}
-                {fmtPrice(Math.abs(activeBar.change))} ({fmtSignedPct(activeBar.changePct)})
+                {Math.abs(activeBar.change).toFixed(activeBar.close >= 1 ? 2 : 5)} ({fmtSignedPct(activeBar.changePct)})
               </span>
               <span className="text-muted">
                 Vol <span className="text-soft">{fmtVolume(activeBar.volume)}</span>
@@ -641,7 +644,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
           )}
           {indicators.vwap && (
             <button type="button" onClick={() => onToggleIndicator("vwap")} className="group flex items-center gap-1 text-soft hover:text-ink">
-              <span className="text-up">VWAP</span>
+              <span className="text-series-1">VWAP</span>
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
@@ -669,8 +672,9 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         </div>
       </div>
 
+      {/* Clear of the TradingView mark in the corner, which has to stay visible. */}
       {hoverBar?.fills && (
-        <p className="pointer-events-none absolute bottom-8 left-3 z-10 rounded bg-overlay px-2 py-1 text-meta text-ink">{hoverBar.fills.join(". ")}</p>
+        <p className="pointer-events-none absolute bottom-8 left-14 z-10 rounded bg-overlay px-2 py-1 text-meta text-ink">{hoverBar.fills.join(". ")}</p>
       )}
 
       {toolMode === "hline" && active && (

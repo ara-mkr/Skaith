@@ -20,6 +20,8 @@ export const VENUES: Record<SpaceRow["venue"], string> = {
 
 export function SpaceTable({ rows }: { rows: SpaceRow[] }) {
   const router = useRouter();
+  // The same decimals all the way down the column.
+  const cents = rows.every((s) => s.equity >= 10_000) ? 0 : 2;
   return (
     <div className={table.wrap}>
       <table className={table.root}>
@@ -44,9 +46,9 @@ export function SpaceTable({ rows }: { rows: SpaceRow[] }) {
                   {s.name}
                 </Link>
               </td>
-              <td className={STATUS[s.status].cls}>{STATUS[s.status].label}</td>
+              <td className={cn("whitespace-nowrap", STATUS[s.status].cls)}>{STATUS[s.status].label}</td>
               <td className={s.venue === "broker_live" ? "font-medium text-down" : "text-soft"}>{VENUES[s.venue]}</td>
-              <td className="text-right font-semibold">{money(s.equity)}</td>
+              <td className="text-right font-semibold">{money(s.equity, cents)}</td>
               <td className={cn("text-right", tone(s.day_return))}>{pctChange(s.day_return, 2)}</td>
               <td className={cn("text-right", tone(s.total_return))}>{pctChange(s.total_return, 2)}</td>
               <td className="text-right text-soft" title={`Stops at ${pct(s.limits.max_drawdown, 0)}`}>

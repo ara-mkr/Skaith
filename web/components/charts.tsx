@@ -151,14 +151,14 @@ export function TimeChart({
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={PAD.left + dataW} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
-                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
                   {format(t)}
                 </text>
               </g>
             ))}
             {times.map((t, i) =>
               i % labelEvery === 0 && x(i) < PAD.left + dataW - 40 ? (
-                <text key={t + i} x={x(i)} y={height - 8} textAnchor={i ? "middle" : "start"} fontSize={11.5} fill="var(--muted)">
+                <text key={t + i} x={x(i)} y={height - 8} textAnchor={i ? "middle" : "start"} fontSize={11} fill="var(--muted)">
                   {n > 400 || Date.parse(times[n - 1]) - Date.parse(times[0]) > 3 * 365 * 864e5 ? t.slice(0, 4) : timeLabel(t).replace(/ \d{4}$/, "")}
                 </text>
               ) : null,
@@ -168,7 +168,7 @@ export function TimeChart({
               return i > 0 ? (
                 <g key={m.label}>
                   <line x1={x(i)} x2={x(i)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--line-strong)" strokeWidth={1} />
-                  <text x={x(i) - 6} y={PAD.top + 10} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                  <text x={x(i) - 6} y={PAD.top + 10} textAnchor="end" fontSize={11} fill="var(--muted)">
                     {m.label}
                   </text>
                 </g>
@@ -252,7 +252,7 @@ export function YearBars({
             {niceTicks(lo, hi, 4).map((t) => (
               <g key={t}>
                 <line x1={left} x2={width} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} />
-                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
                   {pct(t, 0)}
                 </text>
               </g>
@@ -274,7 +274,7 @@ export function YearBars({
                     />
                   ))}
                   {i % every === 0 && (
-                    <text x={cx} y={height - 6} textAnchor="middle" fontSize={11.5} fill="var(--muted)">
+                    <text x={cx} y={height - 6} textAnchor="middle" fontSize={11} fill="var(--muted)">
                       {slot > 34 ? r.year : `'${String(r.year).slice(2)}`}
                     </text>
                   )}
@@ -388,7 +388,7 @@ export function LuckChart({ sharpes, luck }: { sharpes: number[]; luck: number }
             })}
           <line x1={0} x2={width} y1={base} y2={base} stroke="var(--line-strong)" />
           {niceTicks(lo, hi, 6).map((t) => (
-            <text key={t} x={x(t)} y={height - 8} textAnchor="middle" fontSize={11.5} fill="var(--muted)">
+            <text key={t} x={x(t)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">
               {t.toFixed(1)}
             </text>
           ))}
@@ -500,7 +500,7 @@ export function FanChart({
             {niceTicks(min, max, 5).map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={y(t)} y2={y(t)} stroke="var(--line)" />
-                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
                   {format(t)}
                 </text>
               </g>
@@ -511,7 +511,7 @@ export function FanChart({
             {showFloor && (
               <g>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={y(floor)} y2={y(floor)} stroke="var(--down)" strokeWidth={1.5} />
-                <text x={PAD.left + 6} y={y(floor) - 6} fontSize={11.5} fill="var(--down)">
+                <text x={PAD.left + 6} y={y(floor) - 6} fontSize={11} fill="var(--down)">
                   Shut down
                 </text>
               </g>
@@ -525,7 +525,7 @@ export function FanChart({
             )}
             {fan.map((_, i) =>
               i % 3 === 0 ? (
-                <text key={i} x={x(i)} y={height - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11.5} fill="var(--muted)">
+                <text key={i} x={x(i)} y={height - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11} fill="var(--muted)">
                   {i === 0 ? "Today" : `${i} months`}
                 </text>
               ) : null,
@@ -573,17 +573,17 @@ export function IdeaMap({ ideas }: { ideas: { name: string; mine: boolean; winne
             {niceTicks(lo, hi, 5).map((t) => (
               <g key={t}>
                 <line x1={left} x2={width - 14} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} />
-                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
                   {pct(t, 0)}
                 </text>
               </g>
             ))}
             {niceTicks(0, maxX, 6).map((t) => (
-              <text key={t} x={x(t)} y={height - 22} textAnchor="middle" fontSize={11.5} fill="var(--muted)">
+              <text key={t} x={x(t)} y={height - 22} textAnchor="middle" fontSize={11} fill="var(--muted)">
                 {pct(t, 0)}
               </text>
             ))}
-            <text x={left} y={height - 4} fontSize={11.5} fill="var(--muted)">
+            <text x={left} y={height - 4} fontSize={11} fill="var(--muted)">
               Worst fall (left is safer). Up is more growth a year.
             </text>
             {order.map((i) => {

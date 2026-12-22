@@ -92,7 +92,7 @@ export function Select<T extends string>({
             aria-disabled={o.disabled || undefined}
             onClick={() => pick(o)}
             onPointerMove={(e) => e.currentTarget.focus({ preventScroll: true })}
-            className="flex min-h-7 items-center gap-2 rounded px-2 whitespace-nowrap outline-none focus:bg-raised aria-disabled:opacity-45"
+            className="flex min-h-7 items-center gap-2 rounded px-2 whitespace-nowrap focus:bg-line-strong aria-disabled:opacity-45"
           >
             <Check className={cn("size-3.5 shrink-0", o.id !== value && "invisible")} aria-hidden />
             {o.label}

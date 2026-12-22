@@ -96,6 +96,10 @@ body {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
+/* Rows in a menu touch, so their ring goes inside. */
+[data-item]:focus-visible {
+  outline-offset: -2px;
+}
 
 * {
   scrollbar-width: thin;

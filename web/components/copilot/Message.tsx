@@ -24,7 +24,7 @@ export function Message({ m }: { m: ChatMessage }) {
         </div>
       )}
       {m.unverified.length > 0 && (
-        <p className="border-l-2 border-warn pl-3 text-body text-warn">
+        <p className="dot text-body text-warn [--dot:var(--warn)]">
           {m.unverified.join(", ")} {m.unverified.length > 1 ? "do" : "does"} not appear in any test result. Do not rely on {m.unverified.length > 1 ? "them" : "it"}.
         </p>
       )}

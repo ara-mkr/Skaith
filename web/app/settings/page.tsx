@@ -85,8 +85,8 @@ function LimitsForm({ limits, needsPasscode, save }: { limits: RiskLimits; needs
         ))}
       </div>
       {looser && (
-        <div className="border-l-2 border-warn pl-3">
-          <p className="mb-2">This allows bigger losses than before.</p>
+        <div>
+          <p className="dot mb-2 [--dot:var(--warn)]">This allows bigger losses than before.</p>
           {needsPasscode && (
             <Field label="Passcode">
               <input type="password" autoComplete="off" className={cn(inputClass, "max-w-60")} value={passcode} onChange={(e) => setPasscode(e.target.value)} />
