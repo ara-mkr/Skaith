@@ -21,6 +21,7 @@ from helix.missions.keeper import BETTER_THAN_LUCK
 from helix.research.evidence import EvidenceLab
 from helix.research.search import Entry, SearchGoal, StrategySearch
 
+from trials import fast
 from trials.data import FROZEN_AT, MARKETS, frame
 from trials.log import record, save
 from trials.world import WalledHistory
@@ -62,6 +63,7 @@ def _bench(market: str) -> str:
 
 def one(job: tuple[str, int, str]) -> dict[str, Any]:
     """What the app does each round, on a market where every pattern is an accident."""
+    fast.install()
     market, seed, kind = job
     frames, t0 = noise_frames(market, seed, kind), time.perf_counter()
     with tempfile.TemporaryDirectory(prefix="trial-") as folder:
@@ -93,10 +95,17 @@ if __name__ == "__main__":
         for m in MARKETS for k in sys.argv[4].split(",")
     ]  # fmt: skip
     with ProcessPoolExecutor(workers) as pool:
-        rows = list(pool.map(one, jobs))
+        rows = list(pool.map(one, jobs, chunksize=4))
     save(f"a_noise_{sys.argv[4]}_{first}", rows)
     for r in rows:
         record("A", "noise market", "done", **r)
     print(len(rows), "markets", sum(r["seconds"] for r in rows), "cpu seconds")
-    for r in rows[:16]:
-        print(r)
+    for m in [*MARKETS, "all"]:
+        part = [r for r in rows if m in (r["market"], "all")]
+        for kind in dict.fromkeys(r["kind"] for r in part):
+            hit = [r for r in part if r["kind"] == kind]
+            tally = {
+                g: sum(r["grade"] == g for r in hit)
+                for g in ("none", "fail", "weak", "promising", "strong")
+            }
+            print(f"{m:12} {kind:6} n={len(hit)} {tally} funded={sum(r.get('funded', 0) for r in hit)}")

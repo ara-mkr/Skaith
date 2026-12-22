@@ -6,6 +6,7 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import polars as pl
 from helix.data.history import (
@@ -26,6 +27,7 @@ class WalledHistory(HistoryStore):
     def __init__(self, data_dir: Path, frames: Frames, clock: Callable[[], datetime]) -> None:
         super().__init__(data_dir, clock=clock)
         self._frames = frames
+        self._stacked: dict[tuple[str, ...], tuple[Any, Any]] = {}
         self._cut: dict[str, tuple[datetime, tuple[pl.DataFrame, HistoryMeta]]] = {}
 
     def get(self, symbol: str) -> tuple[pl.DataFrame, HistoryMeta]:
@@ -45,6 +47,16 @@ class WalledHistory(HistoryStore):
         )  # fmt: skip
         self._cut[sym] = (wall, (f, meta))
         return f, meta
+
+
+    def panel(self, symbols: list[str]) -> tuple[pl.DataFrame, list[HistoryMeta]]:
+        key = tuple(dict.fromkeys(symbols))
+        marks = tuple(self.get(s)[1].last_bar for s in key)
+        hit = self._stacked.get(key)
+        if hit is None or hit[0] != marks:
+            hit = (marks, super().panel(symbols))
+            self._stacked[key] = hit
+        return hit[1]
 
 
 def utc(text: str) -> datetime:

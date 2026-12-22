@@ -1,0 +1,37 @@
+# Trials
+
+Does Skaith work? Fake money only. The plan is `docs/TRIAL_PLAN.md`; the answer is `docs/TRIAL_REPORT.md`.
+
+| File | What it does |
+|---|---|
+| `data.py` | Downloads the prices once and freezes them. `data/` is not in git; its hash is in the report |
+| `a_*.py`, `check_fast.py` | Phase A: is the ground solid? |
+| `replay.py` | Runs a whole AI space through the past with the shipped code on a fake clock |
+| `trials.jsonl` | Every run, failures included |
+| `run.sh` | Runs any of them: `trials/run.sh trials.a_noise 1 24 3 flat` |
+
+## Fixed before any return was seen
+The verdict table in section 2 of the plan is unchanged. It leaves some words open; this is how they are read.
+
+1. **Headline setting.** Balanced style, all four markets, floor 10%, $1,000, no AI, normal costs. $1,000 rather than
+   the app's default $100, so that rounding is judged separately in phase D.
+2. **Starts.** 60 start dates, evenly spaced from January 2004 to December 2024, two years each. A market joins only
+   when the app itself accepts its history.
+3. **Matching benchmark.** SPY with dividends, for any space that may trade stocks: it is the app's own yardstick. BTC
+   for crypto-only spaces. An equal mix of the space's symbols, rebalanced monthly, and T-bills are shown beside it.
+4. **Overlap.** Starts overlap, so runs are not independent. The verdict uses one daily series: the average return of
+   every space alive that day. Intervals come from a 63-day block bootstrap of that series and the benchmark together.
+5. **Regimes.** Four, from SPY as known the day before: above or below its 200-day average, and 20-day volatility above
+   or below its median so far.
+6. **Deflated Sharpe.** Counts every replay setting run in phases C and D, on excess returns over the benchmark.
+7. **Arms.** `app`: published and generated ideas with all checks. `no_checks`: always funds first place. `random`: funds
+   one of the tested ideas at random. All three share cadence, sizing, loss limits and floor.
+8. **Blind test.** Only a model can remember. Without AI, the blind test is that renamed and shifted prices give the
+   same decisions.
+9. **Calibration (phase B).** At the end of each year, strategies are judged by the app as of that date, then followed
+   for the next year. "Passed" means the app would fund it: grade promising or strong.
+
+## Known differences between the replay and the app
+- Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
+- The app looks every 30 seconds; the replay looks at the open, two points inside the day's range, and the close.
+- Coins are quoted along a straight path through each day's open, low, high and close.
