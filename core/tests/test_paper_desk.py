@@ -515,3 +515,17 @@ def test_real_money_needs_every_condition(world: World) -> None:
 def test_live_endpoint_refuses_to_exist_without_the_gate() -> None:
     with pytest.raises(LiveTradingLockedError):
         AlpacaVenue("k", "s", live=True)
+
+
+def test_buying_back_uses_todays_price_and_not_the_last_sale(world: World) -> None:
+    half = HOLD.model_copy(
+        update={"universe": ["XLK"], "sizing": HOLD.sizing.model_copy(update={"max_weight": 0.5})}
+    )
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), half).id
+    world.desk._spaces[sid].prices["XLK"] = 20.0  # what it fetched when it was last sold
+    world.tick(MONDAY, SPY=100.0)
+    order = world.desk.get(sid).orders[0]
+    bars, _ = world.desk.history.get("XLK")
+    close = float(bars["close"][-1])
+    assert order.decision_price == close
+    assert order.quantity * close == pytest.approx(500.0)
