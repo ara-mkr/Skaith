@@ -64,7 +64,7 @@ function Card({ s }: { s: AiSpaceRow }) {
 
 export function AiSpaceCards({ rows }: { rows: AiSpaceRow[] }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {rows.map((s) => (
         <Card key={s.id} s={s} />
       ))}

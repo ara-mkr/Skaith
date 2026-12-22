@@ -463,7 +463,7 @@ function Inner() {
         </Section>
       )}
 
-      <div className="grid gap-x-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
         <Section title="Log">
           <ul className="max-h-80 space-y-2 overflow-y-auto pr-2">
             {s.events.map((e, i) => (

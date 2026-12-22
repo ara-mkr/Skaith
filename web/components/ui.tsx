@@ -250,7 +250,7 @@ export function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-md border border-line-strong p-0.5">
+    <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-md border border-line-strong p-0.5">
       {options.map((o) => (
         <button
           key={o.id}

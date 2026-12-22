@@ -171,5 +171,6 @@
   break settings files and scripts and gain nothing a user can see.
 - **Records:** the app looks for the folders of both earlier names first and uses what it finds in place.
 - **Linux:** the package is now `skaith` and replaces `quaintitative` when installed over it.
-- **Brand:** the logo files in `desktop/brand/` are the source. `sync.py` copies them into the app and draws the app icon. Burgundy is for
-  the brand only. Strategies are drawn in bone, because red already means money lost.
+- **Brand:** the logo files in `desktop/brand/` are the source. `sync.py` copies them into the app and draws the app icon. The brand is
+  emerald. It was briefly burgundy, until the owner pointed out that red reads as losing. Red now appears only for losses, limits and
+  stop buttons. Strategies are drawn near-white, so a line's colour never hints at how well it did.

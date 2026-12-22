@@ -210,7 +210,7 @@ def main() -> int:
         width=1380,
         height=880,
         min_size=(900, 600),
-        background_color="#0b0708",
+        background_color="#070b0a",
         text_select=True,
     )
     shown: list[str] = []

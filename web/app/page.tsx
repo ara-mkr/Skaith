@@ -109,7 +109,7 @@ export default function DeskPage() {
         </>
       )}
 
-      <div className="grid gap-x-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
         {data.allocations.length > 0 && (
           <Section title="What you hold">
             <ul className="space-y-2">

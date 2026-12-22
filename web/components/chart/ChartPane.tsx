@@ -251,8 +251,8 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
 
     const chart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: "#0b0708" },
-        textColor: "#cbbfbd",
+        background: { type: ColorType.Solid, color: "#070b0a" },
+        textColor: "#bccac3",
         fontFamily: "Archivo, system-ui, sans-serif",
         fontSize: 11,
       },
@@ -263,29 +263,29 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       crosshair: {
         mode: magnet ? CrosshairMode.Magnet : CrosshairMode.Normal,
         vertLine: {
-          color: "#9d8d8d",
+          color: "#8b9b94",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#2f2225",
+          labelBackgroundColor: "#22302b",
         },
         horzLine: {
-          color: "#9d8d8d",
+          color: "#8b9b94",
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#2f2225",
+          labelBackgroundColor: "#22302b",
         },
       },
       leftPriceScale: {
         visible: compareBars.length > 0,
-        borderColor: "#2f2225",
+        borderColor: "#22302b",
       },
       rightPriceScale: {
-        borderColor: "#2f2225",
+        borderColor: "#22302b",
         mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
         scaleMargins: hasOsc ? { top: 0.08, bottom: 0.28 } : { top: 0.08, bottom: 0.16 },
       },
       timeScale: {
-        borderColor: "#2f2225",
+        borderColor: "#22302b",
         timeVisible: intraday,
         secondsVisible: false,
       },
@@ -317,12 +317,12 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       );
       mainSeries = candles;
     } else if (chartStyle === "line") {
-      const line = chart.addSeries(LineSeries, { color: "#ebe5df", lineWidth: 2 });
+      const line = chart.addSeries(LineSeries, { color: "#e6ece8", lineWidth: 2 });
       line.setData(bars.map((b) => ({ time: b.time as UTCTimestamp, value: b.close })));
       mainSeries = line;
     } else {
       const area = chart.addSeries(AreaSeries, {
-        lineColor: "#ebe5df",
+        lineColor: "#e6ece8",
         topColor: "rgba(41, 98, 255, 0.18)",
         bottomColor: "rgba(19, 23, 34, 0)",
         lineWidth: 2,
@@ -371,7 +371,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       chart.addSeries(LineSeries, { color: "#e8a33d", lineWidth: 1, priceLineVisible: false }).setData(ema50Data);
     }
     if (ema200Data.length) {
-      chart.addSeries(LineSeries, { color: "#cbbfbd", lineWidth: 1, priceLineVisible: false }).setData(ema200Data);
+      chart.addSeries(LineSeries, { color: "#bccac3", lineWidth: 1, priceLineVisible: false }).setData(ema200Data);
     }
     if (indicators.bb && bars.length >= 20) {
       const bb = calcBollinger(bars, 20, 2);
@@ -543,12 +543,12 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     <div
       onMouseDown={onActivate}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#0b0708]",
-        showActiveRing && active && "ring-1 ring-inset ring-[#ebe5df]/70"
+        "relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#070b0a]",
+        showActiveRing && active && "ring-1 ring-inset ring-[#e6ece8]/70"
       )}
     >
       {error && (
-        <div className="absolute left-3 top-14 z-30 rounded border border-[#f0716c]/50 bg-[#211719] px-3 py-2 text-[13px] text-[#f0716c]">
+        <div className="absolute left-3 top-14 z-30 rounded border border-[#f0716c]/50 bg-[#16201d] px-3 py-2 text-[13px] text-[#f0716c]">
           {error}
         </div>
       )}
@@ -556,31 +556,31 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       {/* Floating OHLCV Legend */}
       <div className="pointer-events-none absolute left-3 top-2 z-10 flex max-w-[calc(100%-86px)] flex-col gap-0.5">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-[15px] font-semibold text-[#f4efee]">{symbol}</span>
-          <span className="text-[12px] text-[#9d8d8d]">{timeframe}</span>
+          <span className="text-[15px] font-semibold text-[#eef3f0]">{symbol}</span>
+          <span className="text-[12px] text-[#8b9b94]">{timeframe}</span>
           {activeBar && (
             <div className="flex flex-wrap items-baseline gap-x-2 text-[12px] tabular-nums">
-              <span className="text-[#9d8d8d]">
+              <span className="text-[#8b9b94]">
                 O <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#f0716c]"}>{fmtPrice(activeBar.open)}</span>
               </span>
-              <span className="text-[#9d8d8d]">
+              <span className="text-[#8b9b94]">
                 H <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#f0716c]"}>{fmtPrice(activeBar.high)}</span>
               </span>
-              <span className="text-[#9d8d8d]">
+              <span className="text-[#8b9b94]">
                 L <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#f0716c]"}>{fmtPrice(activeBar.low)}</span>
               </span>
-              <span className="text-[#9d8d8d]">
+              <span className="text-[#8b9b94]">
                 C <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#f0716c]"}>{fmtPrice(activeBar.close)}</span>
               </span>
               <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#f0716c]"}>
                 {activeBar.change >= 0 ? "+" : "−"}
                 {fmtPrice(Math.abs(activeBar.change))} ({fmtSignedPct(activeBar.changePct)})
               </span>
-              <span className="text-[#9d8d8d]">
-                Vol <span className="text-[#cbbfbd]">{fmtVolume(activeBar.volume)}</span>
+              <span className="text-[#8b9b94]">
+                Vol <span className="text-[#bccac3]">{fmtVolume(activeBar.volume)}</span>
               </span>
               {hoverBar && (
-                <span className="text-[#9d8d8d]">{formatAxisTime(hoverBar.time, intraday)}</span>
+                <span className="text-[#8b9b94]">{formatAxisTime(hoverBar.time, intraday)}</span>
               )}
             </div>
           )}
@@ -588,54 +588,54 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
 
         <div className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] tabular-nums">
           {indicators.sma20 && (
-            <button type="button" onClick={() => onToggleIndicator("sma20")} className="group flex items-center gap-1 text-[#cbbfbd] hover:text-[#f4efee]">
+            <button type="button" onClick={() => onToggleIndicator("sma20")} className="group flex items-center gap-1 text-[#bccac3] hover:text-[#eef3f0]">
               <span className="text-[#6aa5d8]">SMA 20</span>
               {activeBar?.sma20 !== undefined && <span>{fmtPrice(activeBar.sma20)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.ema50 && (
-            <button type="button" onClick={() => onToggleIndicator("ema50")} className="group flex items-center gap-1 text-[#cbbfbd] hover:text-[#f4efee]">
+            <button type="button" onClick={() => onToggleIndicator("ema50")} className="group flex items-center gap-1 text-[#bccac3] hover:text-[#eef3f0]">
               <span className="text-[#e8a33d]">EMA 50</span>
               {activeBar?.ema50 !== undefined && <span>{fmtPrice(activeBar.ema50)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.ema200 && (
-            <button type="button" onClick={() => onToggleIndicator("ema200")} className="group flex items-center gap-1 text-[#cbbfbd] hover:text-[#f4efee]">
-              <span className="text-[#cbbfbd]">EMA 200</span>
+            <button type="button" onClick={() => onToggleIndicator("ema200")} className="group flex items-center gap-1 text-[#bccac3] hover:text-[#eef3f0]">
+              <span className="text-[#bccac3]">EMA 200</span>
               {activeBar?.ema200 !== undefined && <span>{fmtPrice(activeBar.ema200)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.bb && (
-            <button type="button" onClick={() => onToggleIndicator("bb")} className="group flex items-center gap-1 text-[#cbbfbd] hover:text-[#f4efee]">
+            <button type="button" onClick={() => onToggleIndicator("bb")} className="group flex items-center gap-1 text-[#bccac3] hover:text-[#eef3f0]">
               <span className="text-[#9887ef]">BB(20,2)</span>
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.vwap && (
-            <button type="button" onClick={() => onToggleIndicator("vwap")} className="group flex items-center gap-1 text-[#cbbfbd] hover:text-[#f4efee]">
+            <button type="button" onClick={() => onToggleIndicator("vwap")} className="group flex items-center gap-1 text-[#bccac3] hover:text-[#eef3f0]">
               <span className="text-[#2fae8f]">VWAP</span>
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.rsi && (
-            <button type="button" onClick={() => onToggleIndicator("rsi")} className="group flex items-center gap-1 text-[#cbbfbd] hover:text-[#f4efee]">
+            <button type="button" onClick={() => onToggleIndicator("rsi")} className="group flex items-center gap-1 text-[#bccac3] hover:text-[#eef3f0]">
               <span className="text-[#6aa5d8]">RSI 14</span>
               {activeBar?.rsi !== undefined && <span>{activeBar.rsi.toFixed(1)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.macd && (
-            <button type="button" onClick={() => onToggleIndicator("macd")} className="group flex items-center gap-1 text-[#cbbfbd] hover:text-[#f4efee]">
+            <button type="button" onClick={() => onToggleIndicator("macd")} className="group flex items-center gap-1 text-[#bccac3] hover:text-[#eef3f0]">
               <span className="text-[#6aa5d8]">MACD</span>
               {activeBar?.macd !== undefined && <span>{activeBar.macd.toFixed(2)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {compareSymbol && (
-            <button type="button" onClick={onClearCompare} className="group flex items-center gap-1 text-[#d9b45b] hover:text-[#f4efee]">
+            <button type="button" onClick={onClearCompare} className="group flex items-center gap-1 text-[#d9b45b] hover:text-[#eef3f0]">
               <span>vs {compareSymbol}</span>
               {activeBar?.comparePct !== undefined && <span>{fmtSignedPct(activeBar.comparePct)}</span>}
               <X className="h-2.5 w-2.5" aria-hidden="true" />
@@ -645,13 +645,13 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       </div>
 
       {toolMode === "hline" && active && (
-        <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded border border-[#ebe5df]/60 bg-[#211719] px-2.5 py-1 text-[12px] text-[#f4efee]">
+        <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded border border-[#e6ece8]/60 bg-[#16201d] px-2.5 py-1 text-[12px] text-[#eef3f0]">
           Click the chart to place a price line
         </div>
       )}
 
       {loading && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#0b0708]/70 text-[13px] text-[#9d8d8d]">
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#070b0a]/70 text-[13px] text-[#8b9b94]">
           Loading {symbol} {timeframe}…
         </div>
       )}

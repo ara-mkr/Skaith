@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
-/* Burgundy is the brand and never data: red already means money lost. Strategies are bone. */
+/* Bright emerald is the brand, --up is money made, --down is money lost. Strategies are near-white. */
 :root {
   color-scheme: dark;
-  --ground: #0b0708;
-  --panel: #140e10;
-  --raised: #211719;
-  --line: #2f2225;
-  --line-strong: #4a383c;
-  --ink: #f4efee;
-  --soft: #cbbfbd;
-  --muted: #9d8d8d;
-  --brand: #d23350;
-  --strategy: #ebe5df;
+  --ground: #070b0a;
+  --panel: #0d1412;
+  --raised: #16201d;
+  --line: #22302b;
+  --line-strong: #394a44;
+  --ink: #eef3f0;
+  --soft: #bccac3;
+  --muted: #8b9b94;
+  --brand: #17c784;
+  --strategy: #e6ece8;
   --up: #2fae8f;
   --down: #f0716c;
   --seal: #d9b45b;
@@ -38,7 +38,7 @@
 }
 
 ::selection {
-  background: #8e1430;
+  background: #04704a;
   color: #fff;
 }
 
