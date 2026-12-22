@@ -4,28 +4,45 @@ import { $, $$, calm, css, road, touch, weak } from "./lib.js";
 document.documentElement.classList.add("run");
 
 /* Wheel scrolling with weight. Keyboards, touch and reduced motion keep the browser's own. */
-let flick = { from: 0, way: 0, last: 0, full: 0, hard: 0 };
-/* Where a page asks for it, one flick moves one step, however hard it was. Carrying on moves the next one. */
-function brake(e) {
-  const step = road.map((f) => f(lenis.targetScroll)).find(Boolean);
-  if (!step || !e.event.type.startsWith("wheel") || e.event.ctrlKey) return true;
+/* Where a page asks for it, the wheel has a top speed. It only ever slows, never stops or pushes back, and it lets go
+   when someone clearly wants through: three quick flicks, or a wheel kept spinning. */
+const go = { way: 0, last: 0, spare: 0, peak: 0, low: 0, since: 0, pushes: [], free: false };
+function limit(e) {
+  if (!e.event.type.startsWith("wheel") || e.event.ctrlKey || !e.deltaY) return true;
   const now = e.event.timeStamp; // when the wheel moved, not when we got round to it
   const way = Math.sign(e.deltaY);
   const hard = Math.abs(e.deltaY);
-  /* What is left of a flick only ever gets weaker, so anything as strong as before is a new push. */
-  const gap = now - flick.last;
-  const push = hard > 20 && hard >= flick.hard * 0.98;
-  if (way !== flick.way || gap > 400 || (push && (gap > 140 || (flick.full && now - flick.full > 500)))) flick = { from: lenis.targetScroll, way, last: now, full: 0, hard };
-  flick.last = now;
-  flick.hard = hard;
-  const room = Math.max(0, step - Math.abs(lenis.targetScroll - flick.from));
-  if (hard >= room) {
-    e.deltaY = way * room;
-    flick.full ||= now;
+  const gap = now - go.last;
+  const fresh = way !== go.way || gap > 350;
+  if (way !== go.way) go.pushes = [];
+  if (fresh) go.free = false;
+  /* A flick swells, then fades. Swelling again after it has faded is a new push. */
+  const faded = go.low < go.peak * 0.6;
+  if (fresh || gap > 140 || (faded && hard > go.low * 1.5 + 15)) {
+    Object.assign(go, { peak: hard, low: hard, since: now });
+    go.pushes = [...go.pushes.filter((t) => now - t < 1600), now];
   }
+  go.peak = Math.max(go.peak, hard);
+  go.low = hard === go.peak ? hard : Math.min(go.low, hard);
+  if (hard < go.peak * 0.6) go.since = now;
+  Object.assign(go, { way, last: now });
+  const step = road.map((f) => f(lenis.targetScroll)).find(Boolean);
+  if (!step) return true;
+  const speed = step / 1200; // one step in 1.2 seconds
+  go.spare = Math.min(step * 0.15, go.spare + gap * speed);
+  if (hard > go.spare && (go.pushes.length > 2 || now - go.since > 900)) go.free = true;
+  if (go.free) return true;
+  /* Never quite nothing: Lenis hands a zero back to the browser, which would then scroll at full speed. */
+  const allowed = Math.max(0.01, Math.min(hard, go.spare));
+  go.spare = Math.max(0, go.spare - allowed);
+  e.deltaY = way * allowed;
   return true;
 }
-const lenis = calm || touch ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 1.05, anchors: { offset: -90 }, autoRaf: true, virtualScroll: brake });
+const lenis = calm || touch ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 1.05, anchors: { offset: -90 }, autoRaf: true, virtualScroll: limit });
+/* The scrollbar, and anything else that moves the page itself, always wins over a scroll still gliding. */
+if (lenis) addEventListener("scroll", () => {
+  if (lenis.isScrolling === "smooth" && Math.abs(scrollY - lenis.animatedScroll) > 4) lenis.scrollTo(scrollY, { immediate: true, force: true });
+}, { passive: true });
 
 /* Downloads name the visitor's system when it is one we build for. */
 const system = /Mac/.test(navigator.platform) && !navigator.maxTouchPoints ? "Mac" : /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent) ? "Linux" : "";

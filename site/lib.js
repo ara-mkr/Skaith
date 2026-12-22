@@ -16,7 +16,7 @@ export const fillIn = (el, html) => {
   el.innerHTML = html;
   $$("[data-s]", el).forEach((n) => css(n, n.dataset.s));
 };
-/* A page can say how far one flick of the wheel may travel at a given place. */
+/* A page can say how long a step is at a given place. The wheel then takes at least 1.2 seconds for each. */
 export const road = [];
 export const touch = matchMedia("(pointer: coarse)").matches;
 /* A small machine, or a visitor saving data, gets fewer points and no film. */

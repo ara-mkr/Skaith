@@ -29,10 +29,11 @@ import { road, $, $$, calm, clamp, ease, touch, weak } from "./lib.js";
           /* Starts gathering as the section comes into view, and is whole well before it leaves. */
           const goal = clamp((innerHeight * 0.6 - r.top) / (r.height - innerHeight * 0.55));
           at += (goal - at) * 0.1;
-          const whole = ease(clamp((at - 0.86) / 0.1));
+          const whole = ease(clamp((at - 0.88) / 0.08));
           solid.style.opacity = whole;
           push += ((now - moved < 900 ? 1 : 0) - push) * 0.08;
-          mark.draw(at, now / 1000, 1 - whole * 0.9, hand, push);
+          /* The dust stops giving way before the solid mark shows, so nobody can uncover it, and none is left once it is solid. */
+          mark.draw(at, now / 1000, 1 - whole, hand, push * (1 - ease(clamp((at - 0.76) / 0.1))));
           steps.forEach((li, i) => li.classList.toggle("on", at > [0.08, 0.42, 0.72][i]));
           running = live;
           if (running) requestAnimationFrame(loop);

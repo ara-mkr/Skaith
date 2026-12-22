@@ -12,11 +12,11 @@ void main(){
   float far=sqrt(a_seed.y);
   vec2 cloud=u_size*.5+vec2(cos(turn),sin(turn)*.62)*far*max(u_size.x,u_size.y)*.66
     +vec2(sin(u_time*.5+a_seed.z*40.),cos(u_time*.4+a_seed.w*40.))*14.;
-  /* The eye gathers first. The candle falls from above after it. */
-  float start=mix(.04+a_seed.z*.34,.46+a_seed.z*.18+a_to.y*.0009,a_candle);
+  /* The eye gathers first. The candle falls from above after it. Every point is home by 0.87, before the solid mark appears. */
+  float start=mix(.04+a_seed.z*.34,.4+a_seed.z*.12+a_to.y*.0005,a_candle);
   float m=clamp((u_p-start)/.3,0.,1.);m=m*m*(3.-2.*m);
   vec2 home=u_at+a_to*u_side/100.;
-  vec2 from=mix(cloud,vec2(home.x+(a_seed.x-.5)*u_side*.5,-u_size.y*(.15+a_seed.y*.6)),a_candle*smoothstep(.3,.5,u_p));
+  vec2 from=mix(cloud,vec2(home.x+(a_seed.x-.5)*u_side*.5,-u_size.y*(.15+a_seed.y*.6)),a_candle*smoothstep(.25,.4,u_p));
   vec2 p=mix(from,home,m);
   vec2 d=home-u_size*.5;
   p+=vec2(-d.y,d.x)*sin(m*3.1416)*.55*(1.-a_candle)*(a_seed.w*.8+.2);
@@ -120,7 +120,7 @@ export async function makeMark(canvas, count) {
       gl.uniform2f(u.hand, hand[0], hand[1]);
       gl.uniform1f(u.push, push);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.POINTS, 0, count);
+      if (fade > 0) gl.drawArrays(gl.POINTS, 0, count);
     },
   };
 }

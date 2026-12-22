@@ -4,7 +4,7 @@ import { $, $$, clamp, touch } from "./lib.js";
 const VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 a_home;layout(location=1) in vec4 a_seed;layout(location=2) in vec3 a_tint;
-uniform vec2 u_size,u_hand,u_kick;uniform vec4 u_eye,u_name,u_line;uniform float u_in,u_time,u_push,u_dot,u_reach,u_on;
+uniform vec2 u_size,u_hand,u_kick;uniform vec4 u_eye,u_name,u_line[4];uniform float u_in,u_time,u_push,u_dot,u_reach,u_on[4];
 out vec4 v_c;
 void main(){
   vec4 box=a_home.z<.5?u_eye:u_name;
@@ -15,8 +15,12 @@ void main(){
   vec2 p=mix(mix(vec2(home.x+(a_seed.x-.5)*u_size.x*.5,home.y-(a_seed.y+.2)*u_size.y*.8),home,late),roam,free);
   p+=vec2(sin(u_time*1.1+a_seed.z*50.),cos(u_time*.9+a_seed.w*50.))*.55*(1.-free);
   /* The nearest loose dust runs to the link being pointed at. */
-  float called=free*smoothstep(0.,1.,u_on*1.5-a_seed.w*.5);
-  p=mix(p,vec2(u_line.x+a_seed.x*u_line.z,u_line.y+(a_seed.y-.5)*2.4),called);
+  float called=0.,near_by=max(260.,u_size.x*.22);
+  for(int k=0;k<4;k++){
+    vec2 seat=vec2(u_line[k].x+fract(a_seed.x*37.)*u_line[k].z,u_line[k].y+(a_seed.z-.5)*2.4);
+    float c=free*smoothstep(0.,1.,u_on[k]*1.5-a_seed.w*.5)*(1.-smoothstep(near_by*.8,near_by,length(roam-seat)));
+    p=mix(p,seat,c);called=max(called,c);
+  }
   vec2 away=p-u_hand;float r=length(away)+.01;
   float near=exp(-r*r/(u_reach*u_reach))*u_push*(1.-called);
   float wild=.45+a_seed.z*1.1;
@@ -109,7 +113,9 @@ export async function start(footer) {
     gl.uniform1f(u.reach, clamp(box[2] * 0.085, 42, 150));
   };
 
-  let live = false, running = false, seen = 0, then = 0, push = 0, on = 0, link = null, moved = -9999;
+  let live = false, running = false, seen = 0, then = 0, push = 0, link = null, moved = -9999;
+  /* A few links can be underlined at once, so the dust from the last one drifts off while the next one fills. */
+  const lines = new Float32Array(16), on = new Float32Array(4), owner = [null, null, null, null];
   let goal = [-9999, -9999], hand = [-9999, -9999], kick = [0, 0];
   const loop = (now) => {
     const dt = Math.min((now - then) / 1000, 0.05);
@@ -121,11 +127,12 @@ export async function start(footer) {
     hand = hand.map((v, k) => v + step[k]);
     kick = kick.map((v, k) => v + (clamp(step[k] / 26, -1, 1) - v) * soft);
     push += ((now - moved < 1400 ? 1 : 0) - push) * (1 - Math.exp(-dt * 4));
-    on += ((link ? 1 : 0) - on) * (1 - Math.exp(-dt * 6));
+    on.forEach((v, k) => (on[k] = clamp(v + (link && owner[k] === link ? dt / 0.5 : -dt / 3))));
     gl.uniform1f(u.in, seen);
     gl.uniform1f(u.time, now / 1000);
     gl.uniform1f(u.push, push);
-    gl.uniform1f(u.on, on);
+    gl.uniform1fv(u.on, on);
+    gl.uniform4fv(u.line, lines);
     gl.uniform2f(u.hand, ...hand);
     gl.uniform2f(u.kick, ...kick);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -142,7 +149,11 @@ export async function start(footer) {
   $$("nav a", footer).forEach((a) => {
     const point = () => {
       const [x, y, w, h] = place(a);
-      gl.uniform4f(u.line, x, y + h - 3, w, 0);
+      const own = owner.indexOf(a);
+      const k = own >= 0 ? own : on.indexOf(Math.min(...on));
+      if (own < 0) on[k] = 0;
+      owner[k] = a;
+      lines.set([x, y + h - 3, w, 0], k * 4);
       link = a;
     };
     const leave = () => link === a && (link = null);
