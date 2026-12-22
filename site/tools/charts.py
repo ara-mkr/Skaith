@@ -141,7 +141,7 @@ def fan():
         body = f'<svg width="100%" height="230" role="img" aria-label="{label}"><svg x="0" y="0" width="90%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">{inner}</svg>{end}</svg>'
         return f'<div><h4>{name}</h4>{body}<p class="ends"><span>Today</span><span>One year</span></p></div>'
 
-    return figure("The same money, two styles", f'<div class="pair">{one("balanced", "Balanced")}{one("bold", "Bold")}</div>', "Every 100 you start with, across 4,000 simulated years. The dark band holds 9 years in 10, the lighter one the middle half, the line is the middle year. Half of the past gain is taken off. Not a forecast.")
+    return figure("The same money, two styles", f'<div class="pair">{one("balanced", "Balanced")}{one("bold", "Bold")}</div>', "Every 100 you start with, across 4,000 simulated years. The dark band holds 9 years in 10, the lighter one the middle half, the solid line is the middle year. The dashed line is the 100 you started with. Half of the past gain is taken off. Not a forecast.")
 
 
 def styles():
