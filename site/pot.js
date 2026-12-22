@@ -2,6 +2,7 @@
 import * as T from "./vendor/three.js";
 
 const MOST = 1000;
+const LOOSE = 600; // coins that can be falling at once
 const HIGH = 20; // coins in a stack
 const THICK = 0.13;
 const FLOOR = -9;
@@ -27,7 +28,7 @@ export function makePot(canvas, calm) {
   const h = THICK / 2;
   const shape = new T.LatheGeometry([p(0, -h * 0.72), p(0.4, -h * 0.72), p(0.415, -h), p(0.485, -h), p(0.5, -h * 0.8), p(0.5, h * 0.8), p(0.485, h), p(0.415, h), p(0.4, h * 0.72), p(0, h * 0.72)], 56);
   const metal = new T.MeshStandardMaterial({ color: "#dfe8ec", metalness: 1, roughness: 0.27 });
-  const coins = new T.InstancedMesh(shape, metal, MOST);
+  const coins = new T.InstancedMesh(shape, metal, MOST + LOOSE);
   coins.instanceMatrix.setUsage(T.DynamicDrawUsage);
   coins.castShadow = coins.receiveShadow = true;
   coins.frustumCulled = false;
@@ -54,12 +55,13 @@ export function makePot(canvas, calm) {
   const cool = [new T.Color("#eaf4fb"), new T.Color("#6cb0f7")];
   const hot = [new T.Color("#ff8f86"), new T.Color("#ff3b30")];
 
-  const state = Array.from({ length: MOST }, (_, i) => {
+  const state = Array.from({ length: MOST + LOOSE }, (_, i) => {
     const [x, z] = spots[Math.floor(i / HIGH)];
     const a = i * 2.4;
     return { home: [x + Math.cos(a) * 0.022, 0.035 + ((i % HIGH) + 0.5) * THICK, z + Math.sin(a) * 0.022], at: [0, FLOOR, 0], v: [0, 0, 0], tilt: 0, spin: a, mode: 0 };
   });
   let want = 0;
+  let next = 0;
   let danger = 0;
   let red = 0;
   let far = 9;
@@ -75,23 +77,24 @@ export function makePot(canvas, calm) {
 
   function set(n, over) {
     n = Math.min(MOST, Math.round(n));
-    state.forEach((c, i) => {
-      if (i < n && c.mode !== 1) {
-        if (c.mode === 0 || c.at[1] < -1) {
-          c.at = [c.home[0], c.home[1] + 3.2 + (i % HIGH) * 0.12 + Math.abs(i - want) * 0.004, c.home[2]];
-          c.v = [0, 0, 0];
-        }
-        c.tilt = 0;
+    for (let i = 0; i < MOST; i++) {
+      const c = state[i];
+      if (i < n && !c.mode) {
+        /* Always a new coin from above. Coins that fell keep falling. */
+        c.at = [c.home[0], c.home[1] + 3.2 + (i % HIGH) * 0.12 + Math.abs(i - want) * 0.004, c.home[2]];
+        c.v = [0, 0, 0];
         c.mode = 1;
-      } else if (i >= n && c.mode === 1) {
+      } else if (i >= n && c.mode) {
         const [x, , z] = c.home;
         const l = Math.hypot(x, z) || 1;
         const a = l < 0.2 ? i : Math.atan2(z / l, x / l) + Math.sin(i * 7) * 0.5;
         const f = 4.4 + ((i * 37) % 10) * 0.22;
-        c.v = [Math.cos(a) * f, 2.2 + ((i * 13) % 7) * 0.25, Math.sin(a) * f];
-        c.mode = 2;
+        const loose = state[MOST + (next++ % LOOSE)];
+        Object.assign(loose, { at: c.at, v: [Math.cos(a) * f, 2.2 + ((i * 13) % 7) * 0.25, Math.sin(a) * f], tilt: 0, spin: c.spin, mode: 2 });
+        c.at = [0, FLOOR, 0];
+        c.mode = 0;
       }
-    });
+    }
     want = n;
     danger = over ? 1 : 0;
     awake = true;

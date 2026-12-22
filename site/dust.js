@@ -448,9 +448,9 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       return { ...balls(seatsFrom(list)), heads };
     },
     space(box) {
-      const side = Math.min(wr(box.w) * 0.42, small ? 0.4 : 0.78);
-      const high = Math.min(wr(box.h) * 0.68, 0.8);
-      const cy = wy(box.y + box.h * 0.86);
+      const side = Math.min(wr(box.w) * 0.33, wr(box.h) * 0.4);
+      const high = wr(box.h) * 0.46;
+      const cy = wy(box.y + box.h * 0.66);
       const out = blank();
       const seats = [];
       ideas.forEach((d) => {
@@ -469,7 +469,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
         }
       }
       const e = side * 1.12;
-      return { ...out, seats, pivot: [0, cy + high * 0.42, 0], axes: [[[-side, cy, e], [side, cy, e], "Worst fall"], [[e, cy, side], [e, cy, -side], "Sharpe"], [[-side, cy, -side], [-side, cy + high, -side], "Growth"]] };
+      return { ...out, seats, pivot: [0, cy + high * 0.42, 0], axes: [[[-side, cy, e], [side, cy, e], "Worst fall"], [[e, cy, side], [e, cy, -side], "Return for risk"], [[-side, cy, -side], [-side, cy + high, -side], "Growth"]] };
     },
     numbers(box, by) {
       const order = [...ideas].sort((a, b) => b[by] - a[by]);

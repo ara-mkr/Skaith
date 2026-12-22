@@ -67,12 +67,12 @@ const STEP = 1.15; // screens of scrolling between two scenes
 const LAST = scenes.length - 1;
 
 const VIEWS = {
-  map: { say: "Up is more growth a year. Left is a smaller worst fall.", make: (l, box) => l.map(box) },
-  rank: { say: "Every idea from first to last.", sorts: true, make: (l, box, by) => l.rank(box, by) },
-  market: { say: "Which market each idea trades.", make: (l, box) => l.groups(box, ["Crypto", "Stocks, bonds, gold and more", "US sectors", "US index funds"].map((name) => ({ name, list: ideas.filter((d) => d.market === name) }))) },
+  map: { say: "Each ball is one strategy. Up is more growth a year. Left is a smaller worst fall, the biggest drop from a high.", make: (l, box) => l.map(box) },
+  rank: { say: "Every strategy from first to last.", sorts: true, make: (l, box, by) => l.rank(box, by) },
+  market: { say: "What each strategy trades.", make: (l, box) => l.groups(box, ["Crypto", "Stocks, bonds, gold and more", "US sectors", "US index funds"].map((name) => ({ name, list: ideas.filter((d) => d.market === name) }))) },
   author: { say: "Who came up with it.", make: (l, box) => l.groups(box, [["Random", 0], ["Published", 1], ["Written by AI", 2]].map(([name, kind]) => ({ name, list: ideas.filter((d) => d.kind === kind) }))) },
-  result: { say: "How far each idea got.", make: (l, box) => l.groups(box, RESULTS.map((name, state) => ({ name, list: ideas.filter((d) => d.state === state) }))) },
-  space: { say: "Growth, worst fall and return for risk at once. Drag to turn it.", turns: true, make: (l, box) => l.space(box) },
+  result: { say: "How far each strategy got.", make: (l, box) => l.groups(box, RESULTS.map((name, state) => ({ name, list: ideas.filter((d) => d.state === state) }))) },
+  space: { say: "Higher is more growth. Drag to turn it.", turns: true, make: (l, box) => l.space(box) },
   numbers: { say: "Every result, sorted. The bars are drawn to scale.", sorts: true, make: (l, box, by) => l.numbers(box, by) },
 };
 
@@ -83,7 +83,7 @@ function fallback() {
 
 {
   const rows = [...ideas].sort((a, b) => b.state - a.state || b.sharpe - a.sharpe);
-  $(".table .scroll").innerHTML = `<table><thead><tr><th scope="col">Idea</th><th scope="col">From</th><th scope="col">Market</th><th scope="col">Growth a year</th><th scope="col">Worst fall</th><th scope="col">Sharpe</th><th scope="col">Result</th></tr></thead><tbody>${rows.map((d) => `<tr><th scope="row">${d.name}</th><td>${author(d)}</td><td>${d.market}</td><td>${pct(d.growth, 1)}</td><td>${pct(d.fall)}</td><td>${d.sharpe.toFixed(2).replace("-", "\u2212")}</td><td>${RESULTS[d.state]}</td></tr>`).join("")}</tbody></table>`;
+  $(".table .scroll").innerHTML = `<table><thead><tr><th scope="col">Strategy</th><th scope="col">From</th><th scope="col">Market</th><th scope="col">Growth a year</th><th scope="col">Worst fall</th><th scope="col">Return for risk (Sharpe)</th><th scope="col">Result</th></tr></thead><tbody>${rows.map((d) => `<tr><th scope="row">${d.name}</th><td>${author(d)}</td><td>${d.market}</td><td>${pct(d.growth, 1)}</td><td>${pct(d.fall)}</td><td>${d.sharpe.toFixed(2).replace("-", "\u2212")}</td><td>${RESULTS[d.state]}</td></tr>`).join("")}</tbody></table>`;
 }
 
 async function tell() {
@@ -266,7 +266,7 @@ async function tell() {
       }
       const soft = 1 - Math.exp(-dt * 5);
       dust.turned = turned;
-      dust.turn = turned ? [mix(dust.turn[0], turn, soft), mix(dust.turn[1], 0.42, soft)] : [mix(dust.turn[0], 0, soft), mix(dust.turn[1], 0, soft)];
+      dust.turn = turned ? [mix(dust.turn[0], turn, soft), mix(dust.turn[1], -0.42, soft)] : [mix(dust.turn[0], 0, soft), mix(dust.turn[1], 0, soft)];
       if (!turned && Math.abs(dust.turn[0]) < 0.002) turn = -0.56;
       const lay = progress < 1.5 ? 1 : 0.25;
       const aim = hand && !calm ? [(hand.x / W - 0.5) * 0.09 * lay, (hand.y / H - 0.5) * 0.04 * lay] : [0, 0];
