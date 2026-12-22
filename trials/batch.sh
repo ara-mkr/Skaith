@@ -17,4 +17,4 @@ fi
 export POLARS_MAX_THREADS=1 OMP_NUM_THREADS=1 HELIX_MODE=paper HELIX_ENABLE_FREE_FEEDS=false
 export TRIAL_COMMIT="$commit" PYTHONPATH="$copy/core:$copy"
 cd "$copy"
-exec uv run --frozen --project "$here/../core" --with 'numba==0.66.*' python -m "$@"
+exec nice -n 15 uv run --frozen --project "$here/../core" --with 'numba==0.66.*' python -m "$@"
