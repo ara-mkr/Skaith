@@ -56,10 +56,12 @@ import { odds } from "./round.js";
       let live = false;
       let seen = false;
       let then = performance.now();
-      let sharp = Math.min(devicePixelRatio || 1, 2);
+      const best = Math.min(devicePixelRatio || 1, 2);
+      let sharp = best;
+      let resting = false;
       let slow = 0;
       const size = () => {
-        pot.size(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight, sharp);
+        pot.size(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight, resting ? best : sharp);
         place();
       };
       box.classList.add("solid");
@@ -81,7 +83,12 @@ import { odds } from "./round.js";
           slow = 0;
           size();
         }
-        pot.frame((now - then) / 1000);
+        const moving = pot.frame((now - then) / 1000);
+        /* Once the coins lie still there is time for a sharp picture again. */
+        if (sharp < best && moving === resting) {
+          resting = !moving;
+          size();
+        }
         then = now;
         running = live;
         if (running) requestAnimationFrame(loop);

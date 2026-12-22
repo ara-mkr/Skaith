@@ -121,7 +121,7 @@ export function makePot(canvas, calm) {
 
   const p = (x, y) => new T.Vector2(x, y);
   const h = THICK / 2;
-  const shape = new T.LatheGeometry([p(0, -h * 0.74), p(0.4, -h * 0.74), p(0.412, -h * 0.94), p(0.424, -h), p(0.478, -h), p(0.492, -h * 0.93), p(0.5, -h * 0.78), p(0.5, h * 0.78), p(0.492, h * 0.93), p(0.478, h), p(0.424, h), p(0.412, h * 0.94), p(0.4, h * 0.74), p(0, h * 0.74)], 72);
+  const shape = new T.LatheGeometry([p(0, -h * 0.74), p(0.4, -h * 0.74), p(0.412, -h * 0.94), p(0.424, -h), p(0.478, -h), p(0.492, -h * 0.93), p(0.5, -h * 0.78), p(0.5, h * 0.78), p(0.492, h * 0.93), p(0.478, h), p(0.424, h), p(0.412, h * 0.94), p(0.4, h * 0.74), p(0, h * 0.74)], 44);
   const map = face();
   const metal = minted(map, false);
   const coins = new T.InstancedMesh(shape, metal, MOST + LOOSE);
@@ -138,11 +138,12 @@ export function makePot(canvas, calm) {
   under.scale.y = -1;
   under.position.y = TOP * 2;
   under.add(mirror);
-  const tones = new T.Color();
+  const tones = Array.from({ length: MOST + LOOSE }, (_, i) => new T.Color().setScalar(0.9 + ((i * 53) % 17) / 170));
   [coins, mirror].forEach((mesh) => {
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.frustumCulled = false;
-    for (let i = 0; i < MOST + LOOSE; i++) mesh.setColorAt(i, tones.setScalar(0.9 + ((i * 53) % 17) / 170));
+    tones.forEach((tone, i) => mesh.setColorAt(i, tone));
+    mesh.count = 0;
   });
   scene.add(under, coins);
   const R = 2.12;
@@ -172,7 +173,7 @@ export function makePot(canvas, calm) {
   const key = new T.SpotLight("#f2fff9", 760, 50, 0.62, 0.7);
   key.position.set(-6, 14, 9);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(1024, 1024);
   key.shadow.radius = 5;
   key.shadow.bias = -0.0004;
   key.shadow.camera.near = 4;
@@ -195,7 +196,6 @@ export function makePot(canvas, calm) {
   const q = new T.Quaternion();
   const e = new T.Euler();
   const one = new T.Vector3(1, 1, 1);
-  const none = new T.Vector3(0, 0, 0);
   const v = new T.Vector3();
 
   function set(money) {
@@ -224,6 +224,8 @@ export function makePot(canvas, calm) {
 
   function step(dt) {
     let busy = false;
+    let seen = 0; // only coins that are somewhere get drawn
+    let shown = 0;
     state.forEach((c, i) => {
       if (c.mode === 1) {
         const gap = c.at[1] - c.home[1];
@@ -250,11 +252,17 @@ export function makePot(canvas, calm) {
       if (c.mode) {
         e.set(c.tilt, c.spin, c.tilt * 0.4);
         m.compose(v.set(...c.at), q.setFromEuler(e), one.setScalar(Math.min(1, Math.max(0, 1 + (c.at[1] + 0.2) / 1.5))));
-      } else m.compose(none, q.identity(), none);
-      coins.setMatrixAt(i, m);
-      if (c.mode && c.at[1] < 0) m.compose(none, q.identity(), none);
-      mirror.setMatrixAt(i, m);
+        coins.setMatrixAt(seen, m);
+        coins.setColorAt(seen++, tones[i]);
+        if (c.at[1] >= 0) {
+          mirror.setMatrixAt(shown, m);
+          mirror.setColorAt(shown++, tones[i]);
+        }
+      }
     });
+    coins.count = seen;
+    mirror.count = shown;
+    coins.instanceColor.needsUpdate = mirror.instanceColor.needsUpdate = true;
     coins.instanceMatrix.needsUpdate = mirror.instanceMatrix.needsUpdate = true;
     swing += (turn - swing) * (1 - Math.exp(-dt * 3.4));
     if (Math.abs(turn - swing) > 0.0006) busy = true;
@@ -293,10 +301,11 @@ export function makePot(canvas, calm) {
       awake = true;
     },
     frame(dt) {
-      if (!awake) return;
+      if (!awake) return false;
       if (calm) for (let i = 0; i < 400; i++) step(1 / 60);
       awake = step(Math.min(dt, 1 / 30)) && !calm;
       renderer.render(scene, camera);
+      return awake;
     },
   };
 }
