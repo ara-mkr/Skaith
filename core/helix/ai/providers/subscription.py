@@ -1,13 +1,4 @@
-"""Use an AI subscription through the vendor's own command-line app.
-
-The app is started unmodified, with the user's own sign-in, on the user's own computer. Nothing here
-reads, copies or stores a login: if the vendor's app is signed out, the user signs in there.
-
-Each call runs in an empty temporary folder with tools switched off and with an environment that
-holds none of this app's secrets, because a model answering a question needs neither.
-
-Google's terms forbid other software from using a Gemini CLI login, so Gemini needs an API key.
-"""
+"""Use an AI subscription through the vendor's own command-line app."""
 
 from __future__ import annotations
 

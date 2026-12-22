@@ -1,9 +1,4 @@
-"""Deflated Sharpe Ratio (DSR) and Probability of Backtest Overfitting (PBO / CSCV).
-
-Pure NumPy + stdlib math implementation (no scipy dependency):
-- Bailey & Lopez de Prado (2014), "The Deflated Sharpe Ratio"
-- Bailey, Borwein, Lopez de Prado & Zhu (2015), "The Probability of Backtest Overfitting"
-"""
+"""Deflated Sharpe Ratio (DSR) and Probability of Backtest Overfitting (PBO / CSCV)."""
 
 from __future__ import annotations
 
@@ -137,11 +132,7 @@ def deflated_sharpe_ratio(
     num_trials: int,
     trial_sr_variance: float | None = None,
 ) -> DSRResult:
-    """Compute Deflated Sharpe Ratio on a 1D per-period return array.
-
-    If `trial_sr_variance` is not supplied, falls back to the theoretical sampling
-    variance `1 / (T - 1)` under the zero-mean null.
-    """
+    """Compute Deflated Sharpe Ratio on a 1D per-period return array."""
     n_obs = int(returns.size)
     sr, skew, kurt = sample_moments(returns)
     var_sr = (
@@ -190,10 +181,7 @@ def probability_of_backtest_overfitting(
     *,
     n_blocks: int = 8,
 ) -> PBOResult:
-    """Estimate PBO via Combinatorially Symmetric Cross-Validation (CSCV).
-
-    `returns_matrix` has shape `(T, N_variants)`. `n_blocks` must be even and >= 4.
-    """
+    """Estimate PBO via Combinatorially Symmetric Cross-Validation (CSCV)."""
     if returns_matrix.ndim != 2:
         raise ValueError("returns_matrix must be 2D with shape (T, N_variants)")
     n_t, n_variants = returns_matrix.shape

@@ -1,8 +1,4 @@
-"""Interpreter turning a `StrategySpec` into target weights, one closed bar at a time.
-
-`SpecStrategy.decide` is the only place trading decisions are made. The backtester calls it for
-every historical bar and the paper desk calls it for the newest one.
-"""
+"""Interpreter turning a `StrategySpec` into target weights, one closed bar at a time."""
 
 from __future__ import annotations
 
@@ -239,8 +235,7 @@ class SpecStrategy:
         spec, state = self.spec, self.state
         pos = {s: i for i, s in enumerate(view.symbols)}
         price = view.feature("price", 0, as_of=now)
-        # Start only once the whole universe is listed. Otherwise a "balanced" portfolio would
-        # quietly be 100% stocks in the years before its bond funds existed.
+        # Start only once the whole universe is listed.
         if not all(np.isfinite(price[pos[s]]) for s in spec.symbols()):
             return Decision(targets={}, reasons={}, rebalanced=False)
         targets = dict(state.targets)

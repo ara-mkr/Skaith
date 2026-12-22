@@ -78,10 +78,7 @@ class EncryptedSettingsStore:
 
 
 def ensure_secret_key(settings: Settings) -> Settings:
-    """Guarantee a strong secret key, creating an owner-only local key file when none is set.
-
-    An empty key would leave saved API keys unsavable and session tokens forgeable.
-    """
+    """Guarantee a strong secret key, creating an owner-only local key file when none is set."""
     if settings.helix_secret_key.get_secret_value().strip():
         return settings
     path = Path(settings.helix_data_dir) / LOCAL_KEY_FILENAME

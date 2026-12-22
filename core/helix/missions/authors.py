@@ -1,9 +1,4 @@
-"""What the models do for an AI space: write strategies, and argue about the ones that passed.
-
-They never place an order and never supply runnable code. A strategy is data that must validate, may
-trade only the symbols of the market being searched, and earns money only by passing the same checks
-as everyone else's. A model can veto a strategy that passed. It cannot let one through that failed.
-"""
+"""What the models do for an AI space: write strategies, and argue about the ones that passed."""
 
 from __future__ import annotations
 

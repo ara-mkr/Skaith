@@ -3,10 +3,10 @@
 You are building the system described in `PLAN.md`. Read it fully before writing code.
 
 ## How to work
-1. Do the phases **in order** (0 → 9). Don't start a phase until the previous phase's acceptance checks pass.
-2. For each phase: create a branch `phase-N-<name>`, build, write tests, run them, update the docs, commit, push,
-   and open a PR. Put the acceptance checklist in the PR body, with each item ticked and evidence (test output,
-   numbers).
+1. `main` is the only long-lived branch and always works. The ten phases of the plan are done and in it.
+2. For each piece of work: branch from `main`, build, write tests, run them, update the docs, commit, push, and open a
+   PR into `main` with evidence (test output, numbers). Merge it once its checks pass, and the branch is deleted. Never
+   stack a branch on an unmerged one.
 3. Commit small and often. Never leave finished work uncommitted or unpushed.
 4. If something in the plan is impossible or clearly wrong, write the problem and your fix in
    `docs/DECISIONS.md` and carry on. Don't silently skip it.

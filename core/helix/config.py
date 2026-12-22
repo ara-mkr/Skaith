@@ -1,7 +1,4 @@
-"""Application configuration loaded from environment variables and `.env`.
-
-Missing optional keys cleanly disable the corresponding integration instead of crashing.
-"""
+"""Application configuration loaded from environment variables and `.env`."""
 
 from __future__ import annotations
 

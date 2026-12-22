@@ -1,13 +1,4 @@
-"""Deterministic bar-level fill simulation engine.
-
-Invariants:
-- An order created on bar `t` (`order.created_at`) can fill only on a strictly
-  later bar (`bar_time > order.created_at`), never at the close that generated it.
-- Limit orders fill only when market price trades strictly *through* the limit
-  (`low < limit_price` for buy, `high > limit_price` for sell).
-- Fill quantities are capped at `max_participation_rate * bar_volume`.
-- Maintained at 100% branch coverage.
-"""
+"""Deterministic bar-level fill simulation engine."""
 
 from __future__ import annotations
 

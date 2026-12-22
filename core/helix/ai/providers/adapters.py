@@ -1,9 +1,4 @@
-"""Thin REST adapters for Anthropic, OpenAI, Google Gemini, and Ollama.
-
-Uses `httpx` directly (no heavy SDK lock-in) so every adapter supports strict typing,
-exact token/latency accounting, and zero-network `httpx.MockTransport` unit tests.
-Untrusted-text analysts never pass tool definitions to any provider.
-"""
+"""Thin REST adapters for Anthropic, OpenAI, Google Gemini, and Ollama."""
 
 from __future__ import annotations
 

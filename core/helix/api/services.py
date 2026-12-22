@@ -70,10 +70,7 @@ AUTO_ORDER = ("anthropic", "openai", "gemini", "openrouter", "openai_compat", "o
 
 
 class AIChoice(BaseModel):
-    """Which model the app uses. `auto` takes the first one that is connected.
-
-    With a partner, both answer every question and the first one merges the two answers.
-    """
+    """Which model the app uses."""
 
     provider: AIProviderId = "auto"
     model: str = Field(default="", max_length=120)
@@ -436,11 +433,7 @@ def total_memory_gb() -> float:
 
 
 def rank_local_models(rows: list[dict[str, Any]], memory_gb: float) -> list[dict[str, Any]]:
-    """Largest comfortable model first; ones that would push the computer into swapping go last.
-
-    A model needs roughly its file size plus working space, and everything else on the computer
-    still needs room, so a quarter of memory is the most the automatic choice will take.
-    """
+    """Largest comfortable model first; ones that would push the computer into swapping go last."""
     fits = [m for m in rows if m["size_gb"] <= memory_gb / 4]
     heavy = [m for m in rows if m["size_gb"] > memory_gb / 4]
     return [

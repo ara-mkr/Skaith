@@ -16,10 +16,7 @@ def engle_granger_stat(
     y: npt.NDArray[np.float64],
     x: npt.NDArray[np.float64],
 ) -> tuple[float, float, float]:
-    """Return (hedge_ratio_beta, intercept, DF t-statistic) on residual stationarity.
-
-    More negative DF t-statistic (e.g. < -2.86) suggests stronger mean-reversion / cointegration.
-    """
+    """Return (hedge_ratio_beta, intercept, DF t-statistic) on residual stationarity."""
     n = min(y.size, x.size)
     if n < 20:
         return 1.0, 0.0, 0.0

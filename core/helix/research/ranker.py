@@ -1,11 +1,4 @@
-"""Walk-forward gradient-boosted ranking of symbols by expected relative return.
-
-Leakage rules, enforced by construction:
-- A model used at bar `t` is trained only on labels that were fully realised by its training date
-  (`label end <= training date`), so the last `horizon` rows are purged.
-- Retraining dates are anchored to the start of the data, never to its end, so adding or removing
-  future bars cannot change any past score.
-"""
+"""Walk-forward gradient-boosted ranking of symbols by expected relative return."""
 
 from __future__ import annotations
 

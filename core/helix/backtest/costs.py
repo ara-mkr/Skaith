@@ -24,12 +24,7 @@ class CostBreakdown:
 
 @dataclass(frozen=True, slots=True)
 class CostModel:
-    """Configurable transaction, market-impact, borrow, and funding cost model.
-
-    Slippage follows the square-root impact formula:
-        impact_bps_fraction = impact_k * sigma * sqrt(quantity / adv)
-    where `sigma` is per-bar return volatility and `adv` is trailing average bar volume.
-    """
+    """Configurable transaction, market-impact, borrow, and funding cost model."""
 
     name: str = "alpaca_equity"
     per_share_commission: float = 0.0
@@ -159,8 +154,7 @@ CCXT_CRYPTO_COSTS = CostModel(
     is_crypto=True,
 )
 
-# What a small account actually pays on a retail crypto venue. Research uses this, not the
-# professional tier above, because fees decide whether most crypto signals survive.
+# What a small account actually pays on a retail crypto venue.
 RETAIL_CRYPTO_COSTS = CostModel(
     name="retail_crypto",
     maker_fee_bps=15.0,

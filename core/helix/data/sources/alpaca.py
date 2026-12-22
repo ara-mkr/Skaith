@@ -1,8 +1,4 @@
-"""Alpaca historical market data adapter (US stocks, ETFs, and crypto).
-
-Always requests raw (unadjusted) prices so corporate actions are stored separately
-and applied point-in-time by `helix.data.store`.
-"""
+"""Alpaca historical market data adapter (US stocks, ETFs, and crypto)."""
 
 from __future__ import annotations
 

@@ -1,22 +1,13 @@
+# One pull request a month for everything, instead of one branch per package.
+# Major versions are left to a person: they usually need code changes. Security fixes still come.
 version: 2
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
 updates:
-  - package-ecosystem: uv
-    directory: /core
-    schedule:
-      interval: weekly
-  - package-ecosystem: npm
-    directory: /web
-    schedule:
-      interval: weekly
-  - package-ecosystem: docker
-    directory: /core
-    schedule:
-      interval: weekly
-  - package-ecosystem: docker
-    directory: /web
-    schedule:
-      interval: weekly
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
+  - { package-ecosystem: uv, directory: /core, patterns: ["*"], multi-ecosystem-group: monthly, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
+  - { package-ecosystem: npm, directory: /web, patterns: ["*"], multi-ecosystem-group: monthly, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
+  - { package-ecosystem: docker, directory: /core, patterns: ["*"], multi-ecosystem-group: monthly, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
+  - { package-ecosystem: docker, directory: /web, patterns: ["*"], multi-ecosystem-group: monthly, ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }] }
+  - { package-ecosystem: github-actions, directory: /, patterns: ["*"], multi-ecosystem-group: monthly }

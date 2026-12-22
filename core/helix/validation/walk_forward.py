@@ -53,12 +53,7 @@ def run_walk_forward(
     expanding: bool = False,
     config: BacktestConfig | None = None,
 ) -> WalkForwardResult:
-    """Run rolling (or expanding) walk-forward validation.
-
-    `strategy_factory(train_df)` fits/selects a strategy using ONLY the training
-    slice and returns `(strategy, selected_params)`. Only out-of-sample test
-    segments are stitched into the reported equity curve.
-    """
+    """Run rolling (or expanding) walk-forward validation."""
     if train_bars < 2 or test_bars < 2:
         raise ValueError("train_bars and test_bars must both be >= 2")
     step = step_bars if step_bars is not None and step_bars > 0 else test_bars

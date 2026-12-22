@@ -1,8 +1,4 @@
-"""Where a space's orders go: the built-in simulator, or the user's own broker account.
-
-The broker route holds no money and asks for no bank details. It uses API keys the user creates at
-the broker, which can trade but cannot withdraw.
-"""
+"""Where a space's orders go: the built-in simulator, or the user's own broker account."""
 
 from __future__ import annotations
 

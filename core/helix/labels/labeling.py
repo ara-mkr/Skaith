@@ -81,10 +81,7 @@ def meta_labels(
     events: list[BarrierEvent],
     primary_sides: dict[int, int],
 ) -> list[tuple[BarrierEvent, int]]:
-    """Convert triple-barrier events + primary signal side (+1/-1) into binary meta-labels.
-
-    Returns 1 if taking the primary signal earned positive return, else 0.
-    """
+    """Convert triple-barrier events + primary signal side (+1/-1) into binary meta-labels."""
     out: list[tuple[BarrierEvent, int]] = []
     for ev in events:
         side = primary_sides.get(ev.entry_index, 0)

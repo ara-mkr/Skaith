@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "helix-quant"
-version = "0.1.0"
+version = "1.1.0"
 description = "Self-hosted AI quant trading system with honest backtesting and deterministic risk controls."
 requires-python = ">=3.12,<3.14"
 license = { text = "MIT" }
@@ -36,7 +36,9 @@ helix = "helix.cli:main"
 [dependency-groups]
 desktop = [
     "pyinstaller>=6.11,<7",
-    "pywebview>=5.3,<7",
+    "pywebview>=5.3,<7; sys_platform != 'linux'",
+    # Qt through its LGPL bindings. pywebview's default Qt bindings are GPL, which we do not ship.
+    "pywebview[pyside6]>=5.3,<7; sys_platform == 'linux'",
 ]
 dev = [
     "hypothesis>=6.115,<7.0",

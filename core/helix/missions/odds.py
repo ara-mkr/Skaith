@@ -1,10 +1,4 @@
-"""Sizing and probabilities, computed from rehearsals rather than from the winning backtest.
-
-A winner's own backtest is the most flattering number available, because it was picked for being the
-best. The rehearsal's returns were earned by picks made without knowing what came next, so they are
-the fairer base. Even those get half their average gain removed here: ideas written by a model that
-has read about the past, and prices of assets known to have survived, both flatter history.
-"""
+"""Sizing and probabilities, computed from rehearsals rather than from the winning backtest."""
 
 from __future__ import annotations
 

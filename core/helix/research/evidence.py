@@ -1,8 +1,4 @@
-"""Evidence report: runs a strategy on real history and tries hard to prove it wrong.
-
-The newest 20% of history is sealed. Research never reads it; it can be opened once per idea.
-Everything before it is split into an in-sample part and a later validation part.
-"""
+"""Evidence report: runs a strategy on real history and tries hard to prove it wrong."""
 
 from __future__ import annotations
 
@@ -307,11 +303,7 @@ def simulate(
 
 
 def timing_test(run: Run, panel: Any, *, draws: int = 1000, seed: int = 11) -> float:
-    """P-value for "the same positions, held at random other times, would have done as well".
-
-    Positions are shifted in time as one block, which keeps their exposure, turnover and
-    persistence and destroys only their alignment with subsequent returns.
-    """
+    """P-value for "the same positions, held at random other times, would have done as well"."""
     closes = panel._fill("closes")[:, [panel.sym_to_idx[s] for s in run.symbols]]
     n = len(run.returns)
     rets = closes[-n:] / closes[-n - 1 : -1] - 1.0

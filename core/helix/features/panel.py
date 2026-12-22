@@ -1,9 +1,4 @@
-"""Causal indicator arrays over a (time, symbol) panel.
-
-Every function here may only use rows `<= t` to produce row `t`. The backtest engine computes each
-array once and hands strategies a single row through a guarded accessor. The property test
-`test_features_never_change_when_future_bars_are_removed` checks causality for every indicator.
-"""
+"""Causal indicator arrays over a (time, symbol) panel."""
 
 from __future__ import annotations
 
@@ -31,8 +26,8 @@ IndicatorName = Literal[
     "volume_ratio",
 ]
 
-# Indicators measured in price units can only be compared with each other; everything else is a
-# pure number. Keeping the two apart makes rules immune to dividend and split adjustment.
+# Indicators measured in price units can only be compared with each other; everything else is a pure
+# number.
 PRICE_LEVEL: frozenset[str] = frozenset({"price", "sma", "ema", "highest", "lowest"})
 NEEDS_WINDOW: frozenset[str] = frozenset(
     {

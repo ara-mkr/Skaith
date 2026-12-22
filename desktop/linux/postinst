@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+# Older systems have neither the restriction nor this profile format, so a failure here is harmless.
+if [ "$1" = configure ] && command -v apparmor_parser >/dev/null 2>&1; then
+  apparmor_parser -r /etc/apparmor.d/quaintitative 2>/dev/null || true
+fi

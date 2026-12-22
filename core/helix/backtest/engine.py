@@ -1,12 +1,4 @@
-"""Fast event-driven backtesting engine enforcing strict point-in-time access.
-
-Design notes:
-- Aligns input bars onto contiguous 2D NumPy arrays `(T, S)` before stepping so
-  10 years of daily bars x 500 symbols (~1.26M rows) runs well under 60 s.
-- Signals on bar `t` queue orders stamped `created_at = timestamps[t]`; fills
-  execute strictly at bar `t+1` open or later, never on the signal bar close.
-- Calling `ctx.data.get(..., as_of=T)` with `T > ctx.now` raises `LookAheadError`.
-"""
+"""Fast event-driven backtesting engine enforcing strict point-in-time access."""
 
 from __future__ import annotations
 
@@ -66,8 +58,8 @@ class BacktestConfig:
     adv_lookback: int = 20
     risk_free_rate_annual: float = 0.0
     pdt_equity_threshold: float = 25_000.0
-    # Shrink a buy to the cash actually available at the fill (an overnight gap can make the
-    # planned size unaffordable). Off by default for strategies that manage orders themselves.
+    # Shrink a buy to the cash actually available at the fill (an overnight gap can make the planned
+    # size unaffordable).
     clip_buys_to_cash: bool = False
 
 
@@ -510,10 +502,7 @@ class BacktestContext:
     def submit_targets(
         self, targets: dict[str, float], *, min_trade: float = 0.0, strategy_name: str = ""
     ) -> None:
-        """Replace working orders with the trades that move the book to `targets` weights.
-
-        Sells are queued before buys so their proceeds fund the buys at the same open.
-        """
+        """Replace working orders with the trades that move the book to `targets` weights."""
         for oid in list(self._open_orders):
             self.cancel_order(oid)
         equity = self.equity

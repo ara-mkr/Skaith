@@ -1,17 +1,4 @@
-"""Runs every AI space: the money, the rounds of thinking, and the shutdown.
-
-An AI space owns a pot. Its strategies run in ordinary spaces ("sleeves") on the paper desk, funded
-from the pot, so decisions, fills, fees and loss limits are the same tested code as everywhere else.
-
-    think  ->  models write ideas; they compete with textbook and generated ones in each open market
-    check  ->  each market's winner needs a passing report and a profitable rehearsal
-    fund   ->  survivors share the pot by risk; with none, the pot stays in cash
-    watch  ->  a strategy that hits its loss limit is sold, reviewed and never used here again
-    end    ->  at the floor everything is sold and the space is shut down for good
-
-Money is simulated. A sleeve that proves itself can take the normal route to real money, with every
-condition in `helix.spaces.live`; an AI space cannot do that by itself.
-"""
+"""Runs every AI space: the money, the rounds of thinking, and the shutdown."""
 
 from __future__ import annotations
 
@@ -139,10 +126,7 @@ class MissionKeeper:
         self._drop_orphans()
 
     def _drop_orphans(self) -> None:
-        """Remove sleeves the pot does not know about: the app died before their money left it.
-
-        Skipped when a file could not be read, because its sleeves would look orphaned too.
-        """
+        """Remove sleeves the pot does not know about: the app died before their money left it."""
         if len(self._missions) != len(list(self.dir.glob("ms-*.json"))):
             return
         known = {s.space_id for m in self._missions.values() for s in m.sleeves}
@@ -431,8 +415,7 @@ class MissionKeeper:
                 "good" if home >= space.capital else "warning",
                 f"{sleeve.name} ended with ${home:,.2f} from ${space.capital:,.2f}. {why}",
             )
-            # Saved before the sleeve goes. If the app dies in between, the start-up check removes
-            # the leftover sleeve instead of losing its money.
+            # Saved first, so a crash in between cannot lose the money.
             self._save(m)
             self.desk.delete(space.id)
             if m.status == "alive" and (space.status == "halted" or why == SOLD_BY_USER):
@@ -753,8 +736,7 @@ class MissionKeeper:
         elif verdict.grade not in _PASSING:
             out.reason = verdict.summary
         elif evidence.dsr < BETTER_THAN_LUCK:
-            # The history is fixed, so every further round makes a lucky winner more likely. This
-            # bar rises with every idea ever tried on these symbols.
+            # The history is fixed, so every further round makes a lucky winner more likely.
             out.reason = (
                 f"After {evidence.trials} ideas tried on these symbols, luck alone would be "
                 "expected to do this well"
@@ -776,12 +758,7 @@ class MissionKeeper:
         report: Reporter,
         at: float,
     ) -> MarketResult:
-        """When first place fails its checks, give up to three reasoned ideas a full check.
-
-        Published strategies and the models' own were written down before this contest, so each is a
-        real hypothesis. Generated ideas are not: trying them one by one until something passes
-        would be the very mistake the checks exist to catch.
-        """
+        """When first place fails its checks, give up to three reasoned ideas a full check."""
         ranks = {row["fingerprint"]: row for row in result.attempts}
         options = [
             (spec, author)

@@ -1,12 +1,4 @@
-"""Real daily price history: dividend-adjusted, closed bars only, cached and fingerprinted.
-
-Rules this module enforces so that research numbers can be trusted:
-- Prices are total-return adjusted (splits and dividends), volume is rescaled to keep dollar volume.
-- A bar that is still trading is dropped; it is not a "close" yet.
-- When data cannot be fetched and nothing is cached, `DataUnavailableError` is raised.
-  Nothing here ever substitutes synthetic prices.
-- Every series carries a SHA-256 fingerprint, so a report states exactly which data produced it.
-"""
+"""Real daily price history: dividend-adjusted, closed bars only, cached and fingerprinted."""
 
 from __future__ import annotations
 

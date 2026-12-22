@@ -1,8 +1,4 @@
-"""Built-in strategies and universes. Each one states why it might work, and none is tuned.
-
-Parameters are the textbook values from the cited literature, deliberately not optimised here:
-the evidence report should judge the published idea, not our ability to fit a backtest.
-"""
+"""Built-in strategies and universes."""
 
 from __future__ import annotations
 

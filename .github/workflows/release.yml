@@ -1,0 +1,101 @@
+# Builds the desktop apps. A version tag (v1.2.3) publishes them as a release; a pull request that
+# touches the desktop app only proves that they still build, install and open a window.
+name: Desktop apps
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/release.yml", "core/pyproject.toml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "Mac (Apple silicon)", os: macos-latest }
+          - { name: "Linux (x64)", os: ubuntu-22.04 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: core/uv.lock
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: The tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(cd core && uv run python -c 'import helix; print(helix.__version__)')" = "$GITHUB_REF_NAME"
+      - name: System libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb rsync libegl1 libopengl0 libxcb-cursor0 libxkbcommon-x11-0 \
+            libxkbfile1 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1
+      - name: Dependencies
+        run: |
+          (cd web && npm ci)
+          (cd core && uv sync --frozen --group desktop)
+      - name: Build and self-test
+        run: ./desktop/build.sh
+      - name: Install the package and open the window
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./desktop/dist/quAIntitative-linux-x86_64.deb
+          HELIX_HOME="$(mktemp -d)" quaintitative --self-test
+          qt=/opt/quaintitative/_internal/PySide6/Qt
+          missing="$(ldd "$qt/plugins/platforms/libqxcb.so" "$qt"/lib/libQt6WebEngineCore.so.6 | grep 'not found' || true)"
+          if [[ -n "$missing" ]]; then echo "::error::Missing libraries: $missing"; exit 1; fi
+          export HELIX_HOME="$(mktemp -d)"
+          if ! timeout 120 xvfb-run -a quaintitative --window-test; then
+            tail -40 "$HELIX_HOME/helix.log" || true
+            QT_DEBUG_PLUGINS=1 timeout 60 xvfb-run -a quaintitative --window-test 2>&1 | grep -iE "cannot|error|fail|sandbox" | head -30 || true
+            exit 1
+          fi
+          desktop-file-validate /usr/share/applications/quaintitative.desktop || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ runner.os }}
+          path: |
+            desktop/dist/quAIntitative-*.dmg
+            desktop/dist/quAIntitative-*.deb
+            desktop/dist/quAIntitative-*.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish the release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: apps
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd apps
+          sha256sum * > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" ./* --repo "$GITHUB_REPOSITORY" \
+            --title "quAIntitative ${GITHUB_REF_NAME#v}" --generate-notes
