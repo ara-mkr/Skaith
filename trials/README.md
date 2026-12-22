@@ -71,3 +71,6 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
   was also in the other's command line, so both waited for ever. No answers were lost.
 - `d_sides.json` (cash, worst fall and wins of the comparison arms) was added after the results were seen. It explains them and
   cannot change a verdict.
+- `e_why.json` (how invested each AI idea was, and what is left after allowing for it) was added after the AI scores were seen. By
+  rule 13, the cheaper ChatGPT model and qwen-4b "add something". This shows that the rule rewards holding more in four rising years,
+  not picking better: qwen-4b only ever wrote "hold everything". Both readings go in the report.
