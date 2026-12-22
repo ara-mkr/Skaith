@@ -79,12 +79,12 @@ def trial():
     a, b = TRIAL["app"], TRIAL["hold"]
     grew = svg(100, bars([("Skaith", pct(a[0], 1), a[0], "g"), ("Just holding", pct(b[0], 1), b[0], "w")], 0.12), f"Growth a year: Skaith {pct(a[0], 1)}, just holding {pct(b[0], 1)}")
     fell = svg(100, bars([("Skaith", pct(a[1]), -a[1], "g"), ("Just holding", pct(b[1]), -b[1], "w")], 0.6), f"Worst fall: Skaith {pct(a[1])}, just holding {pct(b[1])}")
-    return figure("60 spaces without AI, against a US stock fund", f"<div><h4>Growth a year</h4>{grew}</div><div><h4>Worst fall on the way</h4>{fell}</div>", "The average of all spaces, against holding SPY with dividends. The smaller fall is mostly because about 78% of the money typically sat in cash. Simulated: nobody earned this.")
+    return figure("60 spaces without AI, against a US stock fund", f"<div><h4>Growth a year</h4>{grew}</div><div><h4>Worst fall on the way</h4>{fell}</div>", "The average of all 60 spaces, against holding SPY with dividends. The worst single space fell 20%. The smaller fall is mostly because about 78% of the money typically sat in cash. Simulated: nobody earned this.")
 
 
 def picks():
     rows = [(n, pct(g, 1), g, c) for n, g, _, c in PICKS]
-    return figure("Choosing and checking added nothing we could measure", svg(222, bars(rows, 0.12), ". ".join(f"{r[0]}: {r[1]}" for r in rows)), f"Growth a year for the same 30 start dates, two years each. {PICKS[0][2]} Skaith runs beat holding, {PICKS[1][2]} random ones and {PICKS[2][2]} with checks off. Simulated: nobody earned this.")
+    return figure("Choosing and checking added nothing we could measure", svg(222, bars(rows, 0.12), ". ".join(f"{r[0]}: {r[1]}" for r in rows)), f"Growth a year for the same 30 start dates, up to two years each. {PICKS[0][2]} Skaith runs beat holding, {PICKS[1][2]} random ones and {PICKS[2][2]} with checks off. Simulated: nobody earned this.")
 
 
 def passed():
@@ -95,7 +95,7 @@ def passed():
         rows += f'<text class="t" x="0" y="{y + 16}">{name}</text>'
         for j, (v, cls) in enumerate(((yes, "g"), (no, "s"))):
             rows += f'<rect class="{cls}" x="0" y="{y + 28 + j * 20}" width="{v * 88:.1f}%" height="12" rx="4"/><text class="s" x="{v * 88 + 1.5:.1f}%" y="{y + 39 + j * 20}">{pct(v)}</text>'
-    return figure("What happened in the year after the checks", svg(168, rows, ". ".join(label)), "300 strategies that passed and 1,603 that failed, judged at the end of each year from 2005. Share of each group, on past prices.", f"<span>{dot('g')}Passed the checks</span> <span>{dot('s')}Failed them</span>")
+    return figure("What happened in the year after the checks", svg(168, rows, ". ".join(label)), "300 strategies that passed and 1,603 that failed, judged at the end of each year from 2005 and followed for a full year. Share of each group, on past prices.", f"<span>{dot('g')}Passed the checks</span> <span>{dot('s')}Failed them</span>")
 
 
 def hindsight():
