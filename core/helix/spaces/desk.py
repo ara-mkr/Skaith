@@ -649,7 +649,8 @@ class PaperDesk:
 
         closes = {s: float(panel._fill("closes")[-1, i]) for s, i in panel.sym_to_idx.items()}
         for s in decision.targets:
-            space.prices.setdefault(s, closes[s])
+            if s not in space.holdings:  # nobody kept its price up to date since the last sale
+                space.prices[s] = closes[s]
         value = space.value()
         plan: list[PendingOrder] = []
         for s in sorted({*space.holdings, *decision.targets}):
