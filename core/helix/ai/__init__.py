@@ -1,5 +1,3 @@
-"""Bring-your-own-key AI analyst layer exported by `helix.ai`."""
-
 from helix.ai.agents import (
     DailyBriefing,
     DailyBriefingAgent,

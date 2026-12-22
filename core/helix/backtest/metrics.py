@@ -1,5 +1,3 @@
-"""Comprehensive honest performance and risk metrics for backtest results."""
-
 from __future__ import annotations
 
 import math
@@ -11,8 +9,6 @@ from helix.backtest.engine import BacktestResult
 
 
 class BacktestMetrics(BaseModel):
-    """Summary metrics computed from an event-driven `BacktestResult`."""
-
     total_return: float
     cagr: float
     annual_volatility: float
@@ -40,7 +36,6 @@ class BacktestMetrics(BaseModel):
 
 
 def compute_metrics(result: BacktestResult) -> BacktestMetrics:
-    """Compute return, risk, trading, attribution, and capacity metrics."""
     curve = result.equity_curve
     cfg = result.config
     bars_per_year = (

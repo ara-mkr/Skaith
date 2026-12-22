@@ -25,8 +25,6 @@ class BarSlice(Protocol):
 
 
 class DataView(Protocol):
-    """Point-in-time data accessor enforcing `as_of <= ctx.now`."""
-
     def get(
         self,
         symbols: list[str],
@@ -73,8 +71,6 @@ class Context(Protocol):
 
 
 class Strategy(Protocol):
-    """Strategy interface implemented by all rule, ML, and ensemble strategies."""
-
     name: str
 
     def warmup_bars(self) -> int: ...

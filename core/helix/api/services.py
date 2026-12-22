@@ -226,8 +226,6 @@ class Services:
         self.jobs.shutdown()
         self.lock.release()
 
-    # Trading connections -------------------------------------------------------------------
-
     def _send_outside(self, notice: Notice) -> None:
         AlertDispatcher.from_settings(self.settings).send(f"{notice.title}\n{notice.body}".strip())
 
@@ -278,8 +276,6 @@ class Services:
                 return False
 
         return active
-
-    # AI connection -------------------------------------------------------------------------
 
     def local_models(self) -> list[dict[str, Any]]:
         """Installed Ollama chat models, best first. Cached briefly because the UI polls."""
@@ -466,6 +462,5 @@ def spend_today(audit: AuditLog, day: str) -> float:
 
 
 def dump(model: BaseModel) -> dict[str, Any]:
-    """JSON-safe dict of a model."""
     out: dict[str, Any] = json.loads(model.model_dump_json())
     return out

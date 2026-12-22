@@ -11,8 +11,6 @@ from pydantic import BaseModel
 
 
 class Percentiles(BaseModel):
-    """Summary distribution percentiles."""
-
     p05: float
     p25: float
     p50: float
@@ -21,8 +19,6 @@ class Percentiles(BaseModel):
 
 
 class MonteCarloResult(BaseModel):
-    """Confidence bands from bootstrap resampling."""
-
     n_simulations: int
     total_return: Percentiles
     sharpe: Percentiles

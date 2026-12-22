@@ -119,8 +119,6 @@ class LossReviewer:
         self.notices = notices
         self._choose = choose_provider
 
-    # Facts ---------------------------------------------------------------------------------
-
     def causes(self, space: Space) -> list[dict[str, str]]:
         """Rank the reasons for the loss, each with the figure that supports it."""
         found: list[tuple[float, dict[str, str]]] = []
@@ -267,8 +265,6 @@ class LossReviewer:
             return None, ""
         return result.id, best[1].name
 
-    # Writing it up -------------------------------------------------------------------------
-
     def _reflect(
         self, space: Space, causes: list[dict[str, str]], normal: bool, context: str
     ) -> tuple[list[str], str, str]:
@@ -384,8 +380,6 @@ class LossReviewer:
             space_id=space.id,
         )
         return {"space_id": space_id, "decision": decision}
-
-    # Memory --------------------------------------------------------------------------------
 
     def _remember(self, space: Space, review: LossReview) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

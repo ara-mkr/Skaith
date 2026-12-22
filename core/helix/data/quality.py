@@ -14,8 +14,6 @@ from helix.domain.types import AssetClass, Timeframe, ensure_utc
 
 
 class IssueKind(StrEnum):
-    """Categories of OHLCV data quality issues."""
-
     MISSING_COLUMN = "missing_column"
     NULL_VALUE = "null_value"
     DUPLICATE_BAR = "duplicate_bar"
@@ -36,8 +34,6 @@ class IssueSeverity(StrEnum):
 
 
 class QualityIssue(BaseModel):
-    """Single detected quality issue."""
-
     kind: IssueKind
     severity: IssueSeverity
     symbol: str
@@ -47,8 +43,6 @@ class QualityIssue(BaseModel):
 
 
 class QualityReport(BaseModel):
-    """Aggregated quality check report for a bars dataset."""
-
     rows_checked: int
     symbols_checked: int
     issues: list[QualityIssue]

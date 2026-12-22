@@ -13,8 +13,6 @@ from helix.ml.meta_model import MetaModelMetrics, MetaModelTrainer
 
 
 class ModelEntry(BaseModel):
-    """Metadata stored beside each serialized model."""
-
     model_id: str
     version: str
     created_at: datetime

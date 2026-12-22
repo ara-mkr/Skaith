@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { FanChart, IdeaMap, TimeChart } from "@/components/charts";
-import { MARKET_NAMES, statusOf } from "@/components/AiSpaces";
+import { MARKET_NAMES, statusOf } from "@/components/ai-spaces";
 import { LifeLine } from "@/components/LifeLine";
 import { ModelPicker } from "@/components/TeamPicker";
 import { Rules } from "@/components/Rules";

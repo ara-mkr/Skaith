@@ -1,5 +1,3 @@
-"""Validation and anti-overfitting toolkit exported by `helix.validation`."""
-
 from helix.validation.cpcv import (
     FoldSplit,
     combinatorial_purged_kfold_splits,

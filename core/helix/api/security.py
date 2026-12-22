@@ -161,7 +161,7 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
         ip = _client_ip(request, self._trusted_proxies)
         path = request.url.path
 
-        # 0) Pinned hosts stop DNS rebinding; the Origin check stops cross-site writes, which any
+        # Pinned hosts stop DNS rebinding; the Origin check stops cross-site writes, which any
         # web page could otherwise send to an API listening on localhost.
         if self._allowed_hosts and (request.url.hostname or "").lower() not in self._allowed_hosts:
             return self._apply_headers(
@@ -182,7 +182,7 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS":
             return self._apply_headers(request, await call_next(request))
 
-        # 1) Optional IP / CIDR firewall allowlist
+        # Optional IP / CIDR firewall allowlist
         if self._allowed_nets and path != "/health" and not _in_networks(ip, self._allowed_nets):
             self._audit_block("firewall_ip_blocked", ip, path, "ip_not_in_allowlist")
             return self._apply_headers(
@@ -190,7 +190,7 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
                 JSONResponse(status_code=403, content={"detail": "IP blocked by firewall"}),
             )
 
-        # 2) Request body size limit
+        # Request body size limit
         content_length = request.headers.get("content-length")
         if (
             content_length
@@ -203,7 +203,7 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
                 JSONResponse(status_code=413, content={"detail": "Request payload too large"}),
             )
 
-        # 3) Per-IP sliding-window rate limit on the API (stricter on login). Page assets are free.
+        # Per-IP sliding-window rate limit on the API (stricter on login). Page assets are free.
         if not path.startswith("/api/"):
             return self._apply_headers(request, await call_next(request))
         is_auth = path == "/api/v1/auth/login"
@@ -221,7 +221,7 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
                 ),
             )
 
-        # 4) Optional strict session auth enforcement on /api/v1/*
+        # Optional strict session auth enforcement on /api/v1/*
         if self._require_auth and path.startswith("/api/v1/") and path not in _PUBLIC_PATHS:
             auth_hdr = request.headers.get("authorization", "")
             token = (

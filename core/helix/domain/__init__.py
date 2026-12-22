@@ -1,5 +1,3 @@
-"""Pure domain models exported by `helix.domain`."""
-
 from helix.domain.trading import (
     EquityPoint,
     Fill,

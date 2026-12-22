@@ -69,8 +69,6 @@ class DailyBriefing(BaseModel):
 
 
 class NewsAnalyst:
-    """Scores headlines/articles into bounded sentiment & relevance features."""
-
     role = "news_analyst"
 
     def __init__(self, router: AIRouter, *, model_training_cutoff: date | None = None) -> None:
@@ -122,8 +120,6 @@ class NewsAnalyst:
 
 
 class FilingsAnalyst:
-    """Summarizes 10-K/10-Q/8-K diffs into risk flags and guidance changes."""
-
     role = "filings_analyst"
 
     def __init__(self, router: AIRouter) -> None:
@@ -149,8 +145,6 @@ class FilingsAnalyst:
 
 
 class MacroAnalyst:
-    """Summarizes FRED macro snapshots and FOMC text."""
-
     role = "macro_analyst"
 
     def __init__(self, router: AIRouter) -> None:
@@ -170,8 +164,6 @@ class MacroAnalyst:
 
 
 class TradeExplainer:
-    """Produces plain-English rationale for a proposed trade and its features."""
-
     role = "trade_explainer"
 
     def __init__(self, router: AIRouter) -> None:
@@ -208,8 +200,6 @@ class ResearchAssistant:
 
 
 class DailyBriefingAgent:
-    """Generates a morning portfolio and market briefing."""
-
     role = "daily_briefing"
 
     def __init__(self, router: AIRouter) -> None:
