@@ -86,6 +86,11 @@ class Pot:
         body = {"name": "Seed", "capital": 1000.0, "markets": ["us_index"], **kw}
         return self.keeper.create(NewMission(**body)).id
 
+    def jump(self, **prices: float) -> None:
+        """A move so large that the desk first waits half an hour for a split list."""
+        self.world.tick(**prices)
+        self.world.tick(self.world.now + timedelta(minutes=30))
+
     def think(self, mission_id: str) -> Mission:
         self.keeper.run_cycle(mission_id, lambda _f, _t: None)
         return self.keeper.get(mission_id)
@@ -145,6 +150,8 @@ def test_at_the_floor_everything_is_sold_and_it_never_comes_back(
     mid = pot.open(floor=0.5, style="bold")
     pot.fund(mid, report)
     pot.world.tick(SPY=45.0)
+    assert pot.keeper.get(mid).status == "alive", "it could still be a split"
+    pot.jump(SPY=45.0)
     m = pot.keeper.get(mid)
     assert m.status == "dead" and "floor" in m.end_reason
     for _ in range(3):
@@ -197,10 +204,10 @@ def test_an_ai_space_losing_everything_cannot_stop_the_rest_of_the_desk(
 ) -> None:
     mid = pot.open(floor=0.05, style="bold", capital=50_000.0)
     pot.fund(mid, report)
-    pot.world.tick(SPY=65.0)
+    pot.jump(SPY=65.0)
     assert not pot.world.kill.is_halted(), "a 35% fall in a pot is allowed to happen"
     other = pot.world.desk.create(CreateSpace(name="Own", capital=1000), HOLD).id
-    pot.world.tick()
+    pot.jump()
     pot.world.tick()
     assert pot.world.desk.get(other).holdings, "the desk's daily loss limit must not see the pot"
     equity, day_start, peak = pot.world.desk._desk_marks()
@@ -289,7 +296,7 @@ def test_a_crash_between_funding_and_saving_never_creates_money(
 def test_doubling_is_announced_once(pot: Pot, report: EvidenceReport) -> None:
     mid = pot.open()
     pot.fund(mid, report)
-    pot.world.tick(SPY=210.0)
+    pot.jump(SPY=210.0)
     pot.world.tick()
     titles = [n.title for n in pot.world.notices.list_notices()]
     assert titles.count("Seed is now 2x") == 1
