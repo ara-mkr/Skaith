@@ -96,5 +96,3 @@ if (touch && !system) {
     });
   });
 }
-
-
