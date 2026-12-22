@@ -1,5 +1,3 @@
-"""Execution brokers, order manager, reconciliation, live gate, and alerts."""
-
 from helix.execution.alerts import AlertDispatcher
 from helix.execution.brokers import (
     AlpacaBroker,

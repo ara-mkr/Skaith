@@ -4,120 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Spark } from "@/components/charts";
-import { StrategyEditor } from "@/components/StrategyEditor";
-import { Button, Dialog, Empty, ErrorNote, Field, GradeMark, JobBar, Loading, Page, Section, inputClass, table } from "@/components/ui";
-import { post, type CatalogItem, type Job, type RunRow, type SearchRow, type Spec, type Universe } from "@/lib/api";
-import { ago, pct, ratio } from "@/lib/format";
+import { StrategyEditor } from "@/components/editor";
+import { Button, Empty, ErrorNote, GradeMark, JobBar, Loading, Page, Section } from "@/components/ui";
+import { post, type CatalogItem, type Job, type RunRow, type SearchRow, type Spec } from "@/lib/api";
+import { ago } from "@/lib/format";
 import { useApi, useJob } from "@/lib/hooks";
-
-function SearchDialog({ onClose, onStart }: { onClose: () => void; onStart: (goal: object) => Promise<void> }) {
-  const { data } = useApi<{ universes: Universe[] }>("/universes");
-  const [universe, setUniverse] = useState("cross_asset");
-  const [sharpe, setSharpe] = useState("0.7");
-  const [drop, setDrop] = useState("25");
-  const [attempts, setAttempts] = useState("40");
-  const [error, setError] = useState("");
-  const picked = data?.universes.find((u) => u.id === universe);
-  return (
-    <Dialog title="Search for a strategy" onClose={onClose}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onStart({
-            universe_id: universe,
-            min_sharpe: Number(sharpe),
-            max_drawdown: Number(drop) / 100,
-            attempts: Number(attempts),
-            seed: Math.floor(Math.random() * 1e6),
-          }).catch((err: Error) => setError(err.message));
-        }}
-      >
-        <p className="text-soft">
-          It tries many ideas on the earlier data, picks one, and checks that one on later data. Every idea counts against the
-          final score, so more tries mean a higher bar.
-        </p>
-        <Field label="Trade" hint={picked?.warning || picked?.symbols.join(", ")}>
-          <select className={inputClass} value={universe} onChange={(e) => setUniverse(e.target.value)}>
-            {data?.universes.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <div className="grid grid-cols-3 gap-4">
-          <Field label="Sharpe at least">
-            <input type="number" step="0.1" min={0} max={3} className={inputClass} value={sharpe} onChange={(e) => setSharpe(e.target.value)} />
-          </Field>
-          <Field label="Worst fall %">
-            <input type="number" min={1} max={90} className={inputClass} value={drop} onChange={(e) => setDrop(e.target.value)} />
-          </Field>
-          <Field label="Ideas to try">
-            <input type="number" min={8} max={200} className={inputClass} value={attempts} onChange={(e) => setAttempts(e.target.value)} />
-          </Field>
-        </div>
-        <ErrorNote>{error}</ErrorNote>
-        <div className="flex justify-end gap-2">
-          <Button look="quiet" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button look="primary" type="submit">
-            Start search
-          </Button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
-function RunsTable({ runs }: { runs: RunRow[] }) {
-  const router = useRouter();
-  return (
-    <div className={table.wrap}>
-      <table className={table.root}>
-        <thead className={table.head}>
-          <tr>
-            <th>Strategy</th>
-            <th>Evidence</th>
-            <th className="text-right">Checks</th>
-            <th className="text-right">Sharpe</th>
-            <th className="text-right">Benchmark</th>
-            <th className="text-right">Return a year</th>
-            <th className="text-right">Worst fall</th>
-            <th>Sealed data</th>
-            <th className="text-right">Tested</th>
-          </tr>
-        </thead>
-        <tbody>
-          {runs.map((r) => (
-            <tr key={r.id} className={`${table.row} cursor-pointer hover:bg-panel`} onClick={() => router.push(`/report?id=${r.id}`)}>
-              <td className="max-w-72 truncate font-medium">
-                <Link href={`/report?id=${r.id}`} onClick={(e) => e.stopPropagation()}>
-                  {r.name}
-                </Link>
-              </td>
-              <td>
-                <GradeMark grade={r.grade} />
-              </td>
-              <td className="text-right">
-                {r.checks_passed}/{r.checks_total}
-              </td>
-              <td className="text-right font-semibold">{ratio(r.sharpe)}</td>
-              <td className="text-right text-muted">{ratio(r.benchmark_sharpe)}</td>
-              <td className="text-right">{pct(r.cagr)}</td>
-              <td className="text-right">{pct(r.max_drawdown, 0)}</td>
-              <td className={r.holdout === null ? "text-muted" : r.holdout ? "text-up" : "text-down"}>
-                {r.holdout === null ? "Sealed" : r.holdout ? "Held up" : "Failed"}
-              </td>
-              <td className="text-right whitespace-nowrap text-muted">{ago(r.created_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+import { RunsTable } from "@/components/research/RunsTable";
+import { SearchDialog } from "@/components/research/SearchDialog";
 
 export default function ResearchPage() {
   const router = useRouter();

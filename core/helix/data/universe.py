@@ -11,8 +11,6 @@ from helix.domain.types import AssetClass, UniverseMember
 
 
 class UniverseSpec(BaseModel):
-    """Metadata and disclosure for a named trading universe."""
-
     name: str
     description: str
     asset_class: AssetClass

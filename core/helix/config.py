@@ -21,8 +21,6 @@ def _is_set(value: SecretStr | str | None) -> bool:
 
 
 class Settings(BaseSettings):
-    """Validated settings matching `.env.example`."""
-
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -94,7 +92,6 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        """Return configured CORS origins as a cleaned list."""
         return [
             origin.strip() for origin in self.helix_api_cors_origins.split(",") if origin.strip()
         ]
@@ -106,71 +103,57 @@ class Settings(BaseSettings):
 
     @property
     def alpaca_enabled(self) -> bool:
-        """Whether Alpaca credentials are configured."""
         return _is_set(self.alpaca_api_key) and _is_set(self.alpaca_secret_key)
 
     @property
     def alpaca_live_enabled(self) -> bool:
-        """Whether real-money Alpaca credentials are configured."""
         return _is_set(self.alpaca_live_api_key) and _is_set(self.alpaca_live_secret_key)
 
     @property
     def ccxt_enabled(self) -> bool:
-        """Whether ccxt exchange credentials are configured."""
         return _is_set(self.ccxt_api_key) and _is_set(self.ccxt_secret)
 
     @property
     def anthropic_enabled(self) -> bool:
-        """Whether Anthropic API access is configured."""
         return _is_set(self.anthropic_api_key)
 
     @property
     def openai_enabled(self) -> bool:
-        """Whether OpenAI API access is configured."""
         return _is_set(self.openai_api_key)
 
     @property
     def gemini_enabled(self) -> bool:
-        """Whether Google Gemini API access is configured."""
         return _is_set(self.gemini_api_key)
 
     @property
     def openrouter_enabled(self) -> bool:
-        """Whether OpenRouter access is configured."""
         return _is_set(self.openrouter_api_key)
 
     @property
     def ollama_enabled(self) -> bool:
-        """Whether an Ollama base URL is configured."""
         return _is_set(self.ollama_base_url)
 
     @property
     def fred_enabled(self) -> bool:
-        """Whether FRED macro data API access is configured."""
         return _is_set(self.fred_api_key)
 
     @property
     def sec_edgar_enabled(self) -> bool:
-        """Whether a SEC EDGAR User-Agent string is configured."""
         return _is_set(self.sec_edgar_user_agent)
 
     @property
     def finnhub_enabled(self) -> bool:
-        """Whether Finnhub API access is configured."""
         return _is_set(self.finnhub_api_key)
 
     @property
     def polygon_enabled(self) -> bool:
-        """Whether Polygon.io API access is configured."""
         return _is_set(self.polygon_api_key)
 
     @property
     def telegram_alerts_enabled(self) -> bool:
-        """Whether Telegram alert delivery is configured."""
         return _is_set(self.telegram_bot_token) and _is_set(self.telegram_chat_id)
 
     def feature_flags(self) -> dict[str, bool]:
-        """Return non-secret boolean flags describing enabled integrations."""
         return {
             "alpaca": self.alpaca_enabled,
             "alpaca_live": self.alpaca_live_enabled,
@@ -191,5 +174,4 @@ class Settings(BaseSettings):
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
-    """Return cached application settings."""
     return Settings()

@@ -41,7 +41,6 @@ def _split_symbols(raw: str) -> list[str]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the top-level CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="helix",
         description="Skaith CLI (self-hosted AI quant trading system).",
@@ -204,7 +203,6 @@ def _handle_data(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Execute the Helix CLI command and return an exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
 

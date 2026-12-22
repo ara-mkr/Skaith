@@ -10,8 +10,6 @@ import numpy.typing as npt
 
 @dataclass(frozen=True, slots=True)
 class BarrierEvent:
-    """Single triple-barrier labeling outcome."""
-
     entry_index: int
     touch_index: int
     label: int  # +1 upper hit, -1 lower hit, 0 vertical barrier

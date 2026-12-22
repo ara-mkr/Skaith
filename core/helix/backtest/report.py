@@ -46,7 +46,6 @@ def _svg_polyline(values: list[float], *, width: int = 860, height: int = 180) -
 def build_report_dict(
     result: BacktestResult, metrics: BacktestMetrics | None = None
 ) -> dict[str, object]:
-    """Build a JSON-serializable report dictionary."""
     m = metrics or compute_metrics(result)
     return {
         "strategy_name": result.strategy_name,
@@ -91,7 +90,6 @@ def build_report_dict(
 
 
 def render_report_json(result: BacktestResult, metrics: BacktestMetrics | None = None) -> str:
-    """Serialize a backtest report to JSON."""
     return json.dumps(build_report_dict(result, metrics), indent=2)
 
 

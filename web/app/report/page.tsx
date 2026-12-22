@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ReportView } from "@/components/ReportView";
+import { ReportView } from "@/components/report";
 import { ErrorNote, Loading, Page } from "@/components/ui";
 import type { Report } from "@/lib/api";
 import { useApi } from "@/lib/hooks";

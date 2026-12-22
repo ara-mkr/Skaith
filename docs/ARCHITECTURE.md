@@ -29,7 +29,7 @@ Yahoo / Kraken  ->  HistoryStore          closed, adjusted, fingerprinted daily 
 | `core/helix/research/spec.py` | A strategy as validated data, never code. Identity ignores its name. |
 | `core/helix/research/strategy.py` | Interpreter used by both the backtest and the desk. |
 | `core/helix/research/ranker.py` | Walk-forward gradient boosting for the learned ranking strategy. |
-| `core/helix/research/evidence.py` | Reports, checks, and the sealed holdout. |
+| `core/helix/research/evidence/` | Reports, checks, and the sealed holdout. |
 | `core/helix/research/search.py` | Tries many ideas and charges the winner for all of them. |
 | `core/helix/research/jobs.py` | Background work with progress and cancel. |
 | `core/helix/spaces/desk.py` | Spaces: decisions, fills, loss limits, notifications, reconciliation. |
@@ -40,7 +40,7 @@ Yahoo / Kraken  ->  HistoryStore          closed, adjusted, fingerprinted daily 
 | `core/helix/missions/odds.py` | Sizes by risk, and the simulated year ahead. |
 | `core/helix/ai/fusion.py` | Two models presented as one. |
 | `core/helix/ai/providers/subscription.py` | Claude and ChatGPT plans through the vendors' own apps. |
-| `core/helix/ai/copilot.py` | The model's action list, validation loop and number checking. |
+| `core/helix/ai/copilot/` | The model's action list, validation loop and number checking. |
 | `core/helix/api/` | HTTP routes, services wiring, firewall, passcode, encrypted keys. |
 | `web/` | The interface. A static export of it is served by the desktop app. |
 | `desktop/` | Native window, packaging recipe and build script. |

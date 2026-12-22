@@ -125,7 +125,6 @@ class CcxtDataSource:
         return results
 
     def fetch_order_book(self, symbol: str, *, limit: int = 20) -> OrderBookSnapshot:
-        """Fetch a point-in-time order book snapshot."""
         exchange = self._get_exchange()
         raw = exchange.fetch_order_book(symbol.upper(), limit=limit)
         now_utc = datetime.now(tz=UTC)

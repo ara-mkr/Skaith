@@ -44,3 +44,8 @@ These items require user API keys, a live VPS, Chromium, or elapsed calendar tra
 3. Headless Chromium Playwright execution and Lighthouse ≥ 90 check against a running stack.
 4. Fresh VPS provisioning test (< 15 min) + live `pg_dump` / restore verification following `docs/RUNBOOK.md`.
 5. Opening the repo in a live GitHub Codespace.
+
+## Layout tidy-up and new README
+The largest Python modules are now packages and the largest web components are folders; imports from outside are unchanged.
+Docstrings that only repeated a name were removed. `spaces/desk.py`, `api/main.py`, `api/services.py`, `web/lib/api.ts` and
+the chart components are still large: open pull requests change them, so split them after those merge.

@@ -146,7 +146,6 @@ def check_database(database_url: str) -> DatabaseHealth:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """Construct the FastAPI app using provided or environment-loaded settings."""
     base = ensure_secret_key(settings or get_settings())
     resolved = with_stored_secrets(base, MANAGED_SECRET_KEYS)
     svc = Services(resolved)

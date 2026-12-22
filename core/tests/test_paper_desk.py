@@ -305,7 +305,6 @@ def test_summary_adds_up(world: World) -> None:
     assert total["curve"][-1]["equity"] >= total["curve"][0]["equity"]
 
 
-# -- notifications -------------------------------------------------------------------------------
 
 
 def kinds(world: World) -> list[str]:
@@ -332,7 +331,6 @@ def test_muted_kinds_stay_silent_but_halts_never_do(world: World, tmp_path: Path
     assert NotificationCenter(tmp_path / "n").unread() == 1
 
 
-# -- broker route --------------------------------------------------------------------------------
 
 
 def broker_space(world: World) -> str:
@@ -397,7 +395,6 @@ def test_switching_live_mode_off_blocks_buys_but_not_exits(world: World) -> None
     assert world.desk.get(space.id).holdings == {}
 
 
-# -- reviews and the lock on real money ----------------------------------------------------------
 
 
 def halted_space(world: World, **kw: Any) -> str:

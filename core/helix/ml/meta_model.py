@@ -16,8 +16,6 @@ from helix.validation.cpcv import purged_kfold_splits
 
 
 class MetaModelMetrics(BaseModel):
-    """Out-of-fold purged CV evaluation metrics and exact TreeSHAP importances."""
-
     n_samples: int
     n_splits: int
     oof_log_loss: float

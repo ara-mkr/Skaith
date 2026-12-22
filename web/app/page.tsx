@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { TimeChart } from "@/components/charts";
-import { AiSpaceCards, NewAiSpace } from "@/components/AiSpaces";
+import { AiSpaceCards, NewAiSpace } from "@/components/ai-spaces";
 import { SpaceTable } from "@/components/SpaceTable";
 import { Button, ErrorNote, GradeMark, Loading, Page, Section, buttonClass } from "@/components/ui";
 import type { Overview } from "@/lib/api";

@@ -1,5 +1,3 @@
-"""Strategy library and protocols exported by `helix.strategies`."""
-
 from helix.strategies.base import BarSlice, Context, DataView, Strategy
 from helix.strategies.crypto_strategies import (
     CryptoMomentumCarryStrategy,

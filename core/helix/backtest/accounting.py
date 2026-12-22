@@ -88,7 +88,6 @@ class PortfolioAccount:
         *,
         hard_to_borrow: bool = False,
     ) -> tuple[bool, str]:
-        """Basic cash/margin/short pre-check inside the simulation ledger."""
         if quantity <= 0.0 or estimated_price <= 0.0:
             return False, "invalid_quantity_or_price"
 
