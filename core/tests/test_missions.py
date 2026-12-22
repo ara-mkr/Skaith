@@ -120,8 +120,6 @@ def total(pot: Pot, mission_id: str) -> float:
     return m.cash + sum(pot.world.desk.get(s.space_id).value() for s in m.sleeves)
 
 
-
-
 def test_the_pot_funds_a_strategy_and_the_totals_agree(pot: Pot, report: EvidenceReport) -> None:
     mid = pot.open()
     m = pot.fund(mid, report, 0.6)
@@ -305,8 +303,6 @@ def test_a_round_cancelled_before_it_started_is_forgotten(pot: Pot) -> None:
     assert pot.launched == [mid, mid]
 
 
-
-
 def test_noise_earns_no_money_and_the_round_is_written_down(tmp_path: Path) -> None:
     batch = {
         "view": "Trends persist.",
@@ -436,8 +432,6 @@ def test_a_space_that_ends_while_thinking_funds_nothing(
     monkeypatch.setattr(pot.keeper, "_think", slow)
     m = pot.think(mid)
     assert m.plan == [] and m.status == "cashed_out" and len(m.cycles) == 1
-
-
 
 
 def test_the_rehearsal_cannot_see_the_future() -> None:
