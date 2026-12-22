@@ -71,4 +71,5 @@ if __name__ == "__main__":
     arms, workers = sys.argv[1].split(","), int(sys.argv[2])
     some = [int(x) for x in sys.argv[3].split(",")] if len(sys.argv) > 3 else range(60)
     dates = starts()
-    run_all("C", [Plan(start=dates[i], arm=a, seed=i + 1) for i in some for a in arms], workers)
+    spread = sorted(some, key=lambda i: int(f"{i:06b}"[::-1], 2))  # any part of it spans all years
+    run_all("C", [Plan(start=dates[i], arm=a, seed=i + 1) for a in arms for i in spread], workers)

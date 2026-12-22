@@ -106,7 +106,6 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(workers, max_tasks_per_child=6) as pool:
         rows = [r for part in pool.map(judge_year, jobs) for r in part]
     save(f"b_calibration_{sys.argv[3]}", rows)
-    record("B", f"calibration {sys.argv[3]}", "done", judged=len(rows),
-           passed=sum(r["passed"] for r in rows), seconds=round(time.perf_counter() - t0))  # fmt: skip
-    print(len(rows), "judged,", sum(r["passed"] for r in rows), "passed",
-          round(time.perf_counter() - t0), "seconds")  # fmt: skip
+    passed, took = sum(r["passed"] for r in rows), round(time.perf_counter() - t0)
+    record("B", f"calibration {sys.argv[3]}", "done", judged=len(rows), passed=passed, seconds=took)
+    print(len(rows), "judged,", passed, "passed", took, "seconds")

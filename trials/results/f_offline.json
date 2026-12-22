@@ -1,0 +1,20 @@
+[
+ {
+  "area": "No network",
+  "what": "stays in cash and says why",
+  "ok": true,
+  "seen": "[{'at': '2026-12-22T04:45:26.791870Z', 'kind': 'decision', 'text': 'Nothing new was good enough'}, {'at': '2026-12-22T04:45:26.782512Z', 'kind': 'info', 'text': 'Started with $100.00. Shuts down for good at $10.00'}]"
+ },
+ {
+  "area": "No network",
+  "what": "shows no made-up chart",
+  "ok": true,
+  "seen": "{'detail': 'No prices available for SPY right now'}"
+ },
+ {
+  "area": "No network",
+  "what": "a backtest fails with a clear reason",
+  "ok": true,
+  "seen": "Market data feeds are turned off and nothing is cached"
+ }
+]
