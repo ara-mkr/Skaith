@@ -18,6 +18,7 @@ def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     spec.loader.exec_module(module)
     monkeypatch.delenv("HELIX_HOME", raising=False)
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     return module
 
@@ -27,6 +28,7 @@ def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     [
         ("darwin", "Library/Application Support", "Helix"),
         ("linux", ".local/share", "helix"),
+        ("win32", "AppData/Local", "Helix"),
     ],
 )
 def test_older_records_are_used_where_they_are(

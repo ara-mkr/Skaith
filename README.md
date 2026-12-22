@@ -20,6 +20,9 @@ Download the newest version from [Releases](https://github.com/ara-mkr/Skaith/re
 certificate, so macOS stops it the first time. Try to open it once, then go to System Settings, Privacy & Security, and press
 Open Anyway.
 
+**Windows 10 and 11 (x64).** Run `Skaith-windows-x86_64-setup.exe`. It installs for you alone, so it needs no administrator. The
+installer is not signed, so Windows may say it protected your PC. Press More info, then Run anyway.
+
 **Ubuntu, Debian and relatives (x64).** Download the `.deb`, then:
 
 ```bash
@@ -28,11 +31,12 @@ sudo apt install ./Skaith-linux-x86_64.deb
 
 **Other Linux (x64).** Unpack the `.tar.gz` and start `Skaith/Skaith`.
 
-Everything it stores is in one folder: `~/Library/Application Support/Skaith` on a Mac and `~/.local/share/Skaith` on
-Linux. If you used it under an earlier name, Helix or quAIntitative, it keeps using that folder.
+Everything it stores is in one folder: `~/Library/Application Support/Skaith` on a Mac, `%LOCALAPPDATA%\Skaith` on Windows and
+`~/.local/share/Skaith` on Linux. Uninstalling leaves that folder in place. If you used it under an earlier name, Helix or quAIntitative, it keeps using that folder.
 
 Spaces trade only while the app is open. For round-the-clock running, use the server setup in
-[docs/RUNBOOK.md](docs/RUNBOOK.md). To build the app yourself, run `./desktop/build.sh`.
+[docs/RUNBOOK.md](docs/RUNBOOK.md). To build the app yourself, run `./desktop/build.sh`. On
+Windows, run it from Git Bash with Inno Setup installed.
 
 ## What it does
 

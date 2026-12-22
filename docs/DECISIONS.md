@@ -174,3 +174,16 @@
 - **Brand:** the logo files in `desktop/brand/` are the source. `sync.py` copies them into the app and draws the app icon. The brand is
   one solid emerald, with no gradient. It was briefly burgundy, until the owner pointed out that red reads as losing. Red now appears only for losses, limits and
   stop buttons. Strategies are drawn near-white, so a line's colour never hints at how well it did.
+
+## 2026-12-22 — Windows
+- **Window:** WebView2, which is part of Windows 11 and of most Windows 10 computers. Where it is missing the app says so and offers
+  Microsoft's page, because the fallback is Internet Explorer, which cannot draw the interface.
+- **Installer:** Inno Setup, for the current user only, so it needs no administrator. There is no plain `.zip`: Windows marks unpacked
+  downloads as unsafe and then refuses to load the window's .NET libraries.
+- **Records** are in `%LOCALAPPDATA%\Skaith`. The roaming folder would copy the price history between computers at every sign-in.
+- **Keys** are encrypted as on the other systems. The key file is protected by the permissions of the user's own folder, because Windows
+  ignores the owner-only mode used elsewhere.
+- **AI subscriptions:** npm installs `claude` and `codex` as `.cmd` files, whose arguments Windows reads as shell text. Long instructions
+  go through a file, and a model name with shell characters is refused.
+- **Proof:** GitHub installs the package on Windows, opens the window, photographs it, closes it, uninstalls it and checks that the
+  records are still there. It also runs the engine's tests there.

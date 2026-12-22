@@ -8,4 +8,7 @@ List every third-party project whose code is copied or adapted here, with its li
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | OFL-1.1 | Interface typeface, bundled with the built site. |
 | [pywebview](https://github.com/r0x0r/pywebview) | BSD-3-Clause | Native window of the desktop app. |
 | [Qt](https://www.qt.io/) and [Qt for Python](https://doc.qt.io/qtforpython-6/) | LGPL-3.0 | Window of the Linux app only. Shipped unmodified as separate library files in `_internal/PySide6`, which can be replaced. |
+| [Python.NET](https://github.com/pythonnet/pythonnet) | MIT | Connects the window to Windows. Windows app only. |
+| [Microsoft WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) | BSD-3-Clause | Small libraries that open the WebView2 already in Windows. Windows app only, shipped through pywebview. |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup License | Builds the Windows installer, and its installing program is part of that file. No code is copied here. |
 | [LightGBM](https://github.com/microsoft/LightGBM) | MIT | Learned ranking strategy; bundled with the desktop app. |
