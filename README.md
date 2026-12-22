@@ -7,10 +7,10 @@
 
 ### Give an AI a little money and one job: grow it.
 
-It writes trading strategies, tests them on decades of real prices and trades only the ones that hold up.<br>
+It writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks.<br>
 If it loses the money, it is shut down for good.
 
-**[skaith.dev](https://skaith.dev)** &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
+**[skaith.dev](https://skaith.dev)** &nbsp;·&nbsp; [Does it work?](#does-it-work) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
 
 Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, simulated money &nbsp;·&nbsp; No account needed
 
@@ -18,8 +18,30 @@ Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, sim
 
 </div>
 
-Most strategies that look good in a backtest are luck. Skaith spends its effort trying to prove a strategy wrong, and says
-so plainly when it succeeds. When nothing is good enough, the money stays in cash.
+Most strategies that look good in a backtest are luck. Skaith puts each one through up to thirteen checks before it gets any
+money, and shows you which ones it failed. When nothing passes, the money stays in cash.
+
+## Does it work?
+
+**Not so far, without AI. With AI, we don't know yet.** We ran 60 simulated $1,000 spaces through the past without AI. They
+started between 2004 and 2024 and ran for up to two years each. The rules for judging them were set before we saw a result.
+
+| | Skaith without AI | Holding a US stock fund (SPY) |
+|---|---|---|
+| Growth a year | 3.6% | 10.3% |
+| Worst fall, all spaces averaged | 16% | 55% |
+
+- **It rarely won.** 44 of the 60 made money, but only 8 beat the fund.
+- **The smaller falls came mostly from sitting in cash,** typically with 78% of the money. The worst single space fell 20%. A plain mix of 30% stock fund and 70%
+  US Treasury bills had the same daily risk and grew 4.6% a year.
+- **Random picks did as well.** On 30 of those start dates, choosing strategies at random did no worse than the checks did.
+- **Passing the checks predicted little.** Over the next year, 20% of the strategies that passed beat the market, and so did 22% of
+  those that failed.
+
+Two flaws in the test itself: it used the app from before the bugs it uncovered were fixed, and in seven of the 60 spaces one part of
+the books went below zero cash, although no space as a whole spent more than it had. Without those seven the answer is the same.
+
+The tests with AI are still running. Their result will be added here, whatever it is.
 
 ## Download
 
@@ -46,7 +68,7 @@ Everything it stores is in one folder: `~/Library/Application Support/Skaith` on
 ## How to use it
 
 **1. Test a strategy.** Open **Research** and press **Test** on one of the published strategies. No account or API key is
-needed. You get a report that says whether it holds up, and why.
+needed. You get a report that shows which checks it passed, which it failed, and why.
 
 **2. Give it money.** On a report that you like, press **Start a space**. It now trades that simulated money on real prices,
 inside a loss limit you choose.
