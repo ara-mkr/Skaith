@@ -165,3 +165,10 @@
 - **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
   icon stays as the app icon.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
+
+## 2026-12-22: A fund younger than the oldest seal
+- **Problem:** ideas on fewer symbols can be sealed earlier, and the earliest seal binds the whole search. When one of the other
+  symbols was launched after that day, it had no prices left and the search crashed with a `KeyError`. An AI space then lost its whole
+  round, every hour, not just that market. Found by replaying an AI space started in March 2007.
+- **Fix:** the search says which symbol has no prices before the sealed period. An AI space skips that market with a note and carries on
+  with the others.
