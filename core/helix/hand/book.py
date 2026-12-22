@@ -122,6 +122,8 @@ class HandBook:
         self._clock = clock
         self._lock = threading.RLock()
         self._recent: list[datetime] = []
+        self._just_closed: list[str] = []
+        self.on_closed: Callable[[str], None] | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._account: HandAccount | None = None
@@ -368,6 +370,10 @@ class HandBook:
             self._fill_waiting(account, quotes, now)
             self._mark(account, now)
             self._save()
+            closed, self._just_closed = self._just_closed, []
+        for symbol in closed:
+            if self.on_closed is not None:
+                self.on_closed(symbol)
 
     def _check_exits(
         self, account: HandAccount, symbol: str, quote: Quote | None, now: datetime
@@ -490,6 +496,7 @@ class HandBook:
             )
         else:
             account.positions.pop(order.symbol, None)
+            self._just_closed.append(order.symbol)
         fill = HandFill(
             id=order.id,
             symbol=order.symbol,
