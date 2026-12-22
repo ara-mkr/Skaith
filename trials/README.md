@@ -51,6 +51,11 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
     because the harness first saved answers without default values. They are counted, not guessed.
 15. **qwen-2b** was deleted from the Mac by someone else after 11 of its 28 questions. All 6 of its valid strategies are among the 13
     unclear ones, so its ideas are reported as not tested.
+16. **Whole spaces with AI (phase C).** Five one-year spaces in the headline setting, with the cheaper ChatGPT model leading, so
+    the plan's limits last. Four are spread over history (start dates 9, 24, 39 and 54 of the 60) with names and dates hidden;
+    one covers 22 December 2025 to 21 December 2026 with nothing hidden. Each has a twin without AI on the same dates and seed. Five pairs
+    can only show a very large effect, so they describe and cannot change the verdict. If ChatGPT stops answering, the run stops
+    too, rather than going on without AI.
 
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
