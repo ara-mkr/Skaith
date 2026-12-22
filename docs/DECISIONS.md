@@ -188,3 +188,34 @@
   go through a file, and a model name with shell characters is refused.
 - **Proof:** GitHub installs the package on Windows, opens the window, photographs it, closes it, uninstalls it and checks that the
   records are still there. It also runs the engine's tests there.
+
+## 2026-12-22 — Splits and dividends on the paper desk
+- **Problem:** the desk trades on raw quotes, so a 2-for-1 split looked like losing half the money: the space stopped itself, sold and booked
+  the loss. Five of the sector funds split on 5 December 2025. Dividends were never paid, which cost bond strategies several percent a year.
+- **Fix:** the vendor's list of splits and dividends is read hourly, and again after any sudden jump. A split changes the number of shares,
+  waiting orders and remembered prices. A dividend is paid in cash on its first day without the right to it. The benchmark gets both.
+- **Late lists:** a price within 5% of a usual split ratio (3 for 2, 2, 3, 4, 5, 8, 10, 15, 20, 25 or 50 for 1, and the reverse) with no
+  listed split is set aside for up to 30 minutes and logged, while the list is asked for again. After that it is treated as real. Any other
+  move, such as a 28% fall after earnings, is acted on at once. 5 for 4 and 4 for 3 never wait, because they are very rare and look like such
+  a fall; if one is listed late, the loss limit can still trip on it.
+- **A sale you ask for during that wait** goes through at once at a broker, who knows the right number of shares. With simulated money it
+  waits too, because selling the old number of shares at the new price would record a loss that never happened.
+- **Limits:** money at a broker gets splits but not dividends, because the broker books its own. If the list cannot be read, ordinary trading goes on.
+
+## 2026-12-22: A fund younger than the oldest seal
+- **Problem:** ideas on fewer symbols can be sealed earlier, and the earliest seal binds the whole search. When one of the other
+  symbols was launched after that day, it had no prices left and the search crashed with a `KeyError`. An AI space then lost its whole
+  round, every hour, not just that market. Found by replaying an AI space started in March 2007.
+- **Fix:** the search says which symbol has no prices before the sealed period. An AI space skips that market with a note and carries on
+  with the others.
+
+## 2026-12-22 — An AI space starts with at most $250,000
+- **Problem:** an AI space could start with $1,000,000, but the desk refuses any single order above $250,000. A pot can go into one symbol
+  in one order, so the buy was refused, dropped and tried again at every decision while the money sat idle. In the trial, 5 of 7
+  replays with $1,000,000 were refused 794 times between them. Replays with $25,000 or less were never refused.
+- **Fix:** the engine refuses a starting amount above the largest single order, and the form shows the maximum. If the user set a lower order
+  limit in Settings, that is the maximum. A higher one does not raise it. The order limit itself is unchanged.
+- **Rounding:** an order for exactly $250,000 could come out a fraction of a cent above the limit and be refused. The desk now trims a buy a
+  trillionth below the cash it has.
+- **Not covered:** a pot that grows past the limit, or one started before this, keeps running and can still have a large buy refused.
+  Money cannot be added to an AI space later. Ordinary spaces still accept up to $10,000,000 and can meet the same refusal.

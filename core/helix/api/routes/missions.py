@@ -34,7 +34,11 @@ def create_mission(body: NewMission, request: Request) -> dict[str, Any]:
     svc = services(request)
     if svc.is_spectator:
         raise HTTPException(status_code=409, detail="Another window is doing the trading")
-    return _mission_detail(svc, svc.missions.create(body))
+    try:
+        made = svc.missions.create(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return _mission_detail(svc, made)
 
 
 @router.get("/missions/{mission_id}", tags=["ai spaces"])

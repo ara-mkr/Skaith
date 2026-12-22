@@ -10,6 +10,9 @@ import { cn, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { MARKET_NAMES, STYLES } from "./labels";
 
+/** Same as MAX_CAPITAL in the engine: a pot cannot start above the largest single order. */
+const MOST = 250_000;
+
 export function NewAiSpace({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { data: settings } = useApi<AppSettings>("/settings");
@@ -24,6 +27,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const now = settings?.ai.active;
+  const most = Math.min(MOST, settings?.risk_limits.max_order_notional ?? MOST);
 
   async function create() {
     setBusy(true);
@@ -61,8 +65,8 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
           <Field label="Name">
             <input className={inputClass} value={name} maxLength={60} required onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Starting money ($)">
-            <input className={inputClass} type="number" min={50} max={1000000} step="any" value={capital} required onChange={(e) => setCapital(e.target.value)} />
+          <Field label="Starting money ($)" hint={`Up to ${money(most)}, the largest single order allowed.`}>
+            <input className={inputClass} type="number" min={50} max={most} step="any" value={capital} required onChange={(e) => setCapital(e.target.value)} />
           </Field>
           <Field label="Shut down when this is left (%)" hint={`At ${money((Number(capital) || 0) * (Number(floor) / 100))}. It cannot borrow, so it never owes.`}>
             <input className={inputClass} type="number" min={5} max={90} value={floor} required onChange={(e) => setFloor(e.target.value)} />

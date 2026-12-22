@@ -76,7 +76,7 @@ inside a loss limit you choose.
 **3. Connect an AI.** In **Settings**, add a model: Claude, OpenAI, Gemini or OpenRouter with a key, a Claude or ChatGPT
 subscription through the company's own app, or a free local model through Ollama.
 
-**4. Start an AI space.** Give it $50 or more of simulated money, pick who runs it, and watch what it does with it.
+**4. Start an AI space.** Give it $50 to $250,000 of simulated money, pick who runs it, and watch what it does with it.
 
 Spaces trade only while the app is open. For round-the-clock running, use the [server setup](docs/RUNBOOK.md).
 
