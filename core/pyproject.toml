@@ -40,7 +40,7 @@ desktop = [
 ]
 dev = [
     "hypothesis>=6.115,<7.0",
-    "mypy>=1.13,<2.0",
+    "mypy>=1.13,<3.0",
     "pytest>=8.3,<9.0",
     "pytest-cov>=6.0,<7.0",
     "pytest-xdist>=3.6,<4.0",
