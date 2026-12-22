@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ModelPicker } from "@/components/TeamPicker";
 import { useToast } from "@/components/ToastProvider";
 import { Button, ErrorNote, Field, Loading, Page, Section, inputBase, inputClass } from "@/components/ui";
-import { put, type AppSettings, type NotifyPrefs, type RiskLimits } from "@/lib/api";
+import { del, put, type AppSettings, type NotifyPrefs, type RiskLimits, type VoiceState } from "@/lib/api";
 import { cn } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
@@ -137,6 +137,58 @@ function NotifyForm({ prefs, save }: { prefs: NotifyPrefs; save: Save }) {
   );
 }
 
+function AssistantForm({ ai, save }: { ai: AppSettings["ai"]; save: Save }) {
+  const [name, setName] = useState(ai.assistant.chosen);
+  const voice = useApi<VoiceState>("/voice");
+  const toast = useToast();
+  useEffect(() => setName(ai.assistant.chosen), [ai.assistant.chosen]);
+  return (
+    <div className="space-y-4">
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save("/settings/assistant", { name }, name.trim() ? "Name saved" : "The name follows the model again");
+        }}
+      >
+        <div className="w-60">
+          <Field label="Name">
+            <input className={inputClass} maxLength={24} placeholder={ai.assistant.name} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+        </div>
+        <Button type="submit" disabled={name.trim() === ai.assistant.chosen}>
+          Save
+        </Button>
+        {ai.assistant.chosen && (
+          <Button look="quiet" onClick={() => void save("/settings/assistant", { name: "" }, "The name follows the model again")}>
+            Use the model&apos;s name
+          </Button>
+        )}
+      </form>
+      {voice.data?.possible && voice.data.status === "ready" && (
+        <p className="text-soft">
+          The voice files take up {Math.round(voice.data.total / 1e6)} MB.{" "}
+          <button
+            type="button"
+            className="underline underline-offset-2 hover:text-ink"
+            onClick={async () => {
+              try {
+                await del("/voice/files");
+                await voice.reload();
+                toast("good", "Voice files removed");
+              } catch (e) {
+                toast("bad", "Not removed", e instanceof Error ? e.message : "");
+              }
+            }}
+          >
+            Remove them
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const toast = useToast();
   const { data, error, reload } = useApi<AppSettings>("/settings");
@@ -217,6 +269,10 @@ export default function SettingsPage() {
             Keys are encrypted on this computer and never shown again. Hosted models stop at ${data.ai.daily_budget_usd.toFixed(2)} a day. A
             model running on this computer is free.
           </p>
+        </Section>
+
+        <Section title="Your coach" note={`On the Trade page you call it with "Hey ${data.ai.assistant.name}". Left empty, the name follows the model you use.`}>
+          <AssistantForm ai={data.ai} save={save} />
         </Section>
 
         <Section title="Notifications">

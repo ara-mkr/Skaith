@@ -720,6 +720,14 @@ export interface CoachMessage {
   note: string;
   created_at: string;
 }
+export interface VoiceState {
+  status: "missing" | "downloading" | "ready" | "failed";
+  done: number;
+  total: number;
+  error: string;
+  possible: boolean;
+  name: string;
+}
 export interface CoachState {
   name: string;
   has_ai: boolean;

@@ -7,8 +7,9 @@ import type { PlanLine } from "@/components/chart/shapes";
 import { CoachPanel } from "@/components/trade/CoachPanel";
 import { EMPTY, TicketForm, toTicket, type Draft } from "@/components/trade/TicketForm";
 import { TradeTabs } from "@/components/trade/TradeTabs";
+import { VoiceBar } from "@/components/voice/VoiceBar";
 import { Button, Dialog, ErrorNote, Field, Loading, Tabs, inputClass } from "@/components/ui";
-import { post, type CoachMessage, type CoachState, type Drawing, type HandAccount, type Timeframe } from "@/lib/api";
+import { api, post, type CoachMessage, type CoachState, type Drawing, type HandAccount, type Timeframe } from "@/lib/api";
 import { cn, money, moneyChange, pctChange, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
@@ -140,17 +141,38 @@ export function TradeDesk() {
   }, [messages, reloadBoard, use]);
 
   const reloadTalk = talk.reload;
+  const send = useCallback(
+    async (text: string, spoken: boolean) => {
+      const reply = await post<CoachMessage>("/hand/coach", { text, symbol, timeframe: frame, draft: toTicket(draft, symbol, price), spoken });
+      await reloadTalk();
+      return reply;
+    },
+    [symbol, frame, draft, price, reloadTalk],
+  );
   const ask = useCallback(
-    async (text: string, spoken = false) => {
+    async (text: string) => {
       setAskError("");
       try {
-        await post("/hand/coach", { text, symbol, timeframe: frame, draft: toTicket(draft, symbol, price), spoken });
-        await reloadTalk();
+        await send(text, false);
       } catch (e) {
         setAskError(e instanceof Error ? e.message : "Could not send that");
       }
     },
-    [symbol, frame, draft, price, reloadTalk],
+    [send],
+  );
+  const askAloud = useCallback(
+    async (text: string) => {
+      const { id } = await send(text, true);
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 600));
+        const now = await api<CoachState>("/hand/coach");
+        const reply = now.messages.find((m) => m.id === id);
+        if (reply?.status === "working") continue;
+        await reloadTalk();
+        return reply?.text ?? "";
+      }
+    },
+    [send, reloadTalk],
   );
 
   const fills: ChartFill[] = useMemo(
@@ -289,7 +311,7 @@ export function TradeDesk() {
           coachName={talk.data?.name ?? "your coach"}
           onAsk={(q) => void ask(q)}
         />
-        <CoachPanel state={talk.data} error={askError || (quote.error && `${symbol}: ${quote.error}`)} onAsk={(t) => void ask(t)} onUse={use} />
+        <CoachPanel state={talk.data} error={askError || (quote.error && `${symbol}: ${quote.error}`)} onAsk={(t) => void ask(t)} onUse={use} voice={<VoiceBar name={talk.data?.name ?? "Coach"} ask={askAloud} />} />
       </aside>
       {restart && <Start again onOpen={(a) => { setFresh(a); void hand.reload(); }} onClose={() => setRestart(false)} />}
     </div>

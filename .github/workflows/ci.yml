@@ -49,6 +49,8 @@ jobs:
         run: npm ci
       - name: TypeScript check
         run: npm run typecheck
+      - name: Unit tests (voice)
+        run: npm test
       - name: ESLint
         run: npm run lint
       - name: Next.js production build

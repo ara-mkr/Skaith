@@ -341,6 +341,10 @@ def test_rules_answer_without_any_ai() -> None:
     assert say("clear the drawings").clear
     ticket = say("buy 1,000 shares").ticket
     assert ticket and (ticket.side, ticket.quantity) == ("buy", 1000)
+    full = say("Just buy 0.05 bitcoin with a stop at 43,000 and target 50000.").ticket
+    assert full and (full.quantity, full.stop, full.target) == (0.05, 43_000, 50_000)
+    assert say("buy 500 dollars of it").ticket is None and say("sell 2 now").ticket
+    assert "closed trades" in say("How are my trades going?").say
     box = say("show my risk")
     assert box.draw[0].kind == "risk_reward"
     empty = scene_of(account(), "SPY", "1D", [])
@@ -348,6 +352,9 @@ def test_rules_answer_without_any_ai() -> None:
     assert "no clear levels" in say("draw levels", empty).say
     assert "not closed a trade" in say("how am I doing", empty).say
     assert "hold nothing" in say("what do I own", empty).say
+    assert (
+        "+0.0% since" in say("what do I own", scene_of(account(cash=9_999.99), "SPY", "1D", [])).say
+    )
     assert "1 closed trades" in say("how am I doing").say
     assert "SPY is down $20.00" in say("what do I own").say
     assert "Your SPY trade lost" in say("").say

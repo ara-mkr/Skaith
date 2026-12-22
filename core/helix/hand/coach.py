@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 _KEEP = 120
 _HISTORY = 6
 _TRIES = 3
-_PATIENCE, _PATIENCE_SPOKEN = 90.0, 40.0  # seconds for a whole answer, retries included
+_PATIENCE, _PATIENCE_SPOKEN = 150.0, 45.0  # seconds for a whole answer, retries included
 
 
 class TicketIdea(BaseModel):
@@ -149,7 +149,7 @@ def facts_for(scene: Scene, bars: int = 45) -> dict[str, Any]:
             "value": _usd(equity),
             "cash": _usd(a.cash),
             "started_with": _usd(a.capital),
-            "return": f"{equity / a.capital - 1:+.1%}",
+            "return": _change(equity / a.capital - 1),
             "open_positions": [_position_facts(a, s) for s in a.positions],
             "waiting_orders": [f"{o.side} {o.quantity:,.6g} {o.symbol}" for o in a.orders],
         },
@@ -475,9 +475,14 @@ def by_rules(scene: Scene, text: str) -> CoachReply:
         return CoachReply(say=trade_words(scene.trades[-1]) if scene.trades else _SKILLS)
     if has(r"\b(clear|remove|delete|erase|hide)\b.*\b(draw|line|chart|level|everything|all)"):
         return CoachReply(say="The drawings on this chart are gone.", clear=True)
-    if m := re.search(r"\b(buy|sell)\b\s+(\d[\d,]*(?:\.\d+)?)", low):
+    if m := re.search(r"\b(buy|sell)\b\s+(\d[\d,]*(?:\.\d+)?)(?!\s*(?:%|percent|dollars))", low):
         side: Literal["buy", "sell"] = "buy" if m[1] == "buy" else "sell"
-        idea = TicketIdea(side=side, quantity=float(m[2].replace(",", "")))
+        idea = TicketIdea(
+            side=side,
+            quantity=float(m[2].replace(",", "")),
+            stop=_price_after(r"stop", low) if side == "buy" else None,
+            target=_price_after(r"target|take profit", low) if side == "buy" else None,
+        )
         return CoachReply(
             say="I filled in the ticket. Check it and press the button yourself. I cannot trade.",
             ticket=idea,
@@ -488,11 +493,18 @@ def by_rules(scene: Scene, text: str) -> CoachReply:
         return _draw_levels(scene)
     if scene.warnings and has(r"\b(warn|risk|stupid|safe|should|why|bad|good|ok|okay)"):
         return CoachReply(say=" ".join(f"{w.title}. {w.text}" for w in scene.warnings[:3]))
-    if has(r"\b(doing|feedback|review|mistake|habit|wrong|well|learn|improve|last trade)"):
+    if has(r"\b(doing|going|feedback|review|mistake|habit|wrong|well|learn|improve|last trade)"):
         return CoachReply(say=feedback_words(scene))
     if has(r"\b(position|holding|own|account|profit|money|cash|p&l|pnl)"):
         return CoachReply(say=account_words(scene.account))
     return CoachReply(say=_SKILLS)
+
+
+def _price_after(word: str, text: str) -> float | None:
+    m = re.search(
+        rf"\b(?:{word})\b(?: loss)?(?: is| of| at| to)?\s+\$?(\d[\d,]*(?:\.\d+)?)(?!\s*%)", text
+    )
+    return float(m[1].replace(",", "")) or None if m else None
 
 
 def _draw_levels(scene: Scene) -> CoachReply:
@@ -548,7 +560,9 @@ def feedback_words(scene: Scene) -> str:
 
 def account_words(a: HandAccount) -> str:
     value = a.value()
-    parts = [f"Your account is worth {_usd(value)}, {value / a.capital - 1:+.1%} since the start."]
+    parts = [
+        f"Your account is worth {_usd(value)}, {_change(value / a.capital - 1)} since the start."
+    ]
     for s, p in a.positions.items():
         price = a.prices.get(s, p.average_price)
         gain = (price - p.average_price) * p.quantity
@@ -557,6 +571,10 @@ def account_words(a: HandAccount) -> str:
     if not a.positions:
         parts.append("You hold nothing right now.")
     return " ".join(parts)
+
+
+def _change(share: float) -> str:
+    return f"{round(share, 3) + 0.0:+.1%}"  # adding zero turns -0.0 into 0.0
 
 
 def _line(p: Point) -> str:

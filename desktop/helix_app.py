@@ -176,6 +176,10 @@ def self_test(port: int) -> int:
     data = lgb.Dataset(np.random.rand(400, 3), label=np.random.rand(400))
     lgb.train({"verbose": -1, "num_threads": 1}, data, num_boost_round=2)
     import alpaca.trading.client  # noqa: F401
+    import onnxruntime
+
+    if "CPUExecutionProvider" not in onnxruntime.get_available_providers():
+        raise RuntimeError("The voice engine is missing")
 
     print("self-test passed")
     return 0

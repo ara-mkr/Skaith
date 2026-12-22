@@ -22,7 +22,7 @@ function Line({ m, onUse }: { m: CoachMessage; onUse: (m: CoachMessage) => void 
       <p className={cn("whitespace-pre-wrap", m.status === "failed" ? "text-down" : "text-soft")}>{m.text}</p>
       {m.drawings.length > 0 && (
         <p className="text-[13px] text-muted">
-          Drew {m.drawings.length} {m.drawings.length === 1 ? "thing" : "things"} on {m.symbol}. They are explained under Drawings.
+          {m.drawings.length === 1 ? "One new drawing" : `${m.drawings.length} new drawings`} on {m.symbol}, explained under Drawings.
         </p>
       )}
       {m.ticket && (

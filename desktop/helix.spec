@@ -14,10 +14,10 @@ hidden = (
     collect_submodules("helix")
     + collect_submodules("uvicorn")
     + collect_submodules("alpaca.trading")
-    + ["alpaca.common.exceptions"]
+    + ["alpaca.common.exceptions", "onnxruntime"]
 )
 # LightGBM needs an OpenMP runtime that a user's machine may not have; build.sh finds it.
-binaries = collect_dynamic_libs("lightgbm") + [
+binaries = collect_dynamic_libs("lightgbm") + collect_dynamic_libs("onnxruntime") + [
     (str(p), ".") for p in (here / "build" / "lib").glob("*") if p.is_file()
 ]
 
@@ -47,6 +47,9 @@ if mac:
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "LSApplicationCategoryType": "public.app-category.finance",
+            # Shown by macOS the first time the person switches the microphone on.
+            "NSMicrophoneUsageDescription": "So that you can talk to your trading coach. "
+            "What you say is turned into text on this Mac. The sound is never saved or sent.",
             "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
         },
     )
