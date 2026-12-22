@@ -1,20 +1,21 @@
+import { Dust, loadDays, makeLayouts } from "./dust.js";
+import Lenis from "./vendor/lenis.js";
+
 const $ = (q, el = document) => el.querySelector(q);
 const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
 const pct = (v, d = 0) => `${(v * 100).toFixed(d).replace("-", "\u2212")}%`;
 const usd = (v) => `$${Math.round(v).toLocaleString("en-US")}`;
-const { ideas, reports, checks, odds } = window.ROUND;
+const { reports, checks, odds } = window.ROUND;
+const ideas = window.ROUND.ideas.map(([name, kind, by, market, growth, fall, sharpe, state], i) => ({ name, kind, by, market, growth, fall, sharpe, state, i }));
+const RESULTS = ["Beaten", "Checked, no money", "Vetoed", "Got money"];
+const author = (d) => (d.by === "Generated" ? "Random" : d.by);
 
-const SHOTS = [
-  ["space", "AI spaces", "What each pot is worth, what it holds, and how far it is from being shut down."],
-  ["copilot", "Copilot", "Ask about a market or describe an idea. Any figure that is not in a test result gets flagged."],
-  ["report", "Reports", "Decades of prices where they exist. The newest fifth stays sealed until you choose to look, once."],
-  ["checks", "Checks", "Double costs, a day late, small changes, old crashes. Failures are kept, not hidden."],
-  ["chart", "Charts", "Candles, indicators, comparisons and a watchlist, from one minute to one week."],
-  ["research", "Strategies", "Eight published ones to start from, an editor for your own, and a search that charges itself for every try."],
-];
+/* Wheel scrolling with weight. Keyboards, touch and reduced motion keep the browser's own. */
+const lenis = calm ? null : new Lenis({ lerp: 0.075, wheelMultiplier: 1.05, anchors: { offset: -60 }, autoRaf: true });
 
 /* Downloads name the visitor's system when it is one we build for. */
 const system = /Mac/.test(navigator.platform) && !navigator.maxTouchPoints ? "Mac" : /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent) ? "Linux" : "";
@@ -26,7 +27,7 @@ if (system) $$(".get:not(.small)").forEach((a) => (a.textContent = `Download for
   const glide = $(".glide");
   const preview = $(".preview");
   const triggers = $$("[aria-controls=sheet]");
-  preview.innerHTML = SHOTS.concat([["round"]]).map(([n]) => `<img data-n="${n}" alt="" loading="lazy" src="shots/${n}.webp">`).join("");
+  preview.innerHTML = ["round", "views", "chart", "copilot", "checks", "veto"].map((n) => `<img data-n="${n}" alt="" loading="lazy" src="shots/${n}.webp">`).join("");
   const show = (n) => $$("img", preview).forEach((i) => i.classList.toggle("on", i.dataset.n === n));
   const open = (on) => {
     nav.classList.toggle("open", on);
@@ -49,194 +50,294 @@ if (system) $$(".get:not(.small)").forEach((a) => (a.textContent = `Download for
   });
   $$(".menu a").forEach((a) => {
     ["pointerenter", "focus"].forEach((ev) => a.addEventListener(ev, () => a.dataset.shot && show(a.dataset.shot)));
-    a.addEventListener("click", () => {
-      open(false);
-      if (a.dataset.tab) selectTab(a.dataset.tab);
-    });
+    a.addEventListener("click", () => open(false));
   });
   const stick = () => nav.classList.toggle("stuck", scrollY > 24);
   addEventListener("scroll", stick, { passive: true });
   stick();
 }
 
-/* The story: 118 dots that spell $100, then compete until two are left. */
+/* The story. Real market days gather into 118 ideas, compete, and then rearrange any way the visitor likes. */
+const story = $(".story");
+const stage = $(".stage");
+const scenes = $$(".scene");
+const marks = $(".marks");
+const said = $(".said");
+const STEP = 1.15; // screens of scrolling between two scenes
+const LAST = scenes.length - 1;
+
+const VIEWS = {
+  map: { say: "Up is more growth a year. Left is a smaller worst fall.", make: (l, box) => l.map(box) },
+  rank: { say: "Every idea from first to last.", sorts: true, make: (l, box, by) => l.rank(box, by) },
+  market: { say: "Which market each idea trades.", make: (l, box) => l.groups(box, ["Crypto", "Stocks, bonds, gold and more", "US sectors", "US index funds"].map((name) => ({ name, list: ideas.filter((d) => d.market === name) }))) },
+  author: { say: "Who came up with it.", make: (l, box) => l.groups(box, [["Random", 0], ["Published", 1], ["Written by AI", 2]].map(([name, kind]) => ({ name, list: ideas.filter((d) => d.kind === kind) }))) },
+  result: { say: "How far each idea got.", make: (l, box) => l.groups(box, RESULTS.map((name, state) => ({ name, list: ideas.filter((d) => d.state === state) }))) },
+  space: { say: "Growth, worst fall and return for risk at once. Drag to turn it.", turns: true, make: (l, box) => l.space(box) },
+  numbers: { say: "Every result, sorted. The bars are drawn to scale.", sorts: true, make: (l, box, by) => l.numbers(box, by) },
+};
+
+function fallback() {
+  document.documentElement.classList.add("plain");
+  $$(".poster").forEach((i) => (i.src = i.dataset.src));
+}
+
 {
-  const story = $(".story");
-  const canvas = $("canvas", story);
-  const ctx = canvas.getContext("2d");
-  const stage = $(".stage");
+  const rows = [...ideas].sort((a, b) => b.state - a.state || b.sharpe - a.sharpe);
+  $(".table .scroll").innerHTML = `<table><thead><tr><th scope="col">Idea</th><th scope="col">From</th><th scope="col">Market</th><th scope="col">Growth a year</th><th scope="col">Worst fall</th><th scope="col">Sharpe</th><th scope="col">Result</th></tr></thead><tbody>${rows.map((d) => `<tr><th scope="row">${d.name}</th><td>${author(d)}</td><td>${d.market}</td><td>${pct(d.growth, 1)}</td><td>${pct(d.fall)}</td><td>${d.sharpe.toFixed(2).replace("-", "\u2212")}</td><td>${RESULTS[d.state]}</td></tr>`).join("")}</tbody></table>`;
+}
+
+async function tell() {
+  const narrow = innerWidth < 760;
+  const data = await loadDays("days.bin.gz", narrow ? 2 : 1);
+  const dust = new Dust($("canvas", stage), data.days.length);
   const tag = $(".tag");
-  const key = $(".key");
-  const scenes = $$(".scene");
-  const COLORS = [[95, 116, 126], [238, 243, 245], [108, 176, 247]];
-  const INK = [238, 243, 245];
-  const dots = ideas.map(([name, kind, by, market, growth, fall, sharpe, state], i) => ({ name, kind, by, market, growth, fall, sharpe, state, i, seed: ((i * 7919) % 118) / 118 }));
-  const survivors = dots.filter((d) => d.state === 3);
-  const vetoed = dots.find((d) => d.state === 2);
-  let W, H, area, layouts, small, current = [], pointer = null;
+  let W, H, make, layers = [], view = "map", by = "growth", swap = 1, before = null, picked, progress = 0, live = true, hand = null, turn = -0.56, spin = 0, drag = null;
 
-  const axis = [0, 0.05, 0.25, 0.5, 1].map((v) => stage.appendChild(Object.assign(document.createElement("span"), { className: "axis", textContent: pct(v) })));
-  const across = stage.appendChild(Object.assign(document.createElement("span"), { className: "axis", textContent: "Worst fall" }));
-  const picks = [...survivors, vetoed].map((d) => {
-    const el = stage.appendChild(Object.assign(document.createElement("p"), { className: "pick" }));
-    el.innerHTML = `${d.name}<span>${d === vetoed ? "Vetoed by ChatGPT" : d.market}</span>`;
-    return el;
-  });
+  /* Labels for one layout, placed in pixels over the canvas. */
+  const labels = document.createElement("div");
+  const named = document.createElement("div");
+  const digits = document.createElement("div");
+  const wires = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  marks.append(labels, named, digits, wires);
+  digits.className = "digits";
+  digits.innerHTML = ideas.map(() => "<span></span>").join("");
+  const cells = $$("span", digits);
 
-  /* "$100" as strokes, sampled evenly so that every idea gets one dot. */
-  const glyphs = (() => {
-    const strokes = ["M58 42C58 26 45 19 31 19C15 19 4 28 4 43C4 74 59 63 59 95C59 111 47 119 31 119C15 119 3 111 3 95", "M31 3V11M31 127V135", "M84 40L110 19V119", "M194 69A30 50 0 1 0 134 69A30 50 0 1 0 194 69", "M276 69A30 50 0 1 0 216 69A30 50 0 1 0 276 69"];
-    const paths = strokes.map((d) => {
-      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      p.setAttribute("d", d);
-      return [p, p.getTotalLength()];
-    });
-    const total = paths.reduce((s, [, l]) => s + l, 0);
-    return dots.map((_, i) => {
-      let at = ((i + 0.5) / dots.length) * total;
-      const [p] = paths.find(([, l]) => (at < l ? true : ((at -= l), false))) ?? paths.at(-1);
-      const { x, y } = p.getPointAtLength(at);
-      return [x / 276, y / 276];
-    });
-  })();
+  const space = (scene) => {
+    const text = $(".wrap", scenes[scene]);
+    const top = text.offsetTop + text.offsetHeight + (H < 700 ? 14 : 34);
+    const side = clamp(W * 0.05, 18, 80);
+    const w = Math.min(W - side * 2, 1280);
+    return { x: (W - w) / 2, y: top, w, h: Math.max(H - top - (narrow ? 34 : 56), 180) };
+  };
 
-  const up = (v) => Math.sign(v) * Math.sqrt(Math.abs(v)); // spreads the crowd near zero
+  const build = (made) => ({ ...made, buffers: dust.layout(made) });
+  function pick() {
+    const box = space(LAST);
+    const v = VIEWS[view];
+    const inner = view === "map" || view === "rank" ? { ...box, x: box.x + (narrow ? 38 : 64), w: box.w - (narrow ? 44 : 72), h: box.h - 30 } : box;
+    return build(v.make(make, inner, by));
+  }
+
+  function showLabels() {
+    const { rules = [], ticks = [], foot, notes = [], heads = [], pivot } = picked;
+    const box = space(LAST);
+    const low = Math.max(0, ...rules.map((r) => r.y));
+    labels.innerHTML = rules.map((r) => `<i style="top:${r.y}px;left:${box.x}px;width:${box.w}px"><b>${r.text}</b></i>`).join("")
+      + ticks.map((t) => `<span class="mid" style="left:${t.x}px;top:${low + 8}px">${t.text}</span>`).join("")
+      + (foot ? `<span style="left:${box.x + (narrow ? 38 : 64)}px;top:${low + 8}px">${foot}</span>` : "")
+      + (narrow ? "" : notes.map((n) => `<span class="aside" style="left:${n.x + 24}px;top:${n.y - 11}px">${n.text}</span>`).join(""))
+      + heads.map((h) => `<span class="mid head" style="left:${h.x}px;top:${h.y}px"><b>${h.count}</b>${h.text}</span>`).join("");
+    if (pivot) dust.pivot = pivot;
+    wires.innerHTML = picked.axes ? picked.axes.map(([, , t]) => `<line/><text>${t}</text>`).join("") : "";
+    digits.classList.toggle("on", view === "numbers");
+    if (view === "numbers") {
+      picked.seats.forEach((s, i) => {
+        const d = ideas[i];
+        cells[i].textContent = by === "sharpe" ? d.sharpe.toFixed(2).replace("-", "\u2212") : pct(d[by], narrow ? 0 : 1);
+        cells[i].style.transform = `translate(${s.num.x}px,${s.num.y}px)`;
+        cells[i].style.transitionDelay = calm ? "0s" : `${((s.num.y / H) * 0.25 + (i % 7) * 0.02).toFixed(2)}s`;
+        cells[i].className = `k${d.kind}${d.state === 3 ? " won" : ""}`;
+      });
+    }
+  }
+
+  function names() {
+    const line = (d, where, cls = "") => {
+      const s = where.seats[d.i].px;
+      return `<p class="${cls}" style="left:${s.x}px;top:${s.y + s.r * 1.16}px">${d.name.split(":")[0]}<span>${d.state === 2 ? "Vetoed by ChatGPT" : cls ? `${author(d)}, ${d.market.split(",")[0].toLowerCase()}` : author(d)}</span></p>`;
+    };
+    named.innerHTML = [3, 4].map((n) => `<div data-at="${n}">${ideas.filter((d) => (n === 3 ? d.state : d.state >= 2)).map((d) => line(d, layers[n], n === 4 && d.state === 3 ? "big" : "")).join("")}</div>`).join("");
+  }
 
   function measure() {
-    const ratio = Math.min(devicePixelRatio || 1, 2);
+    layers.forEach((l) => dust.drop(l.buffers));
+    if (picked) dust.drop(picked.buffers);
+    if (before) dust.drop(before.buffers);
+    before = null;
     W = stage.clientWidth;
     H = stage.clientHeight;
-    canvas.width = W * ratio;
-    canvas.height = H * ratio;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    small = W < 961;
-    const edge = Math.max((W - 1344) / 2, 0) + clamp(W * 0.04, 20, 56);
-    area = small ? { x: 44, y: 112, w: W - 70, h: H * 0.36 } : { x: W * 0.52, y: H * 0.19, w: W - edge - W * 0.52, h: H * 0.6 };
-    const { x, y, w, h } = area;
-    const r = small ? 3 : clamp(w / 125, 3.5, 6);
-    const word = Math.min(w, (h / 138) * 276);
-    const order = [...dots].sort((a, b) => b.kind - a.kind || a.i - b.i);
-    const cols = small ? 13 : 12;
-    const gap = Math.min(w / cols, h / Math.ceil(118 / cols));
-    const place = new Map(order.map((d, k) => [d, k]));
-    const plotX = (d) => x + (d.fall / 0.8) * w;
-    const plotY = (v) => y + h - ((up(v) - up(-0.08)) / (up(1.25) - up(-0.08))) * h;
-    const losers = dots.filter((d) => d.state === 0);
-    const pileCols = small ? 27 : 36;
-    const pile = new Map(losers.map((d, k) => [d, [x + ((k % pileCols) + 0.5) * (w / pileCols), y + h + (small ? 22 : 46) + Math.floor(k / pileCols) * r * 2.7]]));
-    const final = [...survivors, vetoed];
-    const seat = (d) => (small ? [x + 12, y + 30 + final.indexOf(d) * (h / 2.9)] : [x + 28, y + h * (0.14 + 0.33 * final.indexOf(d))]);
-    layouts = [
-      (d) => [x + (small ? (w - word) / 2 : w - word) + glyphs[d.i][0] * word, y + (h - word / 2) / 2 + glyphs[d.i][1] * word, r, INK, 1],
-      (d) => { const k = place.get(d); return [x + ((k % cols) + 0.5) * gap + (w - cols * gap), y + (Math.floor(k / cols) + 0.5) * gap, r * 1.15, COLORS[d.kind], 1]; },
-      (d) => [plotX(d), plotY(Math.max(d.growth, -0.07)), r, COLORS[d.kind], 0.9],
-      (d) => (d.state ? [plotX(d), plotY(d.growth), r * 1.9, COLORS[d.kind], 1] : [...pile.get(d), r * 0.8, COLORS[d.kind], 0.3]),
-      (d) => (d.state >= 2 ? [...seat(d), d.state === 3 ? r * 3.4 : r * 2, d.state === 3 ? COLORS[d.kind] : [238, 123, 118], 1] : [...(pile.get(d) ?? [x + w * (0.1 + 0.1 * (d.i % 9)), y + h + (small ? 22 : 46)]), r * 0.8, COLORS[d.kind], 0.22]),
-    ];
-    [0, 0.05, 0.25, 0.5, 1].forEach((v, k) => (axis[k].style.cssText = `left:${x - 40}px;top:${plotY(v) - 10}px;`));
-    across.style.cssText = `left:${x}px;top:${y + h + 14}px;`;
-    picks.forEach((el, k) => { const [px, py] = seat(final[k]); el.style.cssText = `left:${px + r * 3.4 + 18}px;top:${py - 24}px;`; });
+    dust.resize(W, H, Math.min(devicePixelRatio || 1, 2));
+    make = makeLayouts(data, ideas, { W, H });
+    layers = [make.hero(), make.days(), make.ideas(space(2)), make.eleven(space(3)), make.two(space(4))].map(build);
+    picked = pick();
+    names();
+    showLabels();
+    dust.snap = true;
   }
 
-  /* 0 to 4: which scene the reader is in, with the change happening between two scenes. */
-  function progress() {
-    const mid = innerHeight * (small ? 0.6 : 0.5);
-    let at = 0;
-    scenes.forEach((s, i) => {
-      if (!i) return;
-      const into = clamp((mid + innerHeight * 0.35 - s.getBoundingClientRect().top) / (innerHeight * 0.75));
-      if (into) at = i - 1 + into;
-    });
-    return calm ? Math.round(at) : at;
+  function choose(nextView, nextBy = by) {
+    if (nextView === view && nextBy === by) return;
+    if (before) dust.drop(before.buffers);
+    before = picked;
+    [view, by] = [nextView, nextBy];
+    controls();
+    picked = pick();
+    swap = calm ? 1 : 0;
+    showLabels();
+    if (calm) dust.snap = true;
   }
-
-  let shown = -1;
-  function draw() {
-    const p = progress();
-    const from = Math.min(Math.floor(p), 3);
-    const t = p - from;
-    ctx.clearRect(0, 0, W, H);
-    const plot = clamp(1 - Math.abs(p - 2.5) * 1.4 + 0.7);
-    if (plot > 0.01) {
-      ctx.strokeStyle = `rgba(38,53,61,${plot})`;
-      axis.forEach((a) => { const ly = parseFloat(a.style.top) + 10; ctx.beginPath(); ctx.moveTo(area.x, ly); ctx.lineTo(area.x + area.w, ly); ctx.stroke(); });
-    }
-    current = dots.map((d) => {
-      const s = clamp(t * 1.5 - d.seed * 0.5);
-      const e = s < 0.5 ? 4 * s ** 3 : 1 - (-2 * s + 2) ** 3 / 2;
-      const a = layouts[from](d);
-      const b = layouts[from + 1](d);
-      let [x, y, r] = [mix(a[0], b[0], e), mix(a[1], b[1], e), mix(a[2], b[2], e)];
-      const c = a[3].map((v, k) => Math.round(mix(v, b[3][k], e)));
-      if (pointer && !small && p < 0.5) {
-        const [dx, dy] = [x - pointer.x, y - pointer.y];
-        const push = clamp(1 - Math.hypot(dx, dy) / 90) * 14;
-        const len = Math.hypot(dx, dy) || 1;
-        x += (dx / len) * push;
-        y += (dy / len) * push;
-      }
-      ctx.globalAlpha = mix(a[4], b[4], e);
-      ctx.fillStyle = `rgb(${c})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, 7);
-      ctx.fill();
-      return { d, x, y, r };
-    });
-    ctx.globalAlpha = 1;
-    axis.forEach((a) => (a.style.opacity = plot));
-    across.style.opacity = plot * clamp((2.5 - p) * 5);
-    key.style.opacity = clamp((p - 0.7) * 4) * clamp((3.7 - p) * 4);
-    picks.forEach((el) => (el.style.opacity = p > 3.75 ? 1 : 0));
-    shown = p;
-    hover();
+  function controls() {
+    const v = VIEWS[view];
+    $$(".picks button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === view));
+    $$(".sorts button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.by === by));
+    $(".sorts").hidden = !v.sorts;
+    $(".turner").hidden = !v.turns;
+    said.textContent = v.say;
+    stage.classList.toggle("turns", !!v.turns);
   }
+  $$(".picks button").forEach((b) => b.addEventListener("click", () => choose(b.dataset.view)));
+  $$(".sorts button").forEach((b) => b.addEventListener("click", () => choose(view, b.dataset.by)));
+  $(".picks").addEventListener("keydown", (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const all = $$(".picks button");
+    const next = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
+    next.focus();
+    next.click();
+  });
+  const dial = $(".turner input");
+  dial.addEventListener("input", () => (turn = (dial.value * Math.PI) / 180));
 
+  /* Tabbing to something in a scene brings that scene up. */
+  story.addEventListener("focusin", (e) => {
+    const n = scenes.findIndex((s) => s.contains(e.target));
+    if (n >= 0 && Math.abs(progress - n) > 0.35) scrollTo({ top: story.offsetTop + n * STEP * innerHeight, behavior: "instant" });
+  });
+
+  const seen = { hover: null };
   function hover() {
-    const near = pointer && current.map((c) => ({ ...c, far: Math.hypot(c.x - pointer.x, c.y - pointer.y) })).sort((a, b) => a.far - b.far)[0];
-    const on = near && near.far < 26 && shown < 3.6;
-    tag.classList.toggle("on", !!on);
-    if (!on) return;
-    const { d } = near;
-    tag.innerHTML = `${d.name}<span>${d.by === "Generated" ? "Random" : d.by}, ${pct(d.growth)} a year, worst fall ${pct(d.fall)}</span>`;
-    const half = tag.offsetWidth / 2 + 8;
-    tag.style.left = `${clamp(near.x, half, W - half)}px`;
-    tag.style.top = `${near.y - near.r - 10}px`;
+    const at = Math.round(progress);
+    const layer = at === LAST ? picked : layers[at];
+    let best = null;
+    if (hand && layer?.seats && Math.abs(progress - at) < 0.1 && !drag)
+      layer.seats.forEach((s, i) => {
+        const [x, y] = s.px && at !== LAST ? [s.px.x, s.px.y] : s.px && !dust.turned ? [s.px.x, s.px.y] : (() => { const [px, py] = dust.project(s.at); return [(px / (W / H) + 1) * W / 2, ((1 - py) * H) / 2]; })();
+        const reach = Math.max(s.px?.r ?? 0, 12) + 4;
+        const far = view === "rank" && at === LAST ? (Math.abs(x - hand.x) < s.px.r / 2 && hand.y > space(LAST).y ? 0 : 99) : Math.hypot(x - hand.x, y - hand.y);
+        if (far < reach && (!best || far < best.far)) best = { far, x, y: y - Math.min(s.px?.r ?? 8, 60), d: ideas[i] };
+      });
+    tag.classList.toggle("on", !!best);
+    if (!best) return void (seen.hover = null);
+    if (seen.hover !== best.d) tag.innerHTML = `${best.d.name}<span>${author(best.d)}. ${pct(best.d.growth)} a year, worst fall ${pct(best.d.fall)}. ${RESULTS[best.d.state]}.</span>`;
+    seen.hover = best.d;
+    const half = tag.offsetWidth / 2 + 10;
+    tag.style.transform = `translate(${clamp(best.x, half, W - half)}px,${Math.max(best.y - 12, 120)}px) translate(-50%,-100%)`;
   }
 
-  let queued = false;
-  const queue = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; if (story.getBoundingClientRect().bottom > 0) draw(); });
-  };
-  measure();
-  draw();
-  addEventListener("scroll", queue, { passive: true });
-  addEventListener("resize", () => { measure(); queue(); });
-  document.addEventListener("pointermove", (e) => {
+  function wire() {
+    if (!picked.axes) return;
+    const at = (p) => { const [x, y] = dust.project(p); return [(x / (W / H) + 1) * W / 2, ((1 - y) * H) / 2]; };
+    const lines = $$("line", wires);
+    const texts = $$("text", wires);
+    picked.axes.forEach(([a, b], i) => {
+      const [[x1, y1], [x2, y2]] = [at(a), at(b)];
+      Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => lines[i].setAttribute(k, v.toFixed(1)));
+      texts[i].setAttribute("x", i === 2 ? x2 : (x1 + x2) / 2);
+      texts[i].setAttribute("y", i === 2 ? y2 - 12 : Math.max(y1, y2) + 24);
+    });
+  }
+
+  const quick = { fps: [], then: performance.now() };
+  let lean = [0, 0];
+  function frame(now) {
+    const dt = clamp((now - quick.then) / 1000, 0.001, 1 / 20);
+    quick.then = now;
+    if (live) {
+      const deep = clamp((scrollY - story.offsetTop) / (STEP * innerHeight), 0, LAST);
+      const from = Math.min(Math.floor(deep), LAST - 1);
+      const t = calm ? Math.round(deep - from) : ease(clamp((deep - from - 0.22) / 0.56));
+      const was = progress;
+      progress = from + t;
+      const layer = (n) => (n === LAST ? picked : layers[n]);
+      if (swap < 1) swap = Math.min(1, swap + dt / 1.15);
+      const [a, b, m] = progress > LAST - 0.002 && before && swap < 1 ? [before, picked, ease(swap)] : [layer(from), layer(from + 1), t];
+      const turned = view === "space" && progress > LAST - 0.5;
+      if (!drag) {
+        turn += spin * dt;
+        spin *= Math.exp(-dt * 2.2);
+        if (turned && !calm && Math.abs(spin) < 0.05 && document.activeElement !== dial) turn += dt * 0.07;
+      }
+      const soft = 1 - Math.exp(-dt * 5);
+      dust.turned = turned;
+      dust.turn = turned ? [mix(dust.turn[0], turn, soft), mix(dust.turn[1], 0.42, soft)] : [mix(dust.turn[0], 0, soft), mix(dust.turn[1], 0, soft)];
+      if (!turned && Math.abs(dust.turn[0]) < 0.002) turn = -0.56;
+      const lay = progress < 1.5 ? 1 : 0.25;
+      const aim = hand && !calm ? [(hand.x / W - 0.5) * 0.09 * lay, (hand.y / H - 0.5) * 0.04 * lay] : [0, 0];
+      lean = [mix(lean[0], aim[0], soft), mix(lean[1], aim[1], soft)];
+      dust.lean = lean;
+      dust.shade = clamp(1.6 - progress);
+      dust.push = mix(dust.push, hand && hand.moved > now - 900 && !turned && !calm ? 1 : 0, soft);
+      if (hand) {
+        dust.hand = [(hand.x / W * 2 - 1) * (W / H), 1 - (hand.y / H) * 2, clamp(hand.vx, -3, 3), clamp(-hand.vy, -3, 3)];
+        hand.vx *= 0.86;
+        hand.vy *= 0.86;
+      }
+      if (calm && was !== progress) dust.snap = true;
+      if (!calm || dust.snap || turned || drag) dust.frame(dt, a.buffers, b.buffers, m);
+      if (before && swap >= 1) {
+        dust.drop(before.buffers);
+        before = null;
+      }
+      scenes.forEach((s, n) => {
+        const o = clamp(1 - Math.abs(progress - n) * 2.6);
+        s.style.opacity = o;
+        s.style.transform = `translateY(${((n - progress) * 46).toFixed(1)}px)`;
+        s.classList.toggle("on", o > 0.5);
+      });
+      const end = clamp((progress - LAST + 0.18) * 6) * (swap < 0.55 ? 0 : 1);
+      labels.style.opacity = end;
+      wires.style.opacity = picked.axes ? end : 0;
+      digits.style.opacity = view === "numbers" ? clamp((progress - LAST + 0.18) * 6) : 0;
+      $$("div", named).forEach((n) => (n.style.opacity = clamp(1 - Math.abs(progress - n.dataset.at) * 7)));
+      wire();
+      hover();
+      quick.fps.push(dt);
+      if (quick.fps.length > 240) quick.fps.shift();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  new IntersectionObserver(([e]) => (live = e.isIntersecting)).observe(story);
+  stage.addEventListener("pointermove", (e) => {
     const box = stage.getBoundingClientRect();
-    pointer = e.pointerType === "touch" || e.clientY > box.bottom ? null : { x: e.clientX, y: e.clientY - box.top };
-    queue();
+    const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+    if (drag) {
+      turn = drag.turn + (x - drag.x) * 0.0065;
+      spin = clamp((x - (hand?.x ?? x)) * 0.35, -4, 4);
+      dial.value = ((((turn * 180) / Math.PI + 180) % 360) + 360) % 360 - 180;
+    }
+    if (e.pointerType === "touch" && !drag) return;
+    hand = { x, y, vx: hand ? hand.vx * 0.5 + (x - hand.x) * 0.06 : 0, vy: hand ? hand.vy * 0.5 + (y - hand.y) * 0.06 : 0, moved: performance.now() };
   }, { passive: true });
+  stage.addEventListener("pointerleave", () => (hand = null));
+  stage.addEventListener("pointerdown", (e) => {
+    if (!dust.turned || e.target.closest("button, input, a")) return;
+    drag = { x: e.clientX - stage.getBoundingClientRect().left, turn };
+    spin = 0;
+    stage.setPointerCapture(e.pointerId);
+  });
+  ["pointerup", "pointercancel"].forEach((ev) => stage.addEventListener(ev, () => { drag = null; if (matchMedia("(hover: none)").matches) hand = null; }));
+  dust.gl.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); live = false; fallback(); });
+  let size = [innerWidth, 0];
+  new ResizeObserver(() => {
+    const now = [stage.clientWidth, stage.clientHeight];
+    if (now[0] === size[0] && Math.abs(now[1] - size[1]) < 2) return;
+    size = now;
+    measure();
+  }).observe(stage);
 
-  /* On load the dots gather into the number, once. */
-  if (!calm && scrollY < 40) {
-    const real = layouts[0];
-    const began = performance.now();
-    const gather = (now) => {
-      const t = clamp((now - began) / 1500);
-      layouts[0] = (d) => {
-        const s = 1 - (1 - clamp(t * 1.6 - d.seed * 0.6)) ** 4;
-        const [x, y, r, c] = real(d);
-        return [mix(area.x + area.w * d.seed, x, s), mix(area.y + area.h * ((d.i * 37) % 118) / 118, y, s), r, c, s];
-      };
-      if (t >= 1) layouts[0] = real;
-      draw();
-      if (t < 1) requestAnimationFrame(gather);
-    };
-    requestAnimationFrame(gather);
-  }
+  controls();
+  await document.fonts.ready;
+  size = [stage.clientWidth, stage.clientHeight];
+  measure();
+  if (!calm && scrollY < innerHeight) dust.scatter(1.5);
+  document.documentElement.classList.add("alive");
+  window.DUST = { quick, dust, go: (n) => scrollTo({ top: story.offsetTop + n * STEP * innerHeight, behavior: "instant" }), get progress() { return progress; } };
+  requestAnimationFrame(frame);
 }
+tell().catch(fallback);
 
 /* The checks */
 {
@@ -255,31 +356,6 @@ if (system) $$(".get:not(.small)").forEach((a) => (a.textContent = `Download for
   rows.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(+b.dataset.i); });
   pick(0);
 }
-
-/* The tour */
-const tabs = $(".tabs");
-const screen_ = $(".screen");
-const ALTS = { space: "An AI space with its value, its strategy and the simulated year ahead", copilot: "The copilot answering a question about SPY with a table", report: "A strategy report with its rules, results and growth chart next to a sealed period", checks: "Eleven of twelve checks passed, above a chart of yearly returns", chart: "A Bitcoin candlestick chart with two averages and a watchlist", research: "A list of published strategies with their grades" };
-tabs.innerHTML = SHOTS.map(([n, t, d], i) => `<button type="button" role="tab" data-n="${n}" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><span class="t">${t}</span><span class="d"><span>${d}</span></span></button>`).join("");
-screen_.innerHTML = SHOTS.map(([n], i) => `<img data-n="${n}" class="${i ? "" : "on"}" src="shots/${n}.webp" width="2880" height="1800" loading="lazy" alt="${ALTS[n]}">`).join("");
-function selectTab(n, focus) {
-  $$("button", tabs).forEach((b) => {
-    const on = b.dataset.n === n;
-    b.setAttribute("aria-selected", on);
-    b.tabIndex = on ? 0 : -1;
-    if (on && focus) b.focus();
-  });
-  if ($("img.on", screen_).dataset.n === n) return;
-  $$("img", screen_).forEach((i) => { i.classList.toggle("was", i.classList.contains("on")); i.classList.toggle("on", i.dataset.n === n); });
-}
-tabs.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) selectTab(b.dataset.n); });
-tabs.addEventListener("keydown", (e) => {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-  if (!step) return;
-  e.preventDefault();
-  const at = SHOTS.findIndex(([n]) => n === $("[aria-selected=true]", tabs).dataset.n);
-  selectTab(SHOTS[(at + step + SHOTS.length) % SHOTS.length][0], true);
-});
 
 const fill = (input) => input.style.setProperty("--fill", `${((input.value - input.min) / (input.max - input.min)) * 100}%`);
 const segment = (seg, onChange) => $$("button", seg).forEach((b, i, all) => b.addEventListener("click", () => {
@@ -335,39 +411,13 @@ const segment = (seg, onChange) => $$("button", seg).forEach((b, i, all) => b.ad
   draw();
 }
 
-/* One model or two */
-segment($("#models .seg"), (i) => {
-  $$("#models .one").forEach((e) => e.classList.toggle("off", !!i));
-  $$("#models .two").forEach((e) => e.classList.toggle("off", !i));
-  $("#models .wide .first").style.transform = i ? "" : "translateY(90px)";
-  $("#models .tall .first").style.transform = i ? "" : "translateX(103px)";
-});
-
-/* What runs where */
-{
-  const SAY = {
-    engine: "The engine runs on your computer and answers to nobody else. Close the app and it stops.",
-    records: "One folder holds every idea, trade and mistake. Copy it, back it up or delete it. There is no account.",
-    keys: "Each key is encrypted on your disk and used only with the service it belongs to. The AI never sees your broker keys.",
-    prices: "Daily prices come in for testing, and live ones for trading. Only the names of the symbols go out.",
-    ai: "A hosted AI gets your question, prices and test results. Use a local model and nothing leaves at all.",
-    broker: "Optional. Orders go to your own Alpaca account, where your money stays. The app has no way to withdraw it.",
-  };
-  const nodes = $$(".node");
-  const say = (n) => { nodes.forEach((x) => { x.classList.toggle("on", x === n); x.setAttribute("aria-pressed", x === n); }); $(".said").textContent = SAY[n.dataset.say]; };
-  nodes.forEach((n) => {
-    ["pointerenter", "focus", "click"].forEach((ev) => n.addEventListener(ev, () => say(n)));
-    n.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); say(n); } });
-  });
-  say(nodes[0]);
-}
-
 /* The end */
 {
   const box = $("#end");
   const input = $("input", box);
   const status = $(".status", box);
   let last = "";
+  let pot = null;
   const update = () => {
     const money = 8 * 125 ** (input.value / 1000);
     const over = money <= 10;
@@ -375,6 +425,7 @@ segment($("#models .seg"), (i) => {
     $(".money", box).textContent = usd(over ? 10 : money);
     input.setAttribute("aria-valuetext", usd(over ? 10 : money));
     box.classList.toggle("over", over);
+    pot?.set(over ? 10 : money, over);
     const text = over
       ? "Shut down for good. Everything is sold, nothing is owed, and it cannot restart. You keep the record of every idea, every trade and what went wrong."
       : money < 60 ? "Down. Strategies that hit their loss limit are sold, reviewed and never used here again. It thinks again with what is left."
@@ -385,4 +436,40 @@ segment($("#models .seg"), (i) => {
   };
   input.addEventListener("input", update);
   update();
+
+  /* The coins load only when the reader gets close. */
+  const canvas = $(".pot canvas", box);
+  const near = new IntersectionObserver(async ([e]) => {
+    if (!e.isIntersecting) return;
+    near.disconnect();
+    try {
+      const { makePot } = await import("./pot.js");
+      pot = makePot(canvas, calm);
+      let live = false;
+      let then = performance.now();
+      const size = () => pot.size(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight, Math.min(devicePixelRatio || 1, 2));
+      size();
+      new ResizeObserver(size).observe(canvas.parentElement);
+      new IntersectionObserver(([v]) => {
+        if (v.isIntersecting && !live) update();
+        live = v.isIntersecting;
+      }).observe(canvas);
+      if (!calm) box.addEventListener("pointermove", (v) => v.pointerType !== "touch" && pot.turn((v.clientX / innerWidth - 0.5) * 0.7), { passive: true });
+      requestAnimationFrame(function loop(now) {
+        if (live) pot.frame((now - then) / 1000);
+        then = now;
+        requestAnimationFrame(loop);
+      });
+      box.classList.add("solid");
+    } catch {
+      canvas.remove();
+    }
+  }, { rootMargin: "120% 0px" });
+  near.observe(box);
+}
+
+/* Pictures rise into place once. */
+if (!calm) {
+  const rise = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rise.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
+  $$(".wall figure, .veto, .photo").forEach((f) => { f.classList.add("rises"); rise.observe(f); });
 }
