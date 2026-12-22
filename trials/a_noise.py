@@ -107,6 +107,5 @@ if __name__ == "__main__":
                 g: sum(r["grade"] == g for r in hit)
                 for g in ("none", "fail", "weak", "promising", "strong")
             }
-            print(
-                f"{m:12} {kind:6} n={len(hit)} {tally} funded={sum(r.get('funded', 0) for r in hit)}"
-            )
+            funded = sum(r.get("funded", 0) for r in hit)
+            print(f"{m:12} {kind:6} n={len(hit)} {tally} funded={funded}")

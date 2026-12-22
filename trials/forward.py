@@ -143,11 +143,11 @@ def run(home: Path) -> None:
     running = {n: boot(home, n, history, quotes) for n in names}
     for name, svc in running.items():
         svc.missions.start()
-        open_space(name, svc)
     write(home, "events.jsonl", {"event": "started", "pid": os.getpid(), "spaces": names})
     stop = threading.Event()
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stop.set())
+    waiting = list(HOLDERS) + list(SPACES)
     last_hour, last = "", datetime.now(tz=UTC)
     while not stop.is_set():
         now = datetime.now(tz=UTC)
@@ -155,6 +155,11 @@ def run(home: Path) -> None:
             minutes = round((now - last) / timedelta(minutes=1), 1)
             write(home, "outages.jsonl", {"minutes": minutes, "asleep": True})
         last = now
+        # One newcomer at a time: nine first rounds at once would starve the local models.
+        if waiting and not any(
+            j.status in {"queued", "running"} for v in running.values() for j in v.jobs.list_jobs()
+        ):
+            open_space(waiting[0], running[waiting.pop(0)])
         for name, svc in running.items():
             try:
                 svc.desk.tick()
@@ -165,10 +170,12 @@ def run(home: Path) -> None:
         if (hour := now.strftime("%Y-%m-%dT%H")) != last_hour:
             last_hour = hour
             for name, svc in running.items():
-                write(home, "snapshots.jsonl", look(name, svc))
+                if name not in waiting:
+                    write(home, "snapshots.jsonl", look(name, svc))
         stop.wait(TICK_SECONDS)
     for name, svc in running.items():
-        write(home, "snapshots.jsonl", look(name, svc))
+        if name not in waiting:
+            write(home, "snapshots.jsonl", look(name, svc))
         svc.jobs.shutdown()
     write(home, "events.jsonl", {"event": "stopped"})
 
