@@ -45,7 +45,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb rsync libegl1 libopengl0 libxcb-cursor0 libxkbcommon-x11-0 \
-            libxkbfile1 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2
+            libxkbfile1 libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-util1 libxcb-xinerama0 libxcb-xkb1
       - name: Dependencies
         run: |
           (cd web && npm ci)
@@ -57,6 +59,9 @@ jobs:
         run: |
           sudo apt-get install -y ./desktop/dist/quAIntitative-linux-x86_64.deb
           HELIX_HOME="$(mktemp -d)" quaintitative --self-test
+          qt=/opt/quaintitative/_internal/PySide6/Qt
+          missing="$(ldd "$qt/plugins/platforms/libqxcb.so" "$qt"/lib/libQt6WebEngineCore.so.6 | grep 'not found' || true)"
+          if [[ -n "$missing" ]]; then echo "::error::Missing libraries: $missing"; exit 1; fi
           HELIX_HOME="$(mktemp -d)" timeout 120 xvfb-run -a quaintitative --window-test
           desktop-file-validate /usr/share/applications/quaintitative.desktop || true
       - uses: actions/upload-artifact@v4
