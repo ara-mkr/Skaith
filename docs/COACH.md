@@ -41,7 +41,8 @@ not. Habits need at least five trades, and three on each side of any comparison.
 - Its answer is checked data: words, up to eight shapes, and ticket numbers. Figures that are not in the facts, claims to have
   traded, and promises are sent back. After three tries, or 150 seconds (45 when spoken), the fixed rules answer instead and the
   screen says so.
-- Asking sends the question, the account, the last trades and recent prices to the model chosen in Settings, as the copilot does.
+- Asking a question, or closing a trade, sends the question, the practice account, the last trades and recent prices to the model
+  chosen in Settings, as the copilot does. With the built-in assistant nothing is sent.
 - Shapes (`drawings.py`): level, zone, trend line, risk and reward, marker, note. Anything else is refused, times are moved onto real bars, and
   prices far off the chart are dropped. Each shape is also written out in words.
 
