@@ -38,6 +38,8 @@ const SAVED = "idea-view";
 const SPECKS = 240;
 const HEIGHT = 340;
 const GOLDEN = 2.399963;
+/** Textbook strategies. Its own colour, because the theme's other bright tones already mean something. */
+const STEEL = "#7fa3b8";
 
 const noise = (n: number) => {
   const s = Math.sin(n * 12.9898) * 43758.5453;
@@ -186,7 +188,7 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
     pen.setTransform(scale, 0, 0, scale, 0, 0);
     const css = getComputedStyle(c);
     const ink = (name: string) => css.getPropertyValue(name).trim();
-    const paint = { model: ink("--strategy"), textbook: ink("--ink"), generated: ink("--muted") };
+    const paint = { model: ink("--strategy"), textbook: STEEL, generated: ink("--muted") };
     const line = ink("--line");
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -284,7 +286,7 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
         }
         pen.globalAlpha = 1;
         if ((idea.winner || hover === i) && s.shape === "ball") {
-          pen.strokeStyle = hover === i ? paint[idea.from] : paint.textbook;
+          pen.strokeStyle = hover === i ? paint[idea.from] : ink("--ink");
           pen.beginPath();
           pen.arc(s.x, s.y, s.r + 4, 0, 7);
           pen.stroke();
@@ -327,7 +329,7 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
         <span className="flex flex-wrap gap-x-5">
           {(["model", "textbook", "generated"] as const).map((f) => (
             <span key={f} className="inline-flex items-center gap-2">
-              <span aria-hidden className={cn("size-2.5 rounded-full", f === "model" ? "bg-strategy" : f === "textbook" ? "bg-ink" : "bg-muted")} /> {FROM[f]}
+              <span aria-hidden className={cn("size-2.5 rounded-full", f === "model" ? "bg-strategy" : f === "textbook" ? "bg-[#7fa3b8]" : "bg-muted")} /> {FROM[f]}
             </span>
           ))}
           {!sorted && (
@@ -385,7 +387,7 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
               aria-hidden
               className={cn(
                 "pointer-events-none absolute top-0 left-0 text-[15px] transition-transform duration-700 ease-out motion-reduce:transition-none",
-                i.from === "model" ? "text-strategy" : i.from === "textbook" ? "text-ink" : "text-soft",
+                i.from === "model" ? "text-strategy" : i.from === "textbook" ? "text-[#7fa3b8]" : "text-soft",
               )}
               style={{ transform: `translate(${plan.cells?.[k]?.x ?? 0}px, ${plan.cells?.[k]?.y ?? 0}px)` }}
             >
