@@ -62,7 +62,12 @@ jobs:
           qt=/opt/quaintitative/_internal/PySide6/Qt
           missing="$(ldd "$qt/plugins/platforms/libqxcb.so" "$qt"/lib/libQt6WebEngineCore.so.6 | grep 'not found' || true)"
           if [[ -n "$missing" ]]; then echo "::error::Missing libraries: $missing"; exit 1; fi
-          HELIX_HOME="$(mktemp -d)" timeout 120 xvfb-run -a quaintitative --window-test
+          export HELIX_HOME="$(mktemp -d)"
+          if ! timeout 120 xvfb-run -a quaintitative --window-test; then
+            tail -40 "$HELIX_HOME/helix.log" || true
+            QT_DEBUG_PLUGINS=1 timeout 60 xvfb-run -a quaintitative --window-test 2>&1 | grep -iE "cannot|error|fail|sandbox" | head -30 || true
+            exit 1
+          fi
           desktop-file-validate /usr/share/applications/quaintitative.desktop || true
       - uses: actions/upload-artifact@v4
         with:
