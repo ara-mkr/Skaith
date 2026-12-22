@@ -187,6 +187,7 @@ function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, way: 1 | -1,
 function chip(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, side: "left" | "right") {
   const width = ctx.measureText(text).width + 10;
   const left = side === "left" ? x : x - width;
+  y = Math.max(y, 52); // stay clear of the price legend
   ctx.fillStyle = COLOR.chip;
   ctx.fillRect(left, y - 8, width, 16);
   ctx.fillStyle = color;

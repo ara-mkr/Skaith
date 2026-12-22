@@ -79,7 +79,7 @@ def trend_line(bars: Bars) -> TrendLine | None:
         return None
     rising = recent[-1]["close"] >= sum(b["close"] for b in recent[-50:]) / len(recent[-50:])
     turns = [t for t in turning_points(recent) if t.top != rising]
-    best: tuple[int, Turn, Turn] | None = None
+    best: tuple[float, Turn, Turn] | None = None
     for i, a in enumerate(turns):
         for b in turns[i + 1 :]:
             slope = (b.price - a.price) / (b.index - a.index)
@@ -90,8 +90,10 @@ def trend_line(bars: Bars) -> TrendLine | None:
                 for k in range(a.index + 1, len(recent))
             ):
                 continue
-            if best is None or b.index - a.index > best[0]:
-                best = (b.index - a.index, a, b)
+            # Of the unbroken lines, the one closest to today's price is the one that matters.
+            gap = abs(recent[-1]["close"] - (a.price + slope * (len(recent) - 1 - a.index)))
+            if best is None or gap < best[0]:
+                best = (gap, a, b)
     if best is None:
         return None
     _, a, b = best

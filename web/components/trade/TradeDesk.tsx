@@ -77,9 +77,10 @@ export function TradeDesk() {
   const [restart, setRestart] = useState(false);
   const [fresh, setFresh] = useState<HandAccount | null>(null);
   const [askError, setAskError] = useState("");
-  const hand = useApi<HandAccount | { started: false }>("/hand", 3_000);
+  const hand = useApi<HandAccount | { started: false }>("/hand", 4_000);
   const quote = useApi<{ symbol: string; price: number; market_open: boolean }>(`/hand/quote?symbol=${encodeURIComponent(symbol)}`, 5_000);
-  const talk = useApi<CoachState>("/hand/coach", 1_500);
+  const [waiting, setWaiting] = useState(false);
+  const talk = useApi<CoachState>("/hand/coach", waiting ? 1_000 : 6_000);
   const board = useApi<{ drawings: Drawing[] }>(`/hand/drawings?symbol=${encodeURIComponent(symbol)}`);
   const account = fresh ?? (hand.data?.started ? hand.data : null);
 
@@ -123,6 +124,7 @@ export function TradeDesk() {
   const reloadBoard = board.reload;
   useEffect(() => {
     if (!messages) return;
+    setWaiting(messages.some((m) => m.status === "working"));
     const done = messages.filter((m) => m.role === "coach" && m.status !== "working");
     if (known.current === null) {
       known.current = new Set(done.map((m) => m.id));

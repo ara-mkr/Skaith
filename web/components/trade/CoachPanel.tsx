@@ -100,6 +100,7 @@ export function CoachPanel({
             onChange={(e) => setText(e.target.value)}
             placeholder={`Ask ${name}`}
             aria-label={`Ask ${name}`}
+            style={{ outline: "none" }}
             className="h-7 min-w-0 flex-1 bg-transparent px-2 placeholder:text-muted focus:outline-none"
           />
           <button type="submit" aria-label="Send" disabled={working || !text.trim()} className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink text-ground hover:bg-white disabled:bg-line-strong disabled:text-muted">

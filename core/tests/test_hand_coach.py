@@ -308,6 +308,15 @@ def test_failures_budget_and_broken_json_fall_back_to_the_rules(tmp_path: Path) 
     assert settled(broken).status == "failed"
 
 
+def test_a_slow_model_is_not_waited_for(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(coach_module, "_PATIENCE", 0.05)
+    c, model = coach(tmp_path, {"say": "Too late."})
+    quick = model.complete
+    monkeypatch.setattr(model, "complete", lambda *a, **k: (time.sleep(0.5), quick(*a, **k))[1])
+    got = answer(c)
+    assert got.by == "Rules" and "too long" in got.note
+
+
 def test_a_conversation_is_kept_and_can_be_forgotten(tmp_path: Path) -> None:
     c, model = coach(tmp_path, {"say": "First."}, {"say": "Second."}, {"say": "Well cut."})
     answer(c, "One?")

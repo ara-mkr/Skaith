@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import json
 import logging
+import queue
 import re
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal
 
@@ -24,7 +27,7 @@ from pydantic import BaseModel, Field, ValidationError
 from helix.ai.budget import response_cost
 from helix.ai.copilot import ProviderChoice, explain_failure, short_errors, unverified_numbers
 from helix.ai.providers.adapters import LLMRefusedError
-from helix.ai.providers.base import Message
+from helix.ai.providers.base import LLMResponse, Message
 from helix.ai.providers.subscription import SubscriptionError
 from helix.audit.log import AuditLog, sha256_text
 from helix.fsio import atomic_write_text
@@ -38,6 +41,7 @@ logger = logging.getLogger(__name__)
 _KEEP = 120
 _HISTORY = 6
 _TRIES = 3
+_PATIENCE, _PATIENCE_SPOKEN = 90.0, 40.0  # seconds for a whole answer, retries included
 
 
 class TicketIdea(BaseModel):
@@ -132,7 +136,7 @@ _WANTS_CLEAR = re.compile(
 )
 
 
-def facts_for(scene: Scene) -> dict[str, Any]:
+def facts_for(scene: Scene, bars: int = 45) -> dict[str, Any]:
     """Everything the model may talk about, rounded the way it is shown on screen."""
     a, equity = scene.account, scene.account.value()
     intraday = scene.timeframe not in {"1D", "1W"}
@@ -164,7 +168,7 @@ def facts_for(scene: Scene) -> dict[str, Any]:
             "bars": [
                 f"{datetime.fromtimestamp(b['time'], tz=UTC):{stamp}} open {b['open']:g} "
                 f"high {b['high']:g} low {b['low']:g} close {b['close']:g}"
-                for b in scene.bars[-45:]
+                for b in scene.bars[-bars:]
             ],
         },
     }
@@ -369,7 +373,7 @@ class Coach:
         self, choice: ProviderChoice, name: str, scene: Scene, text: str, *, spoken: bool
     ) -> CoachReply | None:
         provider, model = choice
-        facts = json.dumps(facts_for(scene))
+        facts = json.dumps(facts_for(scene, bars=20 if spoken else 45))
         length = "Under 60 words, since it is read aloud." if spoken else "Under 110 words."
         chat = [
             Message("system", _GUIDE.format(name=name, symbol=scene.symbol, length=length)),
@@ -388,8 +392,9 @@ class Coach:
         chat.append(Message("user", ask))
         words = [m.text for m in said if m.role == "user"]
         evidence = "\n".join([facts, ask, *words])
+        deadline = time.monotonic() + (_PATIENCE_SPOKEN if spoken else _PATIENCE)
         for _ in range(_TRIES):
-            resp = provider.complete(chat, CoachReply, model=model)
+            resp = within(deadline, partial(provider.complete, chat, CoachReply, model=model))
             self.audit.append(
                 category="llm",
                 action="coach",
@@ -413,6 +418,26 @@ class Coach:
                     return answer
             chat += [Message("assistant", resp.text), Message("user", wrong)]
         return None
+
+
+def within(deadline: float, call: Callable[[], LLMResponse]) -> LLMResponse:
+    """Run a model call, but stop waiting at the deadline. A slow answer is then ignored."""
+    box: queue.Queue[LLMResponse | Exception] = queue.Queue(maxsize=1)
+
+    def work() -> None:
+        try:
+            box.put(call())
+        except Exception as exc:
+            box.put(exc)
+
+    threading.Thread(target=work, name="helix-coach-call", daemon=True).start()
+    try:
+        got = box.get(timeout=max(0.0, deadline - time.monotonic()))
+    except queue.Empty:
+        raise httpx.ReadTimeout("The model took too long") from None
+    if isinstance(got, Exception):
+        raise got
+    return got
 
 
 def parse_reply(raw: str) -> CoachReply:
