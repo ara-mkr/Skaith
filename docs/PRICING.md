@@ -21,7 +21,7 @@ worth money and takes nothing away from the free version.
 | Alerts by phone and email | Telegram, set up yourself | Yes | Yes | Yes | Yes | Yes |
 | Extra | | | Two AIs on every space | First in line for help | Shared spaces, roles | Own data and markets, audit export, single sign-on |
 
-Max, Team and Quant were added on 22 December 2026. Their prices are first suggestions. For Quant, [Vela](https://vela.dev/pricing/) is a guide:
+Max, Team and Quant were added on 22 December 2026. The owner agreed the prices the same day: Max at $200 a month and Team at $60 a person a month, from 3 people. Quant stays custom. For Quant, [Vela](https://vela.dev/pricing/) is a guide:
 its business licence is $20,000 a year and its enterprise price is not published. Quant sells to professionals, so the lawyer in step 1 below
 matters most there.
 
