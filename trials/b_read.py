@@ -1,4 +1,4 @@
-"""Phase B: read the calibration. Whole years are resampled, because one year's results move together."""
+"""Phase B: read the calibration. Whole years are resampled, as a year's results move together."""
 
 from __future__ import annotations
 
@@ -93,8 +93,12 @@ def main() -> None:
     for g in GRADES:
         hit = [r["1y"] for r in rows if r["grade"] == g and "1y" in r]
         if hit:
-            out[f"grade {g}"] = {k: float(np.mean([f(x) for x in hit])) for k, f in MEASURES.items()}
-            print(f"  {g:10} n={len(hit):5}", {k: round(v, 3) for k, v in out[f"grade {g}"].items()})
+            out[f"grade {g}"] = {
+                k: float(np.mean([f(x) for x in hit])) for k, f in MEASURES.items()
+            }
+            print(
+                f"  {g:10} n={len(hit):5}", {k: round(v, 3) for k, v in out[f"grade {g}"].items()}
+            )
     out["same market and year"] = same_cell(rows)
     print("\nInside the same market and year, passed minus failed:")
     for k, v in out["same market and year"].items():
@@ -105,7 +109,11 @@ def main() -> None:
         b = [r["1y"] for r in rows if r["checks"].get(c) is False and "1y" in r]
         if a and b:
             f = MEASURES["Sharpe minus holding"]
-            checks[c] = [len(a), len(b), float(np.mean([f(x) for x in a]) - np.mean([f(x) for x in b]))]
+            checks[c] = [
+                len(a),
+                len(b),
+                float(np.mean([f(x) for x in a]) - np.mean([f(x) for x in b])),
+            ]
     print("\nEach check, next year's Sharpe over holding, pass minus fail:", checks)
     same = [(r["judged_sharpe"], r["1y"]["sharpe"]) for r in rows if "1y" in r]
     print("correlation of backtest Sharpe with next year's:", np.corrcoef(np.array(same).T)[0, 1])

@@ -1,19 +1,22 @@
 """A compiled `simulate` for the thousands of backtests a replay needs.
 
 It must give the shipped `helix.research.evidence.simulate` numbers, which `check_fast.py` proves on
-random strategies. The full run behind every verdict still goes through the shipped engine.
+random strategies, down to whole evidence reports. Trades are booked by the shipped account.
 """
 
 from __future__ import annotations
 
 import math
 from datetime import datetime
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
 from numba import njit
 
+from helix.backtest.accounting import PortfolioAccount
 from helix.backtest.costs import CostModel
+from helix.domain.trading import Fill, OrderSide
 from helix.features import panel as panel_module
 from helix.research import evidence, search
 from helix.research.evidence import Run, make_config
@@ -41,6 +44,7 @@ def _loop(
     held, blocked = np.zeros(n_s, np.bool_), np.zeros(n_s, np.bool_)
     entry, peak, bars = np.zeros(n_s), np.zeros(n_s), np.zeros(n_s, np.int64)
     cash = cash0
+    fills = [(0, 0, 0.0, 0.0)][:0]  # bar, symbol, signed quantity, price
     for t in range(n_t):
         for k in range(n_orders):
             i = rank[k]
@@ -70,6 +74,7 @@ def _loop(
             if q == 0.0:
                 continue
             cash += -(q * px + cost) if buy else q * px - cost
+            fills.append((t, i, q if buy else -q, px))
             qty[i] += q if buy else -q
             if abs(qty[i]) <= 1e-12:
                 qty[i] = 0.0
@@ -221,7 +226,7 @@ def _loop(
                 gaps[k], rank[k] = gap, i
                 order[i] = q
                 n_orders += 1
-    return equity, weights
+    return equity, weights, fills
 
 
 @njit(cache=True)
@@ -306,6 +311,7 @@ def simulate(
     costs: CostModel | None = None,
     delayed: bool = False,
     start: datetime | None = None,
+    full: bool = False,
 ) -> Run:
     cfg, sig = make_config(spec, costs), spec.signal
     c = cfg.cost_model
@@ -345,7 +351,7 @@ def simulate(
         return NONE if x is None else float(x)
 
     warmup, ex, sz = SpecStrategy(spec).warmup_bars(), spec.exits, spec.sizing
-    equity, weights = _loop(
+    equity, weights, fills = _loop(
         panel.opens, panel.closes, _array(panel, "last"),
         _array(panel, "volumes") * cfg.max_participation_rate,
         panel.sigmas, panel.advs, listed_from, warmup, _reviews(panel, spec.rebalance), risk_on,
@@ -378,8 +384,44 @@ def simulate(
         benchmark=bench[1:] / bench[:-1] - 1.0,
         weights=weights[first:-1],
         symbols=symbols,
-        result=None,  # type: ignore[arg-type]
+        result=_result(spec, panel, cfg, equity, fills) if full else None,  # type: ignore[arg-type]
     )
+
+
+def _result(spec: StrategySpec, panel: Any, cfg: Any, equity: Any, fills: Any) -> Any:
+    """Trades and costs, booked by the shipped cost model and account from the compiled fills."""
+    account = PortfolioAccount(
+        cfg.initial_cash, allow_short=cfg.allow_short, margin_enabled=cfg.margin_enabled,
+        max_leverage=cfg.max_leverage, is_crypto=cfg.cost_model.is_crypto,
+        pdt_equity_threshold=cfg.pdt_equity_threshold,
+    )  # fmt: skip
+    for n, (t, i, q, price) in enumerate(fills, start=1):
+        side = OrderSide.BUY if q > 0 else OrderSide.SELL
+        c = cfg.cost_model.compute_fill_costs(
+            side=side, quantity=abs(q), price=price, is_maker=False,
+            sigma=float(panel.sigmas[t, i]), adv=float(panel.advs[t, i]),
+        )  # fmt: skip
+        account.apply_fill(
+            Fill(
+                fill_id=f"fill-{n}", order_id="", symbol=panel.symbols[i], side=side,
+                quantity=abs(q), price=price, timestamp=panel.timestamps[t],
+                commission=c.commission, regulatory_fee=c.regulatory_fee,
+                spread_cost=c.spread_cost, slippage_cost=c.slippage_cost, is_maker=False,
+            ),
+            strategy_name=spec.name,
+        )  # fmt: skip
+    total = (
+        account.total_commission + account.total_regulatory_fee + account.total_spread_cost
+        + account.total_slippage_cost
+    )  # fmt: skip
+    points = [
+        SimpleNamespace(timestamp=t, equity=float(e))
+        for t, e in zip(panel.timestamps, equity, strict=True)
+    ]
+    return SimpleNamespace(
+        equity_curve=points, fills=account.fills, trades=account.trades, signals=[],
+        cost_breakdown={"total": total},
+    )  # fmt: skip
 
 
 def choose(spec: StrategySpec, panel: Any, **kw: Any) -> Run:

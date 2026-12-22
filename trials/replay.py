@@ -138,8 +138,12 @@ def _simulate(spec: Any, panel: Any, **kw: Any) -> Any:
         return fast.simulate(spec, panel, **kw)
     key = ("full run", spec.fingerprint(), str(sorted(kw)))
     if key not in panel.cache:  # lives and dies with the panel it was run on
-        run = fast.SHIPPED(spec, panel, **kw)
-        run.result.signals.clear()  # nobody reads them, and they are the bulk of the memory
+        run = fast.simulate(spec, panel, full=True, **kw)
+        if len(run.result.trades) < 100:
+            # Rounding dust can split a trade in two, and one check asks for 30 trades. Anywhere
+            # near that number the shipped engine counts, so no verdict can differ.
+            run = fast.SHIPPED(spec, panel, **kw)
+            run.result.signals.clear()
         panel.cache[key] = run
     return panel.cache[key]
 
