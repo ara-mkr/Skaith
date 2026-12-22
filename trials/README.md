@@ -31,6 +31,11 @@ The verdict table in section 2 of the plan is unchanged. It leaves some words op
 9. **Calibration (phase B).** At the end of each year, strategies are judged by the app as of that date, then followed
    for the next year. "Passed" means the app would fund it: grade promising or strong.
 
+10. **Sharpe** is measured over T-bills for both sides, and "excess Sharpe" is the space's minus the benchmark's. The
+    same with a zero rate, which is how the app shows it, is reported next to it.
+11. **AI answers (phase E).** Asked on 31 December of 2012, 2016, 2019 and 2022, five times each blind and twice open.
+    An AI adds something if its valid strategies, followed for the next year, beat the generator's from the same dates.
+
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
 - The app looks every 30 seconds; the replay looks at the open, two points inside the day's range, and the close.

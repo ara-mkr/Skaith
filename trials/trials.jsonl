@@ -483,3 +483,5 @@
 {"at": "2026-12-22T04:47:08+00:00", "commit": "0a69ca3", "phase": "F", "name": "AI space: can be deleted after that", "outcome": "pass", "seen": ""}
 {"at": "2026-12-22T04:47:08+00:00", "commit": "0a69ca3", "phase": "F", "name": "AI space: is gone", "outcome": "pass", "seen": ""}
 {"at": "2026-12-22T04:47:08+00:00", "commit": "0a69ca3", "phase": "F", "name": "AI space: unknown space is a clean 404", "outcome": "pass", "seen": ""}
+{"at": "2026-12-22T04:47:54+00:00", "commit": "eb633ff", "phase": "F", "name": "Single space: buys on live prices", "outcome": "pass", "seen": "[{'at': '2026-12-22T04:47:52.155695Z', 'kind': 'fill', 'text': 'Bought 0.01092 BTC/USD at 45,662.38'}, {'at': '2026-12-22T04:46:51.772570Z', 'kind': 'decision', 'text': '20 Dec close: target BTC/USD 1"}
+{"at": "2026-12-22T04:47:54+00:00", "commit": "eb633ff", "phase": "F", "name": "Single space: pays realistic costs", "outcome": "pass", "seen": "({'id': 'a900f00cfd', 'symbol': 'BTC/USD', 'side': 'buy', 'quantity': 0.01091990323062617, 'price': 45662.38, 'cost': 1.3712291199202196, 'filled_at': '2026-12-22T04:47:52.155695Z', 'decided_at': '202"}
