@@ -34,7 +34,7 @@ Conflicts: quaintitative
 Replaces: quaintitative
 Section: utils
 Priority: optional
-Homepage: https://github.com/ara-mkr/quAIntitative
+Homepage: https://github.com/ara-mkr/Skaith
 Description: Give an AI a little money and one job: grow it
  Writes and backtests trading strategies with the AI model of your choice, and runs the ones that
  hold up on simulated money, inside hard limits. Everything stays on your computer.

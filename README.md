@@ -14,7 +14,7 @@ says so plainly when it succeeds. An AI that finds nothing good enough keeps its
 
 ## Get it
 
-Download the newest version from [Releases](https://github.com/ara-mkr/quAIntitative/releases/latest).
+Download the newest version from [Releases](https://github.com/ara-mkr/Skaith/releases/latest).
 
 **Mac (Apple silicon).** Open the `.dmg` and drag Skaith to Applications. The app is not signed with an Apple developer
 certificate, so macOS stops it the first time. Try to open it once, then go to System Settings, Privacy & Security, and press

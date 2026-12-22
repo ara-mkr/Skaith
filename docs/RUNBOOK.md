@@ -30,8 +30,8 @@ Tested target: Ubuntu 24.04 VPS ($5–10/mo Hetzner / DigitalOcean) with Docker 
 1. **Install Docker & clone**
    ```bash
    curl -fsSL https://get.docker.com | sh
-   git clone https://github.com/ara-mkr/quAIntitative.git
-   cd quAIntitative
+   git clone https://github.com/ara-mkr/Skaith.git
+   cd Skaith
    ```
 2. **Configure `.env`** (never commit `.env`!)
    ```bash
