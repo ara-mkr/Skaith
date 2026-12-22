@@ -305,8 +305,6 @@ def test_summary_adds_up(world: World) -> None:
     assert total["curve"][-1]["equity"] >= total["curve"][0]["equity"]
 
 
-
-
 def kinds(world: World) -> list[str]:
     return [n.kind for n in reversed(world.notices.list_notices())]
 
@@ -329,8 +327,6 @@ def test_muted_kinds_stay_silent_but_halts_never_do(world: World, tmp_path: Path
     assert center.send("gain", "x") is None and center.send("trade", "x") is None
     assert center.send("halt", "x") is not None
     assert NotificationCenter(tmp_path / "n").unread() == 1
-
-
 
 
 def broker_space(world: World) -> str:
@@ -393,8 +389,6 @@ def test_switching_live_mode_off_blocks_buys_but_not_exits(world: World) -> None
     world.tick()
     world.tick()
     assert world.desk.get(space.id).holdings == {}
-
-
 
 
 def halted_space(world: World, **kw: Any) -> str:
