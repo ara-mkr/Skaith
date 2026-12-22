@@ -171,4 +171,6 @@
   the loss. Five of the sector funds split on 5 December 2025. Dividends were never paid, which cost bond strategies several percent a year.
 - **Fix:** the vendor's list of splits and dividends is read hourly, and again after any sudden jump. A split changes the number of shares,
   waiting orders and remembered prices. A dividend is paid in cash on its first day without the right to it. The benchmark gets both.
-- **Limits:** money at a broker gets splits but not dividends, because the broker books its own. If the list cannot be read, trading goes on.
+- **Late lists:** a move over 25% with no listed split is set aside for up to 30 minutes and logged, while the list is asked for again. After
+  that it is treated as real, so a true crash is acted on half an hour late, in plain sight.
+- **Limits:** money at a broker gets splits but not dividends, because the broker books its own. If the list cannot be read, ordinary trading goes on.

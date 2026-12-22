@@ -56,6 +56,8 @@ DESK_LIMITS = RiskLimits(
 _QUOTE_TTL = timedelta(seconds=45)
 _ACTIONS_TTL = timedelta(hours=1)
 _JUMP = 0.25  # a move this large asks at once whether the shares were split
+_ASK_AGAIN = timedelta(minutes=1)
+_JUMP_PATIENCE = timedelta(minutes=30)  # how long an unexplained jump waits for the split list
 _POINT_EVERY = timedelta(minutes=5)
 SOLD_BY_USER = "Sold to cash by you"
 _MAX_FILLS = 1000
@@ -149,8 +151,11 @@ class Space(BaseModel):
     strategy_state: dict[str, Any] = Field(default_factory=dict)
     last_bar: datetime | None = None
     benchmark_start: float | None = None
-    actions_seen: dict[str, datetime] = Field(
-        default_factory=dict, description="Newest split or dividend already booked, per symbol"
+    actions_booked: list[str] = Field(
+        default_factory=list, description="Splits and dividends already counted"
+    )
+    puzzles: dict[str, datetime] = Field(
+        default_factory=dict, description="Jumps waiting for an explanation, and since when"
     )
     peak: float = 0.0
     day: str = ""
@@ -494,7 +499,8 @@ class PaperDesk:
         newest: datetime = bars["event_time"].max()  # type: ignore[assignment]
         wanted = {*space.holdings, *(o.symbol for o in space.orders), space.spec.benchmark}
         quotes = {s: q for s in wanted if (q := self._fresh_quote(s, now)) is not None}
-        news = {s: self.actions_of(s, now, q.price, space.prices.get(s)) for s, q in quotes.items()}
+        last = {s: _last_price(space, s, bars) for s in quotes}
+        news = {s: self.actions_of(s, now, q.price, last[s]) for s, q in quotes.items()}
         panel = None
         if space.status == "running" and (space.last_bar is None or newest > space.last_bar):
             panel = prepare_panel(bars, make_config(space.spec))
@@ -503,6 +509,7 @@ class PaperDesk:
             space = self._own(space_id)
             for symbol, actions in news.items():
                 self._book_actions(space, actions, quotes[symbol], now)
+            quotes = self._set_aside_jumps(space, quotes, bars, now)
             self._mark(space, quotes, bars, now)
             self._check_breakers(space, now)
             self._fill_orders(space, quotes, now)
@@ -541,7 +548,7 @@ class PaperDesk:
             return []
         at, known = self._known_actions.get(symbol, (None, []))
         jumped = last is not None and last > 0 and abs(price / last - 1) > _JUMP
-        if at is None or now - at > _ACTIONS_TTL or jumped:
+        if at is None or now - at > (_ASK_AGAIN if jumped else _ACTIONS_TTL):
             try:
                 known = self._actions(symbol)
             except DataUnavailableError as exc:
@@ -553,27 +560,36 @@ class PaperDesk:
         self, space: Space, actions: list[CorporateAction], quote: Quote, now: datetime
     ) -> None:
         """Without this a 2-for-1 split looks like losing half the money overnight."""
-        for a in actions:
-            if not space.actions_seen.get(a.symbol, space.created_at) < a.ex_at <= quote.as_of:
+        # On a shared day the split comes first: the vendor gives that dividend per new share.
+        for a in sorted(actions, key=lambda a: (a.ex_at, a.kind != "split")):
+            key = f"{a.symbol} {a.kind} {a.ex_at.isoformat()}"
+            if key in space.actions_booked or not space.created_at < a.ex_at <= quote.as_of:
                 continue
-            space.actions_seen[a.symbol] = a.ex_at
+            space.actions_booked = [*space.actions_booked, key][-200:]
+            held = space.holdings.get(a.symbol)
+            owned = held is not None and held.opened_at < a.ex_at
+            # Whatever was decided or bought after the event is already in the new shares.
+            orders = [
+                o
+                for o in space.orders
+                if o.symbol == a.symbol and o.decided_at < a.ex_at and not o.submitted
+            ]
             before = space.prices.get(a.symbol, quote.price)
             # A dividend lowers the price by its size, so past prices shrink by the same share.
             factor = 1 / a.value if a.kind == "split" else max(1 - a.value / before, 0.01)
-            if a.symbol == space.spec.benchmark and space.benchmark_start:
+            benchmark = a.symbol == space.spec.benchmark
+            if benchmark and space.benchmark_start:
                 space.benchmark_start *= factor
             memory = (space.strategy_state.get("holdings") or {}).get(a.symbol)
-            if memory:  # stops compare these with adjusted closes
+            if memory and (owned or orders):  # stops compare these with adjusted closes
                 memory["entry_close"] *= factor
                 memory["peak_close"] *= factor
-            held = space.holdings.get(a.symbol)
-            owned = held is not None and held.opened_at < a.ex_at
             if a.kind == "split":
-                space.prices[a.symbol] = before * factor
-                for order in space.orders:
-                    if order.symbol == a.symbol and not order.submitted:
-                        order.quantity *= a.value
-                        order.decision_price *= factor
+                if owned or orders or benchmark:
+                    space.prices[a.symbol] = before * factor
+                for order in orders:
+                    order.quantity *= a.value
+                    order.decision_price *= factor
                 if held and owned:
                     held.quantity *= a.value
                     held.average_price *= factor
@@ -582,6 +598,36 @@ class PaperDesk:
                 paid = held.quantity * a.value
                 space.cash += paid
                 space.log(now, "info", f"{a.symbol} paid a dividend of ${paid:,.2f}")
+
+    def _set_aside_jumps(
+        self, space: Space, quotes: dict[str, Quote], bars: Any, now: datetime
+    ) -> dict[str, Quote]:
+        """Hold a huge unexplained move for a while: the split list can arrive after the split.
+
+        Nothing is marked, sold or bought on that price meanwhile. A real crash is acted on after
+        the wait, and both the wait and its end are logged.
+        """
+        out = {}
+        for symbol, quote in quotes.items():
+            last = _last_price(space, symbol, bars)
+            if is_crypto(symbol) or not last or abs(quote.price / last - 1) <= _JUMP:
+                space.puzzles.pop(symbol, None)
+                out[symbol] = quote
+                continue
+            move, minutes = quote.price / last - 1, int(_JUMP_PATIENCE.total_seconds() / 60)
+            if symbol not in space.puzzles:
+                space.puzzles[symbol] = now
+                space.log(
+                    now,
+                    "warning",
+                    f"{symbol} moved {move:+.0%} and no split is listed. Waiting up to "
+                    f"{minutes} minutes for an explanation before acting on it",
+                )
+            elif now - space.puzzles[symbol] >= _JUMP_PATIENCE:
+                del space.puzzles[symbol]
+                space.log(now, "warning", f"{symbol}: no split was found, so {move:+.0%} is real")
+                out[symbol] = quote
+        return out
 
     # Marking and breakers ------------------------------------------------------------------
 
@@ -1165,6 +1211,14 @@ class PaperDesk:
             "spaces": len(books),
             "running": sum(b.running for b in books),
         }
+
+
+def _last_price(space: Space, symbol: str, bars: Any) -> float | None:
+    """What the symbol was worth before the newest quote, in the shares of that time."""
+    if (symbol in space.holdings or symbol == space.spec.benchmark) and symbol in space.prices:
+        return space.prices[symbol]
+    rows = bars.filter(bars["symbol"] == symbol)  # not held, so nobody kept its price up to date
+    return float(rows["close"][-1]) if rows.height else None
 
 
 def thin_points(points: list[EquityPoint], now: datetime) -> list[EquityPoint]:

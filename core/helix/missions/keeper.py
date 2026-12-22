@@ -330,13 +330,7 @@ class MissionKeeper:
         """Advance one space. Returns True when it should start thinking."""
         with self._lock:
             m = self._own(mission_id)
-            for a in actions:  # holding the market means keeping its dividends too
-                if (m.benchmark_seen or m.created_at) < a.ex_at <= now and m.benchmark_start:
-                    before = m.benchmark_price or m.benchmark_start
-                    m.benchmark_start *= (
-                        1 / a.value if a.kind == "split" else max(1 - a.value / before, 0.01)
-                    )
-                    m.benchmark_seen = a.ex_at
+            self._book_benchmark(m, actions, now)
             self._mark(m, now, benchmark)
             self._clear_lost(m, now)
             if m.status in {"alive", "paused"} and m.value <= m.floor_value:
@@ -355,6 +349,20 @@ class MissionKeeper:
                 and m.next_cycle_at is not None
                 and now >= m.next_cycle_at
             )
+
+    @staticmethod
+    def _book_benchmark(m: Mission, actions: list[CorporateAction], now: datetime) -> None:
+        """Holding the market means keeping its dividends too."""
+        since = m.benchmark_seen or m.created_at
+        fresh = [a for a in actions if since < a.ex_at <= now]
+        before = m.benchmark_price or m.benchmark_start
+        if not before or not m.benchmark_start:
+            return
+        for a in sorted(fresh, key=lambda a: (a.ex_at, a.kind != "split")):
+            factor = 1 / a.value if a.kind == "split" else max(1 - a.value / before, 0.01)
+            m.benchmark_start *= factor
+            before *= factor
+            m.benchmark_seen = a.ex_at
 
     def _mark(self, m: Mission, now: datetime, benchmark: float | None) -> None:
         m.value = m.cash + sum(self.desk.get(s.space_id).value() for s in m.sleeves)
