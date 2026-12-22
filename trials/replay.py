@@ -275,6 +275,7 @@ class Replay:
             choose_provider=lambda: self.models[0] if self.models else None,
         )  # fmt: skip
         self.rounds: list[str] = []
+        self.failed_rounds: list[str] = []
         self.keeper = ARMS[plan.arm](
             self.dir, desk=self.desk, lab=self.lab, search=StrategySearch(self.dir, self.lab),
             audit=audit, notices=notices, kill_switch=kill, assemble=lambda _t: self.models,
@@ -288,6 +289,13 @@ class Replay:
         self.rounds.append(mission_id)
         return lambda: True
 
+    def _round(self, mission_id: str) -> None:
+        """A round that fails is logged by the keeper and tried again an hour later, as in the app."""
+        try:
+            self.keeper.run_cycle(mission_id, lambda _f, _t: None)
+        except Exception as exc:
+            self.failed_rounds.append(f"{self.now.isoformat()} {exc!r}"[:200])
+
     def _tick(self, when: datetime) -> None:
         self.now = when
         self.desk.tick()
@@ -297,7 +305,7 @@ class Replay:
             except (KeyError, ValueError):
                 continue
         while self.rounds:
-            self.keeper.run_cycle(self.rounds.pop(0), lambda _f, _t: None)
+            self._round(self.rounds.pop(0))
 
     def _moments(self, day: date) -> list[datetime]:
         def ny(h: int, m: int) -> datetime:
@@ -321,7 +329,7 @@ class Replay:
         )  # type: ignore[arg-type]  # fmt: skip
         mid = self.keeper.create(body).id
         while self.rounds:
-            self.keeper.run_cycle(self.rounds.pop(0), lambda _f, _t: None)
+            self._round(self.rounds.pop(0))
         days: list[str] = []
         value: list[float] = []
         invested: list[float] = []
@@ -368,6 +376,7 @@ class Replay:
             "days": days, "value": value, "invested": invested,
             "status": m.status, "end_reason": m.end_reason,
             "rounds": sum(1 for e in m.events if e.kind == "decision" and "Put $" not in e.text),
+            "failed_rounds": self.failed_rounds,
             "first_funded": first_funded.date().isoformat() if first_funded else None,
             "sleeves": [
                 {"name": s.spec.name, "market": s.name.split(":")[0], "grade": s.grade,
