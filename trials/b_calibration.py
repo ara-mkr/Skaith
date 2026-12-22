@@ -9,7 +9,6 @@ from __future__ import annotations
 import sys
 import tempfile
 import time
-from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -25,6 +24,7 @@ from helix.research.spec import StrategySpec
 from trials import fast
 from trials.data import COUNTRIES, FROZEN_AT, MARKETS, frame
 from trials.log import record, save
+from trials.pool import each, kept
 from trials.replay import Panels, _install
 from trials.world import WalledHistory
 
@@ -58,7 +58,10 @@ def judge_year(job: tuple[str, int, int]) -> list[dict[str, Any]]:
     now = datetime(year, 12, 31, 23, 0, tzinfo=UTC)
     panels = Panels(frame, "real")
     _install(panels, seed=year)
-    return judge(market, now, ideas(market, year, count), panels)
+    return kept(  # type: ignore[no-any-return]
+        f"b_{market}_{year}_{count}",
+        lambda: judge(market, now, ideas(market, year, count), panels),
+    )
 
 
 def judge(
@@ -110,8 +113,8 @@ if __name__ == "__main__":
     years = [int(y) for y in sys.argv[3].split("-")]
     t0 = time.perf_counter()
     jobs = [(m, y, count) for y in range(years[0], years[1] + 1) for m in UNIVERSES]
-    with ProcessPoolExecutor(workers, max_tasks_per_child=6) as pool:
-        rows = [r for part in pool.map(judge_year, jobs) for r in part]
+    rows = [r for part in each(judge_year, jobs, workers) for r in part]
+    rows.sort(key=lambda r: (r["year"], r["market"], r["fingerprint"]))
     save(f"b_calibration_{sys.argv[3]}", rows)
     passed, took = sum(r["passed"] for r in rows), round(time.perf_counter() - t0)
     record("B", f"calibration {sys.argv[3]}", "done", judged=len(rows), passed=passed, seconds=took)

@@ -288,7 +288,7 @@ def settings(app: App) -> None:
 
 def offline(app: App) -> None:
     a = "No network"
-    code, m = call("POST", "/missions", {"name": "dark", "capital": 100, "markets": ["crypto"]})
+    _code, m = call("POST", "/missions", {"name": "dark", "capital": 100, "markets": ["crypto"]})
     m = wait(f"/missions/{m['id']}", lambda x: x["cycles"], 120)
     check(a, "stays in cash and says why", m["cash"] == 100 and m["cycles"]
           and any("skipped" in n for n in m["cycles"][0]["notes"]), m["events"][:2])  # fmt: skip

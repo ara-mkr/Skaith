@@ -485,3 +485,10 @@
 {"at": "2026-12-22T04:47:08+00:00", "commit": "0a69ca3", "phase": "F", "name": "AI space: unknown space is a clean 404", "outcome": "pass", "seen": ""}
 {"at": "2026-12-22T04:47:54+00:00", "commit": "eb633ff", "phase": "F", "name": "Single space: buys on live prices", "outcome": "pass", "seen": "[{'at': '2026-12-22T04:47:52.155695Z', 'kind': 'fill', 'text': 'Bought 0.01092 BTC/USD at 45,662.38'}, {'at': '2026-12-22T04:46:51.772570Z', 'kind': 'decision', 'text': '20 Dec close: target BTC/USD 1"}
 {"at": "2026-12-22T04:47:54+00:00", "commit": "eb633ff", "phase": "F", "name": "Single space: pays realistic costs", "outcome": "pass", "seen": "({'id': 'a900f00cfd', 'symbol': 'BTC/USD', 'side': 'buy', 'quantity': 0.01091990323062617, 'price': 45662.38, 'cost': 1.3712291199202196, 'filled_at': '2026-12-22T04:47:52.155695Z', 'decided_at': '202"}
+{"at": "2026-12-22T04:49:34+00:00", "commit": "397ea03", "phase": "F", "name": "Harness: single stopped early", "outcome": "fail", "seen": "RuntimeError('the server did not start')"}
+{"at": "2026-12-22T04:50:07+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2012 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 83.0}
+{"at": "2026-12-22T04:50:44+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2012 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 36.4}
+{"at": "2026-12-22T04:51:23+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2016 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 38.4}
+{"at": "2026-12-22T04:52:14+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2016 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 51.0}
+{"at": "2026-12-22T04:53:51+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2019 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 83.9}
+{"at": "2026-12-22T04:54:34+00:00", "commit": "eb633ff", "phase": "E", "name": "ask chatgpt-strong 2019 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 38.6}

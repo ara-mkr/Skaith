@@ -1,0 +1,32 @@
+[
+ {
+  "area": "Single space",
+  "what": "refuses under $100",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Single space",
+  "what": "opens from a report",
+  "ok": true,
+  "seen": "{'id': 'sp-1529a78636', 'name': 'Coin', 'strategy': 'Hold bitcoin', 'universe': ['BTC/USD'], 'benchmark': 'BTC/USD', 'grade': 'fail', 'source_run_id': '20261222044623-9cba9f', 'status': 'running', 'status_reason': '', 'venue': 'simulated', 'capital': 500.0, 'equity': 500.0, 'cash': 500.0, 'total_ret"
+ },
+ {
+  "area": "Single space",
+  "what": "buys on live prices",
+  "ok": true,
+  "seen": "[{'at': '2026-12-22T04:47:52.155695Z', 'kind': 'fill', 'text': 'Bought 0.01092 BTC/USD at 45,662.38'}, {'at': '2026-12-22T04:46:51.772570Z', 'kind': 'decision', 'text': '20 Dec close: target BTC/USD 100%'}]"
+ },
+ {
+  "area": "Single space",
+  "what": "pays realistic costs",
+  "ok": true,
+  "seen": "({'id': 'a900f00cfd', 'symbol': 'BTC/USD', 'side': 'buy', 'quantity': 0.01091990323062617, 'price': 45662.38, 'cost': 1.3712291199202196, 'filled_at': '2026-12-22T04:47:52.155695Z', 'decided_at': '2026-12-22T04:46:51.772570Z', 'decision_price': 45651.0, 'reason': 'always held', 'realized_pnl': None}"
+ },
+ {
+  "area": "Harness",
+  "what": "single stopped early",
+  "ok": false,
+  "seen": "RuntimeError('the server did not start')"
+ }
+]

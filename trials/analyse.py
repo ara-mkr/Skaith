@@ -119,7 +119,7 @@ def returns_of(run: dict[str, Any]) -> tuple[int, np.ndarray]:
     first = calendar().index(run["days"][0])
     v = np.array([run["plan"]["capital"], *run["value"]])
     r = v[1:] / v[:-1] - 1
-    want = int(round(run["plan"]["years"] * YEAR))
+    want = round(run["plan"]["years"] * YEAR)
     room = len(calendar()) - first
     if len(r) < min(want, room) - 10:  # shut down early
         r = np.concatenate([r, np.zeros(min(want, room) - len(r))])

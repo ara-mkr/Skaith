@@ -10,7 +10,6 @@ import json
 import shutil
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -24,6 +23,7 @@ from trials.b_calibration import judge
 from trials.blind import Blind
 from trials.data import MARKETS, frame
 from trials.log import RESULTS, record, save
+from trials.pool import each
 from trials.replay import Panels, Plan, Replay, _install
 
 ANSWERS = RESULTS / "e_answers.jsonl"
@@ -116,8 +116,8 @@ def judge_all(workers: int) -> None:
             who = f"{r['model']}|{r['mode']}|{r['repeat']}"
             groups.setdefault((r["year"], market), {})[who + json.dumps(raw)] = (who, raw)
     jobs = [(y, m, list(rows.values())) for (y, m), rows in sorted(groups.items())]
-    with ProcessPoolExecutor(workers, max_tasks_per_child=3) as pool:
-        rows = [r for part in pool.map(grade, jobs) for r in part]
+    rows = [r for part in each(grade, jobs, workers) for r in part]
+    rows.sort(key=lambda r: (r["year"], r["market"], r["author"], r["fingerprint"]))
     save("e_judged", rows)
     record("E", "judge all answers", "done", judged=len(rows))
     print(len(rows), "judged")

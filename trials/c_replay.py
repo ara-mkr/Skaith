@@ -8,16 +8,13 @@ import json
 import shutil
 import sys
 import traceback
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict
 from datetime import date, timedelta
-from pathlib import Path
 from typing import Any
 
 from trials.log import record
+from trials.pool import RUNS, each
 from trials.replay import Plan, Replay
-
-RUNS = Path(__file__).resolve().parent / "runs"
 
 
 def starts(count: int = 60) -> list[date]:
@@ -36,7 +33,8 @@ def load(plan: Plan) -> dict[str, Any] | None:
     return json.loads(gzip.decompress(path.read_bytes())) if path.exists() else None
 
 
-def one(phase: str, plan: Plan) -> str:
+def one(job: tuple[str, Plan]) -> str:
+    phase, plan = job
     if load(plan) is not None:
         return "kept"
     if shutil.disk_usage(RUNS.parent).free < 1.2e9:
@@ -61,10 +59,10 @@ def one(phase: str, plan: Plan) -> str:
 
 
 def run_all(phase: str, plans: list[Plan], workers: int) -> None:
-    with ProcessPoolExecutor(workers, max_tasks_per_child=4) as pool:
-        jobs = [pool.submit(one, phase, p) for p in plans]
-        for i, job in enumerate(as_completed(jobs), start=1):
-            print(f"{i}/{len(jobs)} {job.result()}", flush=True)
+    todo = [(phase, p) for p in plans if load(p) is None]
+    print(len(plans) - len(todo), "already done", flush=True)
+    for i, line in enumerate(each(one, todo, workers), start=1):
+        print(f"{i}/{len(todo)} {line}", flush=True)
 
 
 if __name__ == "__main__":
