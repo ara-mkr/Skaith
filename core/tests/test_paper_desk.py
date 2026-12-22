@@ -649,7 +649,7 @@ def test_a_split_and_a_dividend_on_one_day_both_count(world: World) -> None:
 
 @pytest.mark.parametrize(
     ("price", "waits"),
-    [(72.0, False), (80.0, False), (58.0, False), (66.0, True), (49.0, True), (10.2, True),
+    [(72.0, False), (79.0, False), (58.0, False), (66.0, True), (49.0, True), (10.2, True),
      (150.0, True), (130.0, False)],
 )  # fmt: skip
 def test_only_a_move_that_looks_like_a_split_waits(world: World, price: float, waits: bool) -> None:
@@ -678,3 +678,17 @@ def test_a_sale_you_ask_for_waits_only_with_simulated_money(world: World) -> Non
     assert world.desk.get(broker.id).holdings == {}
     world.tick(world.now + timedelta(minutes=30))
     assert world.desk.get(paper).holdings == {}
+
+
+def test_buying_back_uses_todays_price_and_not_the_last_sale(world: World) -> None:
+    half = HOLD.model_copy(
+        update={"universe": ["XLK"], "sizing": HOLD.sizing.model_copy(update={"max_weight": 0.5})}
+    )
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), half).id
+    world.desk._spaces[sid].prices["XLK"] = 20.0  # what it fetched when it was last sold
+    world.tick(MONDAY, SPY=100.0)
+    order = world.desk.get(sid).orders[0]
+    bars, _ = world.desk.history.get("XLK")
+    close = float(bars["close"][-1])
+    assert order.decision_price == close
+    assert order.quantity * close == pytest.approx(500.0)

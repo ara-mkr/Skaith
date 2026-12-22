@@ -178,3 +178,10 @@
 - **A sale you ask for during that wait** goes through at once at a broker, who knows the right number of shares. With simulated money it
   waits too, because selling the old number of shares at the new price would record a loss that never happened.
 - **Limits:** money at a broker gets splits but not dividends, because the broker books its own. If the list cannot be read, ordinary trading goes on.
+
+## 2026-12-22: A fund younger than the oldest seal
+- **Problem:** ideas on fewer symbols can be sealed earlier, and the earliest seal binds the whole search. When one of the other
+  symbols was launched after that day, it had no prices left and the search crashed with a `KeyError`. An AI space then lost its whole
+  round, every hour, not just that market. Found by replaying an AI space started in March 2007.
+- **Fix:** the search says which symbol has no prices before the sealed period. An AI space skips that market with a note and carries on
+  with the others.

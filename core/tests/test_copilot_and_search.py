@@ -17,11 +17,11 @@ from helix.ai import builtin
 from helix.ai.copilot import Copilot, compare_with_holding, parse_action, unverified_numbers
 from helix.ai.providers.base import LLMResponse, Message
 from helix.audit.log import AuditLog
-from helix.data.history import HistoryStore
+from helix.data.history import HistoryStore, RawHistory
 from helix.research.catalog import CATALOG
 from helix.research.evidence import EvidenceLab
 from helix.research.jobs import Job, JobRunner
-from helix.research.search import SearchGoal, StrategySearch
+from helix.research.search import Entry, SearchGoal, StrategySearch
 from tests.test_evidence import NOW, noise_fetcher
 
 
@@ -221,6 +221,19 @@ def test_search_charges_for_every_attempt_and_picks_in_sample(tmp_path: Path) ->
         assert report.trials == len(found.attempts)
         assert report.pbo == found.pbo is not None
     assert StrategySearch(tmp_path, lab).get(found.id) == found
+
+
+def test_a_fund_younger_than_the_oldest_seal_is_refused_in_words(tmp_path: Path) -> None:
+    whole, young = noise_fetcher(5000), noise_fetcher(900)
+
+    def fetch(symbol: str) -> RawHistory:
+        return young(symbol) if symbol == "DBC" else whole(symbol)
+
+    lab = EvidenceLab(tmp_path, HistoryStore(tmp_path, fetcher=fetch, clock=lambda: NOW))
+    lab.evaluate(CATALOG["trend_200"])  # seals SPY on a day when DBC did not exist
+    ideas = [Entry(CATALOG["trend_200"], "textbook")]
+    with pytest.raises(ValueError, match="DBC"):
+        StrategySearch(tmp_path, lab).run(SearchGoal(attempts=8), entries=ideas)
 
 
 def wait_for(runner: JobRunner, job: Job, done: Callable[[Job], bool]) -> Job:
