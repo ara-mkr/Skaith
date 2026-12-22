@@ -144,3 +144,17 @@
 ## 2026-12-21 — New name
 - **quAIntitative** everywhere a person reads it. The Python package, `HELIX_` settings and the bundle identifier keep their names, so
   settings files, scripts and saved data keep working. An existing `Helix` data folder is used where it is.
+
+## 2026-12-21 — One branch, two systems, open source
+- **Branches:** the plan asked for a branch and a pull request per phase, and none had been merged, so 18 stacked branches piled up. All
+  are now in `main` with their history, and `AGENTS.md` says to merge each piece of work when it is done. Dependency updates arrive as one
+  monthly pull request.
+- **License:** MIT, which the package metadata already declared.
+- **Linux window:** Qt through PySide6. pywebview's default Qt bindings, PyQt, are GPL and may not be shipped here. PySide6 is LGPL, which
+  allows it as separate, replaceable library files. This is the one exception to "MIT, Apache-2.0 or BSD", and it covers shipping an
+  unmodified library, not copying code.
+- **Linux sandbox:** Ubuntu 24.04 blocks the sandbox of browser engines it does not know. The `.deb` installs a profile that allows it. The
+  plain archive turns the sandbox off instead, because the window only shows the app's own local pages.
+- **Releases** are built by GitHub from a version tag, never from someone's laptop. On Linux the build installs the package, opens a real
+  window and reads the page in it.
+- **Pricing** is a proposal in `docs/PRICING.md`. Nothing is for sale.

@@ -11,18 +11,27 @@ says so plainly when it succeeds. An AI that finds nothing good enough keeps its
 
 ![The report page](docs/images/report.jpg)
 
-## Get the Mac app
+## Get it
+
+Download the newest version from [Releases](https://github.com/ara-mkr/quAIntitative/releases/latest).
+
+**Mac (Apple silicon).** Open the `.dmg` and drag quAIntitative to Applications. The app is not signed with an Apple developer
+certificate, so macOS stops it the first time. Try to open it once, then go to System Settings, Privacy & Security, and press
+Open Anyway.
+
+**Ubuntu, Debian and relatives (x64).** Download the `.deb`, then:
 
 ```bash
-./desktop/build.sh
+sudo apt install ./quAIntitative-linux-x86_64.deb
 ```
 
-This makes `desktop/dist/quAIntitative.dmg`. Open it and drag quAIntitative to Applications. The app is not signed with an Apple
-developer certificate, so the first time you open it, right-click it and choose Open. Everything it stores is in
-`~/Library/Application Support/quAIntitative` (or `Helix`, if you used the app before it was renamed).
+**Other Linux (x64).** Unpack the `.tar.gz` and start `quAIntitative/quAIntitative`.
+
+Everything it stores is in one folder: `~/Library/Application Support/quAIntitative` on a Mac and `~/.local/share/quAIntitative` on
+Linux. If you used the app when it was called Helix, it keeps using that folder.
 
 Spaces trade only while the app is open. For round-the-clock running, use the server setup in
-[docs/RUNBOOK.md](docs/RUNBOOK.md).
+[docs/RUNBOOK.md](docs/RUNBOOK.md). To build the app yourself, run `./desktop/build.sh`.
 
 ## What it does
 
@@ -89,3 +98,13 @@ docker compose up --build                        # everything, as a server
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together, [docs/STRATEGIES.md](docs/STRATEGIES.md) for
 current results, [docs/SECURITY.md](docs/SECURITY.md) for the protections, and [AGENTS.md](AGENTS.md) for the rules every
 change must follow.
+
+## Free, and staying free
+
+The whole app is open source under the [MIT license](LICENSE). A paid cloud version that runs your spaces around the clock is
+[planned](docs/PRICING.md). It will not take anything away from this one.
+
+Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? See [SECURITY.md](SECURITY.md).
+
+This is research software, not financial advice, and its authors are not investment advisers. It is not affiliated with any exchange,
+broker, data source or AI company it connects to.

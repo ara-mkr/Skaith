@@ -1,6 +1,6 @@
 # quAIntitative Build Progress
 
-All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (#2 → #11).
+All **10 phases (0 → 9)** and everything after them are merged into `main`.
 
 | Phase | Branch | PR | Status |
 |---|---|---|---|
@@ -34,7 +34,7 @@ All **10 phases (0 → 9)** are implemented, tested, and pushed as stacked PRs (
 - The broker route has only been tested against a fake broker. It needs an Alpaca paper key and a few days of running before anyone relies on it.
 - Spaces have not yet run through a live market session.
 - The Mac app is not signed or notarised, which needs a paid Apple developer account.
-- Windows and Linux builds of the desktop app are untested.
+- The Windows build of the desktop app is untested. Linux is built and tested by GitHub on Ubuntu 22.04 only.
 - No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining

@@ -7,4 +7,5 @@ List every third-party project whose code is copied or adapted here, with its li
 | [tradingview/lightweight-charts](https://github.com/tradingview/lightweight-charts) | Apache-2.0 | Interactive canvas candlestick, volume, and overlay chart component on `/chart` (includes required TradingView attribution link). |
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | OFL-1.1 | Interface typeface, bundled with the built site. |
 | [pywebview](https://github.com/r0x0r/pywebview) | BSD-3-Clause | Native window of the desktop app. |
+| [Qt](https://www.qt.io/) and [Qt for Python](https://doc.qt.io/qtforpython-6/) | LGPL-3.0 | Window of the Linux app only. Shipped unmodified as separate library files in `_internal/PySide6`, which can be replaced. |
 | [LightGBM](https://github.com/microsoft/LightGBM) | MIT | Learned ranking strategy; bundled with the desktop app. |
