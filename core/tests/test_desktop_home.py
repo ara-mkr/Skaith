@@ -1,4 +1,4 @@
-"""The desktop app keeps finding records saved under its earlier names."""
+"""The desktop app: where records are found, and how big its window opens."""
 
 from __future__ import annotations
 
@@ -47,3 +47,12 @@ def test_older_records_are_used_where_they_are(
     # 1.1.0 preferred the oldest folder, so a computer with both has its records there.
     (home / first).mkdir()
     assert app.data_home() == home / first
+
+
+def test_the_window_fits_the_screen(app: ModuleType) -> None:
+    roomy = app.window_shape((1920, 1040))
+    assert (roomy["width"], roomy["height"], roomy["maximized"]) == (1380, 880, False)
+    # A 1366 x 768 laptop at 125% has less room than even the usual smallest size.
+    small = app.window_shape((1093, 574))
+    assert (small["width"], small["height"], small["maximized"]) == (1093, 574, True)
+    assert small["min_size"] == (900, 574)

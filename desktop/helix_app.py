@@ -20,6 +20,7 @@ from typing import Any
 APP_NAME = "Skaith"
 OLD_NAMES = ("Helix", "quAIntitative")  # earlier names, whose folders may hold records
 PREFERRED_PORT = 47615
+IDEAL_SIZE = (1380, 880)
 WINDOWS_ID = "Skaith.Desktop"  # the same as in windows/skaith.iss
 WEBVIEW2_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2/consumer/"
 TESTING = "--self-test" in sys.argv or "--window-test" in sys.argv
@@ -189,10 +190,36 @@ def prepare_windows() -> None:
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(WINDOWS_ID)  # type: ignore[attr-defined]
 
 
+def windows_room() -> tuple[int, int]:
+    """Free screen space without the taskbar, in the units that window sizes use."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+    area, get_work_area = wintypes.RECT(), 0x30
+    if not user32.SystemParametersInfoW(get_work_area, 0, ctypes.byref(area), 0):
+        return IDEAL_SIZE
+    scale = user32.GetDpiForSystem() / 96
+    return int((area.right - area.left) / scale), int((area.bottom - area.top) / scale)
+
+
+def window_shape(room: tuple[int, int]) -> dict[str, Any]:
+    """The ideal size, or the whole screen where that does not fit."""
+    width, height = (min(ideal, free) for ideal, free in zip(IDEAL_SIZE, room, strict=True))
+    return {
+        "width": width,
+        "height": height,
+        "min_size": (min(900, width), min(600, height)),
+        "maximized": (width, height) != IDEAL_SIZE,
+    }
+
+
 def windows_can_draw() -> bool:
     """Without Microsoft's WebView2 the window falls back to Internet Explorer, which cannot."""
     from webview.platforms import winforms
 
+    # The app is always dark, so its title bar is too, whatever the system's own theme.
+    winforms.BrowserView.BrowserForm.is_dark_theme = lambda _form: True
     if winforms.renderer == "edgechromium":
         return True
     logging.getLogger("helix").error("WebView2 is missing")
@@ -302,9 +329,7 @@ def main() -> int:
     window = webview.create_window(
         APP_NAME,
         f"http://127.0.0.1:{port}/",
-        width=1380,
-        height=880,
-        min_size=(900, 600),
+        **window_shape(windows_room() if sys.platform == "win32" else IDEAL_SIZE),
         background_color="#070b0a",
         text_select=True,
     )

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bell,
   CandlestickChart,
@@ -216,7 +216,11 @@ function useLiveNotices(unread: number | undefined) {
   }, [data, unread, toast]);
 }
 
+const never = () => () => {};
+const shortcutName = () => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K");
+
 function Frame({ children }: { children: React.ReactNode }) {
+  const shortcut = useSyncExternalStore(never, shortcutName, () => "");
   const path = usePathname();
   const { data, error, reload } = useApi<Overview>("/overview", 15_000);
   const [open, setOpen] = useState<"" | "palette" | "stop" | "notices">("");
@@ -285,7 +289,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           >
             <SearchIcon className="size-4" aria-hidden />
             <span className="hidden sm:inline">Search or ask</span>
-            <kbd className="ml-auto hidden font-sans text-[12px] sm:inline">⌘K</kbd>
+            <kbd className="ml-auto hidden font-sans text-[12px] sm:inline">{shortcut}</kbd>
           </button>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             {data && data.spaces > 0 && (

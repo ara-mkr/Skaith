@@ -178,6 +178,7 @@
 ## 2026-12-22 — Windows
 - **Window:** WebView2, which is part of Windows 11 and of most Windows 10 computers. Where it is missing the app says so and offers
   Microsoft's page, because the fallback is Internet Explorer, which cannot draw the interface.
+- **Fit:** the window takes the whole screen where its usual size does not fit, and its title bar is always dark like the app.
 - **Installer:** Inno Setup, for the current user only, so it needs no administrator. There is no plain `.zip`: Windows marks unpacked
   downloads as unsafe and then refuses to load the window's .NET libraries.
 - **Records** are in `%LOCALAPPDATA%\Skaith`. The roaming folder would copy the price history between computers at every sign-in.
