@@ -15,7 +15,7 @@ function Inner() {
   if (report) return <ReportView report={report} onChange={setReport} />;
   return (
     <Page title="Report">
-      {error || !id ? <ErrorNote retry={reload}>{error || "No report was chosen."}</ErrorNote> : <Loading label="Opening the report" />}
+      {error || !id ? <ErrorNote retry={reload}>{error || "No report was chosen."}</ErrorNote> : <Loading label="Opening the report" shape="report" />}
     </Page>
   );
 }

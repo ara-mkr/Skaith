@@ -36,7 +36,7 @@ function FirstSteps({ hasRuns }: { hasRuns: boolean }) {
 export default function DeskPage() {
   const { data, error, reload } = useApi<Overview>("/overview", 15_000);
   const [adding, setAdding] = useState(false);
-  if (!data) return <Page title="Desk">{error ? <ErrorNote retry={reload}>{error}</ErrorNote> : <Loading label="Opening the desk" />}</Page>;
+  if (!data) return <Page title="Desk">{error ? <ErrorNote retry={reload}>{error}</ErrorNote> : <Loading label="Opening the desk" shape="figure" />}</Page>;
   const funded = data.spaces > 0;
   const live = data.space_rows.some((s) => s.venue === "broker_live");
 
@@ -49,9 +49,9 @@ export default function DeskPage() {
       )}
       {funded ? (
         <>
-          <p className="type-wide text-[28px] leading-tight font-semibold">
+          <p className="type-wide text-hero font-medium tracking-[-0.03em]">
             {money(data.equity)}
-            <span className={cn("ml-3 text-lg", tone(data.day_pnl))}>{moneyChange(data.day_pnl)} today</span>
+            <span className={cn("ml-3 text-section", tone(data.day_pnl))}>{moneyChange(data.day_pnl)} today</span>
           </p>
           <p className="mt-1 text-soft">
             {Math.abs(data.total_pnl) < 0.005 ? (
@@ -94,7 +94,7 @@ export default function DeskPage() {
       ) : (
         <>
           <div className="mb-8 rounded-lg border border-line-strong bg-panel p-8">
-            <h2 className="type-wide max-w-[24ch] text-[30px] leading-tight font-semibold">Give an AI $100 and one job: grow it.</h2>
+            <h2 className="type-wide max-w-[24ch] text-figure font-medium">Give an AI $100 and one job: grow it.</h2>
             <p className="mt-3 max-w-[60ch] text-soft">
               It writes trading strategies, tests them on decades of real prices and trades the ones that hold up. If it loses the money, it is shut
               down for good. The money is simulated until a strategy earns more trust than that.
@@ -137,7 +137,7 @@ export default function DeskPage() {
                     </Link>{" "}
                     {e.text}
                   </span>
-                  <span className="shrink-0 text-[13px] text-muted">{ago(e.at)}</span>
+                  <span className="shrink-0 text-body text-muted">{ago(e.at)}</span>
                 </li>
               ))}
             </ul>
@@ -150,7 +150,7 @@ export default function DeskPage() {
                 <li key={r.id} className="border-b border-line last:border-0">
                   <Link href={`/report?id=${r.id}`} className="flex items-center justify-between gap-4 py-2 hover:bg-panel">
                     <span className="truncate">{r.name}</span>
-                    <span className="flex shrink-0 items-center gap-4 text-[13.5px]">
+                    <span className="flex shrink-0 items-center gap-4 text-body">
                       <span className="text-soft">Sharpe {ratio(r.sharpe)}</span>
                       <GradeMark grade={r.grade} className="w-36" />
                     </span>

@@ -16,11 +16,11 @@ export const STYLES: { id: StyleId; label: string; note: string }[] = [
 ];
 
 export function statusOf(s: AiSpaceRow): { text: string; cls: string } {
-  if (s.status === "dead") return { text: "Shut down", cls: "text-down" };
-  if (s.status === "cashed_out") return { text: "Cashed out", cls: "text-muted" };
-  if (s.status === "paused") return { text: "Paused", cls: "text-muted" };
-  if (s.stage) return { text: "Thinking", cls: "text-strategy" };
-  if (s.invested > 0) return { text: "Trading", cls: "text-up" };
-  if (s.strategies.length) return { text: "Waiting for its moment", cls: "text-soft" };
-  return { text: "Waiting in cash", cls: "text-soft" };
+  if (s.status === "dead") return { text: "Shut down", cls: "dot text-down [--dot:var(--down)]" };
+  if (s.status === "cashed_out") return { text: "Cashed out", cls: "dot text-muted" };
+  if (s.status === "paused") return { text: "Paused", cls: "dot text-muted" };
+  if (s.stage) return { text: "Thinking", cls: "dot text-ink [--dot:var(--ink)]" };
+  if (s.invested > 0) return { text: "Trading", cls: "dot text-soft [--dot:var(--brand)]" };
+  if (s.strategies.length) return { text: "Waiting for its moment", cls: "dot text-soft" };
+  return { text: "Waiting in cash", cls: "dot text-soft" };
 }

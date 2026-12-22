@@ -69,7 +69,7 @@ export default function ResearchPage() {
               <li key={s.id} className="flex gap-4 border-b border-line py-4">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{s.spec.name}</p>
-                  <p className="mt-0.5 text-[13.5px] text-soft">{s.spec.thesis}</p>
+                  <p className="mt-0.5 text-body text-soft">{s.spec.thesis}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button small onClick={() => test({ strategy_id: s.id })} disabled={active}>
                       Test
@@ -78,7 +78,7 @@ export default function ResearchPage() {
                       Edit a copy
                     </Button>
                     {s.latest_run && (
-                      <Link href={`/report?id=${s.latest_run.id}`} className="ml-1 text-[13.5px] hover:underline">
+                      <Link href={`/report?id=${s.latest_run.id}`} className="ml-1 text-body hover:underline">
                         <GradeMark grade={s.latest_run.grade} />
                       </Link>
                     )}
@@ -111,12 +111,12 @@ export default function ResearchPage() {
                 <Link href={`/search?id=${s.id}`} className="flex items-baseline justify-between gap-6 py-3 hover:bg-panel">
                   <span className="min-w-0">
                     <span className="font-medium">{s.met_goal ? "Found a candidate" : "Nothing good enough"}</span>
-                    <span className="ml-3 text-[13.5px] text-soft">
+                    <span className="ml-3 text-body text-soft">
                       {s.attempts} ideas on {s.symbols.slice(0, 4).join(", ")}
                       {s.symbols.length > 4 && ` and ${s.symbols.length - 4} more`}
                     </span>
                   </span>
-                  <span className="shrink-0 text-[13px] text-muted">{ago(s.created_at)}</span>
+                  <span className="shrink-0 text-body text-muted">{ago(s.created_at)}</span>
                 </Link>
               </li>
             ))}

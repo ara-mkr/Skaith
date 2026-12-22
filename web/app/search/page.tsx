@@ -57,7 +57,7 @@ function Inner() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[13px] text-muted">Greyed ideas score no better than luck would.</p>
+        <p className="mt-2 text-body text-muted">Greyed ideas score no better than luck would.</p>
       </Section>
     </Page>
   );

@@ -82,7 +82,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
             {pair ? (
               <div>
                 <ModelPicker label="Second model" ai={settings.ai} value={partner} empty="Choose one" onChange={setPartner} />
-                <p className="mt-2 text-[13px] text-muted">
+                <p className="mt-2 text-body text-muted">
                   Each writes its own strategies without seeing the other&apos;s. Either can veto what the other likes.{" "}
                   <button type="button" className="text-soft underline underline-offset-4" onClick={() => setPair(false)}>
                     Use one model
@@ -101,10 +101,10 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
           <legend className="mb-2 font-semibold">How hard it pushes</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {STYLES.map((o) => (
-              <label key={o.id} className={cn("cursor-pointer rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-ink", style === o.id ? "border-ink bg-raised" : "border-line-strong hover:bg-raised/60")}>
+              <label key={o.id} className={cn("rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-ink", style === o.id ? "border-ink bg-raised" : "border-line-strong hover:bg-raised/60")}>
                 <input type="radio" name="style" className="sr-only" checked={style === o.id} onChange={() => setStyle(o.id)} />
                 <span className="block font-medium">{o.label}</span>
-                <span className="block text-[13px] text-muted">{o.note}</span>
+                <span className="block text-body text-muted">{o.note}</span>
               </label>
             ))}
           </div>

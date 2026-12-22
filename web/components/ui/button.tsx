@@ -4,19 +4,22 @@ import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/format";
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  look?: "primary" | "plain" | "quiet" | "danger" | "seal";
+  look?: "primary" | "plain" | "quiet" | "danger" | "destroy" | "seal";
   small?: boolean;
   busy?: boolean;
 };
 
 export function buttonClass(look: ButtonProps["look"] = "plain", small = false): string {
   return cn(
-    "inline-flex shrink-0 items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors disabled:opacity-45",
-    small ? "h-7 px-2.5 text-[13px]" : "h-9 px-4 text-sm",
-    look === "primary" && "bg-ink text-ground hover:bg-white",
-    look === "plain" && "border border-line-strong text-ink hover:bg-raised",
-    look === "quiet" && "text-soft hover:bg-raised hover:text-ink",
-    look === "danger" && "border border-down/50 text-down hover:bg-down/10",
+    // Hover arrives at once and leaves over 100ms.
+    "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-[background-color,color,filter] duration-100 hover:duration-0 disabled:pointer-events-none disabled:opacity-45",
+    small ? "h-7 px-2" : "h-8 px-4",
+    look === "primary" && "bg-brand text-on-brand hover:brightness-110 active:brightness-90",
+    look === "plain" && "border border-line-strong text-ink hover:bg-raised active:bg-panel",
+    look === "quiet" && "text-soft hover:bg-raised hover:text-ink active:bg-panel",
+    // "danger" is a destructive action at rest; "destroy" is the button that does it, inside a confirmation.
+    look === "danger" && "border border-line-strong text-down hover:bg-down/10 active:bg-down/15",
+    look === "destroy" && "bg-down text-ground hover:brightness-110 active:brightness-90",
     look === "seal" && "bg-seal text-ground hover:brightness-110",
   );
 }

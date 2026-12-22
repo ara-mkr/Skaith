@@ -42,7 +42,7 @@ export default function SpacesPage() {
           <AiSpaceCards rows={pots.data.missions} />
         ) : (
           <div className="rounded-lg border border-line px-6 py-10">
-            <p className="type-wide text-base font-semibold">No AI has any money yet</p>
+            <p className="type-wide text-section font-semibold">No AI has any money yet</p>
             <p className="mt-1 max-w-[60ch] text-soft">Start one with $100 and watch it work. Start several with different models to see which one is better at this.</p>
             <Button look="primary" className="mt-4" onClick={() => setAdding(true)}>
               Give an AI some money
@@ -69,7 +69,7 @@ export default function SpacesPage() {
             {lessons.data.lessons.map((l) => (
               <li key={l.at} className="border-b border-line py-3">
                 <p>{l.lesson}</p>
-                <p className="text-[13px] text-muted">
+                <p className="text-body text-muted">
                   {l.strategy}. {l.reason}. {ago(l.at)}
                 </p>
               </li>

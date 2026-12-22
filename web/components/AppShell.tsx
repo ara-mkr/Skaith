@@ -85,7 +85,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         }}
         placeholder="A page, a ticker, or a question"
         aria-label="Search"
-        className="h-11 w-full rounded-md border border-line-strong bg-ground px-3 text-base placeholder:text-muted focus:outline-none"
+        className="h-11 w-full rounded-md border border-line-strong bg-ground px-3 text-section placeholder:text-muted focus:outline-none"
       />
       <ul className="mt-2">
         {options.map((o, i) => (
@@ -97,7 +97,7 @@ function Palette({ onClose }: { onClose: () => void }) {
               className={cn("flex w-full items-center justify-between rounded-md px-3 py-2 text-left", i === at && "bg-raised")}
             >
               <span className="truncate">{o.label}</span>
-              <span className="text-[13px] text-muted">{o.note}</span>
+              <span className="text-body text-muted">{o.note}</span>
             </button>
           </li>
         ))}
@@ -148,7 +148,7 @@ function StopDialog({ halted, reason, onClose, onChange }: { halted: boolean; re
             <Button look="danger" busy={busy === "flatten"} onClick={() => run("flatten")}>
               Stop and sell everything
             </Button>
-            <Button look="primary" busy={busy === "halt"} onClick={() => run("halt")}>
+            <Button look="destroy" busy={busy === "halt"} onClick={() => run("halt")}>
               Stop, keep holdings
             </Button>
           </div>
@@ -185,9 +185,9 @@ function Notices({ onClose }: { onClose: () => void }) {
                   n.title
                 )}
               </span>
-              <span className="shrink-0 text-[13px] text-muted">{ago(n.at)}</span>
+              <span className="shrink-0 text-body text-muted">{ago(n.at)}</span>
             </div>
-            {n.body && <p className="text-[13.5px] text-soft">{n.body}</p>}
+            {n.body && <p className="text-body text-soft">{n.body}</p>}
           </li>
         ))}
       </ul>
@@ -251,7 +251,7 @@ function Frame({ children }: { children: React.ReactNode }) {
                 aria-current={isActive(path, href) ? "page" : undefined}
                 className={cn(
                   "flex h-9 items-center gap-3 rounded-md px-3 font-medium transition-colors",
-                  isActive(path, href) ? "bg-raised text-ink [&_svg]:text-brand" : "text-muted hover:text-ink",
+                  isActive(path, href) ? "bg-raised text-ink" : "text-muted hover:text-ink",
                 )}
               >
                 <Icon className="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden />
@@ -260,7 +260,7 @@ function Frame({ children }: { children: React.ReactNode }) {
             </li>
           ))}
         </ul>
-        <div className="hidden px-5 text-[13px] lg:block">
+        <div className="hidden px-5 text-body lg:block">
           {error ? (
             <p className="text-down">{error}</p>
           ) : data ? (
@@ -281,19 +281,19 @@ function Frame({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setOpen("palette")}
             aria-label="Search or ask"
-            className="flex h-8 max-w-sm items-center gap-2 rounded-md border border-line px-2 text-[13.5px] sm:w-full sm:px-3 text-muted hover:border-line-strong hover:text-soft"
+            className="flex h-8 max-w-sm items-center gap-2 rounded-md border border-line px-2 text-body sm:w-full sm:px-3 text-muted hover:border-line-strong hover:text-soft"
           >
             <SearchIcon className="size-4" aria-hidden />
             <span className="hidden sm:inline">Search or ask</span>
-            <kbd className="ml-auto hidden font-sans text-[12px] sm:inline">⌘K</kbd>
+            <kbd className="ml-auto hidden font-sans text-meta sm:inline">⌘K</kbd>
           </button>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             {data && data.spaces > 0 && (
-              <span className="hidden text-[13.5px] sm:inline">
+              <span className="hidden text-body sm:inline">
                 {money(data.equity)} <span className={tone(data.day_pnl)}>{moneyChange(data.day_pnl)} today</span>
               </span>
             )}
-            <span className={cn("rounded px-2 py-0.5 text-[13px] font-medium", hasLive ? "bg-down/15 text-down" : "bg-raised text-soft")}>
+            <span className={cn("rounded px-2 py-0.5 text-body font-medium", hasLive ? "bg-down/15 text-down" : "bg-raised text-soft")}>
               {hasLive ? "Real money" : "Paper"}
             </span>
             <button

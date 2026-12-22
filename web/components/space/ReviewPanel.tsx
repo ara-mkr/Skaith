@@ -11,7 +11,7 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
     return (
       <div className="rounded-lg border border-down/50 p-5">
         <p className="type-wide font-semibold">Stopped itself. {space.status_reason}</p>
-        <p className="working mt-1 text-soft">Working out what went wrong and testing possible fixes.</p>
+        <p className="mt-1 text-soft">Working out what went wrong and testing possible fixes.</p>
         <Button small look="quiet" className="mt-3" onClick={onReview}>
           Run the review again
         </Button>
@@ -21,7 +21,7 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
   return (
     <div className="rounded-lg border border-line-strong bg-panel p-6">
       <p className="text-soft">Stopped itself. {space.status_reason}</p>
-      <h2 className="type-wide mt-1 text-lg font-semibold">{r.headline}</h2>
+      <h2 className="type-wide mt-1 text-section font-semibold">{r.headline}</h2>
       <p className="mt-1 max-w-[70ch] text-soft">{r.explanation}</p>
       <div className="mt-5 grid gap-8 md:grid-cols-2">
         <div>
@@ -41,8 +41,8 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
               <li key={m}>{m}</li>
             ))}
           </ul>
-          <p className="mt-3 border-l-2 border-brand pl-3">{r.lesson}</p>
-          <p className="mt-2 text-[13px] text-muted">Figures come from recorded trades. Written by {r.written_by}.</p>
+          <p className="mt-3">{r.lesson}</p>
+          <p className="mt-2 text-body text-muted">Figures come from recorded trades. Written by {r.written_by}.</p>
         </div>
       </div>
       <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
@@ -60,7 +60,7 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
             Restart anyway
           </Button>
         )}
-        {r.replacement_name && <span className="text-[13.5px] text-muted">{r.replacement_name}</span>}
+        {r.replacement_name && <span className="text-body text-muted">{r.replacement_name}</span>}
       </div>
     </div>
   );

@@ -95,7 +95,7 @@ function Inner() {
             <li key={c.id}>
               <Link href={`/copilot?id=${c.id}`} className={cn("block rounded-md px-3 py-1.5", c.id === id ? "bg-raised" : "text-soft hover:text-ink")}>
                 <span className="block truncate">{c.title}</span>
-                <span className="text-[12.5px] text-muted">{ago(c.updated_at)}</span>
+                <span className="text-meta text-muted">{ago(c.updated_at)}</span>
               </Link>
             </li>
           ))}
@@ -106,7 +106,7 @@ function Inner() {
           <div className="mx-auto max-w-3xl space-y-8 px-6 py-8">
             {!convo ? (
               <div className="pt-[12vh]">
-                <h1 className="type-wide text-2xl font-semibold">Describe an idea. It gets tested.</h1>
+                <h1 className="type-wide text-figure font-medium">Describe an idea. It gets tested.</h1>
                 <p className="mt-2 max-w-[60ch] text-soft">
                   The copilot turns plain words into exact rules, runs them on real history and tells you where they break. It can do
                   research only. It cannot place orders or move money.
@@ -161,7 +161,7 @@ function Inner() {
             </button>
           </div>
           {ai && (
-            <p className="mt-2 text-[13px] text-muted">
+            <p className="mt-2 text-body text-muted">
               {builtin ? "No AI model is connected, so this is the simpler built-in assistant. " : `Using ${ai.active.model}. `}
               <Link href="/settings" className="underline underline-offset-2 hover:text-ink">
                 {builtin ? "Connect a model" : "Change"}

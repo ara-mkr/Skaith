@@ -7,7 +7,7 @@ import { RangeStrip, TimeChart } from "@/components/charts";
 import { Rules } from "@/components/Rules";
 import { STATUS, VENUES } from "@/components/SpaceTable";
 import { useToast } from "@/components/ToastProvider";
-import { Button, Dialog, ErrorNote, GradeMark, Loading, Page, Section, buttonClass, table } from "@/components/ui";
+import { Button, Dialog, ErrorNote, GradeMark, Loading, Menu, Page, Section, buttonClass, table } from "@/components/ui";
 import { ApiError, del, post, type SpaceDetail } from "@/lib/api";
 import { ago, cn, moment, money, moneyChange, pct, pctChange, price, quantity, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -35,7 +35,7 @@ function Inner() {
     }
     setAsk("");
   }
-  if (!s) return <Page title="Space">{error || !id ? <ErrorNote retry={reload}>{error || "No space was chosen."}</ErrorNote> : <Loading />}</Page>;
+  if (!s) return <Page title="Space">{error || !id ? <ErrorNote retry={reload}>{error || "No space was chosen."}</ErrorNote> : <Loading shape="figure" />}</Page>;
 
   return (
     <Page
@@ -53,20 +53,21 @@ function Inner() {
               Resume
             </Button>
           )}
-          {!s.mission_id && s.holdings.length > 0 && <Button onClick={() => setAsk("sell")}>Sell everything</Button>}
-          {!s.mission_id && s.status !== "running" && !s.holdings.length && (
-            <Button look="danger" onClick={() => setAsk("remove")}>
-              Remove
-            </Button>
-          )}
-          {s.venue !== "broker_live" && <Button onClick={() => setLive(true)}>Real money</Button>}
+          <Menu
+            label="More actions"
+            items={[
+              ...(s.venue !== "broker_live" ? [{ label: "Real money…", onSelect: () => setLive(true) }] : []),
+              ...(!s.mission_id && s.holdings.length > 0 ? [{ label: "Sell everything…", destructive: true, onSelect: () => setAsk("sell") }] : []),
+              ...(!s.mission_id && s.status !== "running" && !s.holdings.length ? [{ label: "Remove space…", destructive: true, onSelect: () => setAsk("remove") }] : []),
+            ]}
+          />
         </>
       }
     >
       <ErrorNote>{problem}</ErrorNote>
-      <p className="type-wide text-[28px] leading-tight font-semibold">
+      <p className="type-wide text-figure font-medium">
         {money(s.equity)}
-        <span className={cn("ml-3 text-lg", tone(s.equity - s.capital))}>
+        <span className={cn("ml-3 text-section", tone(s.equity - s.capital))}>
           {moneyChange(s.equity - s.capital)} ({pctChange(s.total_return)})
         </span>
       </p>
@@ -112,7 +113,7 @@ function Inner() {
           <LimitBar label="Lost today" used={-s.day_return} limit={s.limits.max_daily_loss} />
           {s.tracking && (
             <div>
-              <p className="text-[13.5px] text-soft">{s.tracking.in_range === null ? "Compared with the backtest" : s.tracking.summary}</p>
+              <p className="text-body text-soft">{s.tracking.in_range === null ? "Compared with the backtest" : s.tracking.summary}</p>
               {s.tracking.expected_low !== undefined && s.tracking.expected_high !== undefined ? (
                 <RangeStrip
                   low={s.tracking.expected_low}
@@ -122,7 +123,7 @@ function Inner() {
                   format={(v) => pctChange(v)}
                 />
               ) : (
-                <p className="text-[13.5px] text-muted">{s.tracking.summary}</p>
+                <p className="text-body text-muted">{s.tracking.summary}</p>
               )}
             </div>
           )}
@@ -193,7 +194,7 @@ function Inner() {
         <Section title="Log">
           <ul className="max-h-80 space-y-2 overflow-y-auto pr-2">
             {s.events.map((e, i) => (
-              <li key={i} className="flex justify-between gap-4 text-[13.5px]">
+              <li key={i} className="flex justify-between gap-4 text-body">
                 <span className={e.kind === "halt" ? "text-down" : e.kind === "warning" ? "text-warn" : "text-soft"}>{e.text}</span>
                 <span className="shrink-0 text-muted">{moment(e.at)}</span>
               </li>
@@ -251,7 +252,7 @@ function Inner() {
             <Button look="quiet" onClick={() => setAsk("")}>
               Keep holdings
             </Button>
-            <Button look="danger" onClick={() => act("liquidate", {}, "Selling everything")}>
+            <Button look="destroy" onClick={() => act("liquidate", {}, "Selling everything")}>
               Sell everything
             </Button>
           </div>
@@ -265,7 +266,7 @@ function Inner() {
               Keep
             </Button>
             <Button
-              look="danger"
+              look="destroy"
               onClick={() =>
                 del(`/spaces/${s.id}`)
                   .then(() => router.push("/spaces"))

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Rules } from "@/components/Rules";
-import { Button, Dialog, Field, inputClass } from "@/components/ui";
+import { Button, Dialog, Field, Select, inputClass } from "@/components/ui";
 import { post, type Spec } from "@/lib/api";
 import { Conditions } from "./Conditions";
 import { fraction, percent } from "./percent";
@@ -75,19 +75,31 @@ export function StrategyEditor({ start, onClose, onTest }: { start: Spec; onClos
             <input type="number" className={inputClass} placeholder="None" value={percent(spec.sizing.target_volatility)} onChange={(e) => patch({ sizing: { ...spec.sizing, target_volatility: fraction(e.target.value) } })} />
           </Field>
           <Field label="Review">
-            <select className={inputClass} value={spec.rebalance} onChange={(e) => patch({ rebalance: e.target.value as Spec["rebalance"] })}>
-              <option value="daily">Every day</option>
-              <option value="weekly">Every week</option>
-              <option value="monthly">Every month</option>
-            </select>
+            <Select
+              label="Rebalance"
+              className="w-full"
+              value={spec.rebalance}
+              onChange={(rebalance) => patch({ rebalance })}
+              options={[
+                { id: "daily", label: "Every day" },
+                { id: "weekly", label: "Every week" },
+                { id: "monthly", label: "Every month" },
+              ]}
+            />
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-4">
           <Field label="Position sizes">
-            <select className={inputClass} value={spec.sizing.method} onChange={(e) => patch({ sizing: { ...spec.sizing, method: e.target.value as "equal" } })}>
-              <option value="equal">Equal</option>
-              <option value="inverse_vol">Smaller when riskier</option>
-            </select>
+            <Select
+              label="Position size"
+              className="w-full"
+              value={spec.sizing.method}
+              onChange={(method) => patch({ sizing: { ...spec.sizing, method } })}
+              options={[
+                { id: "equal", label: "Equal" },
+                { id: "inverse_vol", label: "Smaller when riskier" },
+              ]}
+            />
           </Field>
           <label className="flex items-end gap-2.5 pb-2 sm:col-span-3">
             <input

@@ -6,7 +6,7 @@ export function LimitBar({ label, used, limit }: { label: string; used: number; 
   const share = Math.min(1, Math.max(0, used) / limit);
   return (
     <div>
-      <div className="flex justify-between text-[13.5px]">
+      <div className="flex justify-between text-body">
         <span className="text-soft">{label}</span>
         <span>
           {pct(Math.max(0, used))} <span className="text-muted">of {pct(limit, 0)}</span>

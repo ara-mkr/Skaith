@@ -15,12 +15,12 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[13px] font-medium text-soft">{label}</span>
+      <span className="mb-1 block text-body font-medium text-soft">{label}</span>
       {children}
       {error ? (
-        <span className="mt-1 block text-[13px] text-down">{error}</span>
+        <span className="mt-1 block text-body text-down">{error}</span>
       ) : (
-        hint && <span className="mt-1 block text-[13px] text-muted">{hint}</span>
+        hint && <span className="mt-1 block text-body text-muted">{hint}</span>
       )}
     </label>
   );
@@ -28,6 +28,6 @@ export function Field({
 
 /** Without a width, for inputs that set their own. */
 export const inputBase =
-  "h-9 rounded-md border border-line-strong bg-ground px-3 text-sm text-ink placeholder:text-muted focus:border-ink focus:outline-none";
+  "h-8 rounded-md border border-line-strong bg-raised px-3 text-body text-ink placeholder:text-muted focus:border-ink focus:outline-none";
 
 export const inputClass = `${inputBase} w-full`;

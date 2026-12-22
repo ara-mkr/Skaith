@@ -11,20 +11,20 @@ export function Message({ m }: { m: ChatMessage }) {
   return (
     <div className="max-w-[68ch] space-y-3">
       {m.steps.map((s, i) => (
-        <p key={i} className="flex items-center gap-2 text-[13.5px] text-muted">
+        <p key={i} className="flex items-center gap-2 text-body text-muted">
           {s.status === "running" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : s.status === "done" ? <Check className="size-3.5 text-up" aria-hidden /> : <X className="size-3.5 text-down" aria-hidden />}
           <span className="text-soft">{s.label}</span>
           {s.detail && <span className="truncate">{s.detail}</span>}
         </p>
       ))}
-      {m.status === "working" && !m.steps.length && <p className="working text-muted">Thinking</p>}
+      {m.status === "working" && !m.steps.length && <p className="text-muted">Starting</p>}
       {m.text && (
         <div className={m.status === "failed" ? "text-down" : "text-soft"}>
           <Prose text={m.text} />
         </div>
       )}
       {m.unverified.length > 0 && (
-        <p className="border-l-2 border-warn pl-3 text-[13.5px] text-warn">
+        <p className="border-l-2 border-warn pl-3 text-body text-warn">
           {m.unverified.join(", ")} {m.unverified.length > 1 ? "do" : "does"} not appear in any test result. Do not rely on {m.unverified.length > 1 ? "them" : "it"}.
         </p>
       )}
@@ -32,7 +32,7 @@ export function Message({ m }: { m: ChatMessage }) {
         <ReportCard key={id} id={id} />
       ))}
       {m.search_ids.map((id) => (
-        <Link key={id} href={`/search?id=${id}`} className="block text-[13.5px] font-medium hover:underline">
+        <Link key={id} href={`/search?id=${id}`} className="block text-body font-medium hover:underline">
           See every idea it tried
         </Link>
       ))}

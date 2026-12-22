@@ -112,7 +112,7 @@ export function TimeChart({
 
   return (
     <figure>
-      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px]">
+      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
         <span className="flex flex-wrap gap-x-5">
           {series.map((s) => (
             <span key={s.key} className="inline-flex items-baseline gap-2 text-soft">
@@ -234,7 +234,7 @@ export function YearBars({
   const every = Math.ceil(34 / Math.max(slot, 1));
   return (
     <figure>
-      <figcaption className="mb-1 flex justify-between text-[13px] text-soft">
+      <figcaption className="mb-1 flex justify-between text-body text-soft">
         <span className="flex gap-5">
           {names.map((n, i) => (
             <span key={n} className="inline-flex items-center gap-2">
@@ -297,7 +297,7 @@ export function MonthGrid({ rows }: { rows: { year: number; month: number; strat
   const scale = Math.max(0.01, ...rows.map((r) => Math.abs(r.strategy)).sort((a, b) => a - b).slice(0, Math.ceil(rows.length * 0.95)).slice(-1));
   return (
     <div className="overflow-x-auto">
-      <table className="type-narrow w-full min-w-[640px] border-separate border-spacing-[2px] text-center text-[12px]">
+      <table className="type-narrow w-full min-w-[640px] border-separate border-spacing-[2px] text-center text-meta">
         <thead className="text-muted">
           <tr>
             <th className="w-12 text-left font-medium">Year</th>
@@ -413,7 +413,7 @@ export function RangeStrip({ low, mid, high, now, format }: { low: number; mid: 
           <div className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-panel bg-ink" style={{ left: at(now) }} />
         )}
       </div>
-      <div className="flex justify-between text-[12.5px] text-muted">
+      <div className="flex justify-between text-meta text-muted">
         <span>{format(low)}</span>
         <span>{format(mid)} typical</span>
         <span>{format(high)}</span>
@@ -456,7 +456,7 @@ export function FanChart({
   const f = fan[at];
   return (
     <figure>
-      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px]">
+      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
         <span className="flex flex-wrap gap-x-5 text-soft">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="h-[3px] w-4 rounded-full bg-strategy" /> Middle <b className="font-semibold text-ink">{format(f.p50 * start)}</b>
@@ -553,7 +553,7 @@ export function IdeaMap({ ideas }: { ideas: { name: string; mine: boolean; winne
   const h = hover === null ? null : ideas[hover];
   return (
     <figure>
-      <figcaption className="mb-1 flex min-h-5 flex-wrap justify-between gap-x-6 text-[13px] text-soft">
+      <figcaption className="mb-1 flex min-h-5 flex-wrap justify-between gap-x-6 text-body text-soft">
         <span className="flex gap-5">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="size-2.5 rounded-full bg-strategy" /> Written by its models

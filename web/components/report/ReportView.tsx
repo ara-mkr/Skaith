@@ -38,8 +38,8 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
     >
       <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div>
-          <GradeMark grade={report.verdict.grade} className="text-sm" />
-          <p className="type-wide mt-1 text-xl leading-snug font-semibold">{report.verdict.headline}</p>
+          <GradeMark grade={report.verdict.grade} className="text-body" />
+          <p className="type-wide mt-1 text-figure font-semibold">{report.verdict.headline}</p>
           <p className="mt-1 max-w-[62ch] text-soft">{report.verdict.summary}</p>
           {h && (
             <p className={cn("mt-3 max-w-[62ch] border-l-2 border-seal pl-3", h.passed ? "text-ink" : "text-soft")}>{h.summary}</p>
@@ -71,9 +71,9 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
                 <summary className="flex list-none items-center gap-3 py-2.5">
                   <PassMark passed={c.passed} critical={c.critical} />
                   <span className="min-w-0 flex-1">{c.label}</span>
-                  <span className="type-narrow text-right text-[13.5px] text-soft">{c.value}</span>
+                  <span className="type-narrow text-right text-body text-soft">{c.value}</span>
                 </summary>
-                <p className="pb-3 pl-7 text-[13.5px] text-muted">
+                <p className="pb-3 pl-7 text-body text-muted">
                   Needs {c.threshold}. {c.why}
                 </p>
               </details>
@@ -189,7 +189,7 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
       </Section>
 
       <Section title="How this was made">
-        <p className="max-w-[80ch] text-[13.5px] text-muted">
+        <p className="max-w-[80ch] text-body text-muted">
           Dividend-adjusted daily closes from {report.data[0]?.source}, {day(report.start)} to {day(report.end)}. Decisions use closed days
           only and fill at the next open with fees, spread and market impact. Cash earns nothing. Prices {report.data_fingerprint}, strategy{" "}
           {report.spec_fingerprint}, engine {report.engine_version}. The same inputs always give the same report.

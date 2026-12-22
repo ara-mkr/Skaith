@@ -13,7 +13,7 @@ export function StatRows({ mine, other, names }: { mine: Stats; other: Stats; na
     ["Longest time under water", `${(mine.longest_drawdown_days / 365).toFixed(1)} years`, `${(other.longest_drawdown_days / 365).toFixed(1)} years`],
   ];
   return (
-    <table className="type-narrow w-full text-[14px]">
+    <table className="type-narrow w-full text-body">
       <thead className="text-muted">
         <tr>
           <th />

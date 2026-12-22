@@ -41,7 +41,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             <div className="min-w-0 flex-1">
               <p className="font-medium">{t.title}</p>
-              {t.body && <p className="text-[13px] text-soft">{t.body}</p>}
+              {t.body && <p className="text-body text-soft">{t.body}</p>}
             </div>
             <button type="button" aria-label="Dismiss" onClick={() => drop(t.id)} className="self-start text-muted hover:text-ink">
               <X className="size-4" />

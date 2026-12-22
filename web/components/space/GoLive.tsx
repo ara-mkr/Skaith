@@ -42,7 +42,7 @@ export function GoLive({ space, onClose }: { space: SpaceDetail; onClose: () => 
               <PassMark passed={c.passed} />
             </span>
             <span className="flex-1">{c.label}</span>
-            <span className="max-w-[45%] text-right text-[13.5px] text-muted">{c.detail}</span>
+            <span className="max-w-[45%] text-right text-body text-muted">{c.detail}</span>
           </li>
         ))}
       </ul>
@@ -65,7 +65,7 @@ export function GoLive({ space, onClose }: { space: SpaceDetail; onClose: () => 
             <input type="password" autoComplete="off" className={inputClass} value={passcode} required onChange={(e) => setPasscode(e.target.value)} />
           </Field>
           <ErrorNote>{failed}</ErrorNote>
-          <Button look="danger" type="submit" busy={busy} disabled={phrase !== data.phrase}>
+          <Button look="destroy" type="submit" busy={busy} disabled={phrase !== data.phrase}>
             Start trading real money
           </Button>
         </form>

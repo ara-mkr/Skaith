@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Dialog, ErrorNote, Field, GradeMark, inputClass } from "@/components/ui";
+import { Button, Dialog, ErrorNote, Field, GradeMark, Select, inputClass } from "@/components/ui";
 import { post, type AppSettings, type Grade, type SpaceDetail } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 
@@ -64,7 +64,7 @@ export function FundDialog({ runId, name, grade, stocks, onClose }: { runId: str
             <input className={inputClass} type="number" min={1} max={90} value={daily} required onChange={(e) => setDaily(e.target.value)} />
           </Field>
         </div>
-        <p className="text-[13px] text-muted">
+        <p className="text-body text-muted">
           Reaching either one sells everything and stops the space. Its losses are then reviewed before it can trade again.
         </p>
         <label className="flex items-center gap-2.5">
@@ -73,10 +73,16 @@ export function FundDialog({ runId, name, grade, stocks, onClose }: { runId: str
         </label>
         {brokerReady && (
           <Field label="Where orders go">
-            <select className={inputClass} value={venue} onChange={(e) => setVenue(e.target.value as typeof venue)}>
-              <option value="simulated">Built-in simulator</option>
-              <option value="broker_paper">Your Alpaca paper account</option>
-            </select>
+            <Select
+              label="Trade with"
+              className="w-full"
+              value={venue}
+              onChange={setVenue}
+              options={[
+                { id: "simulated", label: "Built-in simulator" },
+                { id: "broker_paper", label: "Your Alpaca paper account" },
+              ]}
+            />
           </Field>
         )}
         <ErrorNote>{error}</ErrorNote>

@@ -11,8 +11,7 @@ import {
   type IndicatorState,
   type UserLevel,
 } from "@/components/chart/ChartPane";
-import { Spark } from "@/components/charts";
-import { Button, Tabs } from "@/components/ui";
+import { Button, Select, Tabs } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { cn, pctChange, price, tone } from "@/lib/format";
@@ -148,10 +147,10 @@ export function TradingChart() {
         >
           <input
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => setDraft(e.target.value.toUpperCase())}
             placeholder={pane.symbol}
             aria-label="Symbol"
-            className="h-7 w-28 rounded-md border border-line-strong bg-ground px-2.5 font-semibold uppercase placeholder:text-ink focus:border-ink focus:outline-none"
+            className="h-7 w-28 rounded-md border border-line-strong bg-ground px-2.5 font-semibold placeholder:text-ink focus:border-ink focus:outline-none"
           />
         </form>
         <Tabs label="Bar size" value={pane.timeframe} onChange={(timeframe) => patch(active, { timeframe })} options={FRAMES.map((f) => ({ id: f, label: f }))} />
@@ -165,7 +164,7 @@ export function TradingChart() {
           ]}
         />
         <details className="relative">
-          <summary className="flex h-7 list-none items-center gap-1 rounded-md border border-line-strong px-2.5 text-[13px] font-medium hover:bg-raised">
+          <summary className="flex h-7 list-none items-center gap-1 rounded-md border border-line-strong px-2.5 text-body font-medium hover:bg-raised">
             Indicators <ChevronDown className="size-3.5" aria-hidden />
           </summary>
           <div className="absolute top-9 left-0 z-40 w-64 rounded-lg border border-line-strong bg-raised p-2">
@@ -182,17 +181,13 @@ export function TradingChart() {
             ))}
           </div>
         </details>
-        <select
-          aria-label="Compare with"
+        <Select
+          label="Compare with"
+          className="h-7 w-36"
           value={pane.compare ?? ""}
-          onChange={(e) => patch(active, { compare: e.target.value || null })}
-          className="h-7 rounded-md border border-line-strong bg-ground px-2 text-[13px]"
-        >
-          <option value="">Compare with</option>
-          {["SPY", "QQQ", "TLT", "GLD", "BTC/USD"].filter((s) => s !== pane.symbol).map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+          onChange={(compare) => patch(active, { compare: compare || null })}
+          options={[{ id: "", label: "No comparison" }, ...["SPY", "QQQ", "TLT", "GLD", "BTC/USD"].filter((s) => s !== pane.symbol).map((s) => ({ id: s, label: s }))]}
+        />
         <div className="ml-auto flex items-center gap-1">
           {RANGES.map(([label, n]) => (
             <Button key={label} small look="quiet" onClick={() => handles.current[active]?.applyRange(n)}>
@@ -260,25 +255,24 @@ export function TradingChart() {
               >
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{w.symbol}</span>
-                  <span className="block truncate text-[12.5px] text-muted">{w.name}</span>
+                  <span className="block truncate text-meta text-muted" title={w.name}>{w.name}</span>
                 </span>
                 {w.available && w.last !== undefined ? (
                   <>
-                    <Spark values={w.sparkline ?? []} className="h-5 w-12" tint="var(--muted)" />
                     <span className="text-right">
                       <span className="block">{price(w.last)}</span>
-                      <span className={cn("block text-[12.5px]", tone(w.change_pct ?? 0))}>{pctChange((w.change_pct ?? 0) / 100, 2)}</span>
+                      <span className={cn("block text-meta", tone(w.change_pct ?? 0))}>{pctChange((w.change_pct ?? 0) / 100, 2)}</span>
                     </span>
                   </>
                 ) : (
-                  <span className="text-[12.5px] text-muted">No price</span>
+                  <span className="text-meta text-muted">No price</span>
                 )}
               </button>
             ))}
           </aside>
         )}
       </div>
-      <p className="border-t border-line px-3 py-1 text-[12px] text-muted">
+      <p className="border-t border-line px-3 py-1 text-meta text-muted">
         Prices from Yahoo Finance and Kraken. Charts by{" "}
         <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
           TradingView Lightweight Charts

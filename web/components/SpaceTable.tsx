@@ -8,9 +8,9 @@ import type { SpaceRow } from "@/lib/api";
 import { cn, money, pct, pctChange, tone } from "@/lib/format";
 
 export const STATUS: Record<SpaceRow["status"], { label: string; cls: string }> = {
-  running: { label: "Trading", cls: "text-up" },
-  paused: { label: "Paused", cls: "text-muted" },
-  halted: { label: "Stopped itself", cls: "text-down" },
+  running: { label: "Trading", cls: "dot text-soft [--dot:var(--brand)]" },
+  paused: { label: "Paused", cls: "dot text-muted" },
+  halted: { label: "Stopped itself", cls: "dot text-down [--dot:var(--down)]" },
 };
 export const VENUES: Record<SpaceRow["venue"], string> = {
   simulated: "Simulated",
@@ -38,7 +38,7 @@ export function SpaceTable({ rows }: { rows: SpaceRow[] }) {
         </thead>
         <tbody>
           {rows.map((s) => (
-            <tr key={s.id} className={`${table.row} cursor-pointer hover:bg-panel`} onClick={() => router.push(`/space?id=${s.id}`)}>
+            <tr key={s.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(`/space?id=${s.id}`)}>
               <td className="max-w-60 truncate font-medium">
                 <Link href={`/space?id=${s.id}`} onClick={(e) => e.stopPropagation()}>
                   {s.name}
