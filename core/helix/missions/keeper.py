@@ -16,7 +16,7 @@ from helix.ai.budget import response_cost
 from helix.ai.copilot import ProviderChoice, market_snapshot, summarise_report
 from helix.ai.providers.base import LLMResponse
 from helix.audit.log import AuditLog
-from helix.data.history import DataUnavailableError
+from helix.data.history import CorporateAction, DataUnavailableError
 from helix.fsio import atomic_write_text
 from helix.missions import authors
 from helix.missions.authors import MARKETS, Written, judge, textbook, write_together
@@ -311,18 +311,32 @@ class MissionKeeper:
         if not ids:
             return
         benchmark = self.desk.latest_price(YARDSTICK)
+        actions = self.desk.actions_of(YARDSTICK, now, benchmark, None) if benchmark else []
         for mission_id in ids:
             try:
-                due = self._tick_one(mission_id, now, benchmark)
+                due = self._tick_one(mission_id, now, benchmark, actions)
             except KeyError:
                 continue  # removed while this pass was running
             if due:
                 self._begin(mission_id)
 
-    def _tick_one(self, mission_id: str, now: datetime, benchmark: float | None) -> bool:
+    def _tick_one(
+        self,
+        mission_id: str,
+        now: datetime,
+        benchmark: float | None,
+        actions: list[CorporateAction],
+    ) -> bool:
         """Advance one space. Returns True when it should start thinking."""
         with self._lock:
             m = self._own(mission_id)
+            for a in actions:  # holding the market means keeping its dividends too
+                if (m.benchmark_seen or m.created_at) < a.ex_at <= now and m.benchmark_start:
+                    before = m.benchmark_price or m.benchmark_start
+                    m.benchmark_start *= (
+                        1 / a.value if a.kind == "split" else max(1 - a.value / before, 0.01)
+                    )
+                    m.benchmark_seen = a.ex_at
             self._mark(m, now, benchmark)
             self._clear_lost(m, now)
             if m.status in {"alive", "paused"} and m.value <= m.floor_value:

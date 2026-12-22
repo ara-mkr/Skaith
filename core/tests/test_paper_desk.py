@@ -11,7 +11,13 @@ import pytest
 
 from helix.audit.log import AuditLog
 from helix.backtest.engine import prepare_panel, view_at
-from helix.data.history import DataUnavailableError, HistoryStore, Quote, RawHistory
+from helix.data.history import (
+    CorporateAction,
+    DataUnavailableError,
+    HistoryStore,
+    Quote,
+    RawHistory,
+)
 from helix.execution.live_gate import LiveTradingLockedError
 from helix.notify import NotificationCenter, NotifyPreferences
 from helix.research.catalog import CATALOG
@@ -93,6 +99,7 @@ class World:
         self.audit = AuditLog(path)
         self.kill = KillSwitch(path, audit_log=self.audit)
         self.fetch: Callable[[str], RawHistory] = noise_fetcher()
+        self.actions: list[CorporateAction] = []
         self.desk = self.boot()
 
     def boot(self) -> PaperDesk:
@@ -114,6 +121,7 @@ class World:
             venues=lambda where: self.broker,
             live_allowed=lambda: self.live_on,
             quote=quote,
+            actions=lambda symbol: [a for a in self.actions if a.symbol == symbol],
             clock=lambda: self.now,
         )
 
@@ -515,3 +523,63 @@ def test_real_money_needs_every_condition(world: World) -> None:
 def test_live_endpoint_refuses_to_exist_without_the_gate() -> None:
     with pytest.raises(LiveTradingLockedError):
         AlpacaVenue("k", "s", live=True)
+
+
+TUESDAY_OPEN = datetime(2026, 3, 10, 13, 30, tzinfo=UTC)
+
+
+def test_a_split_is_not_a_loss(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    before = world.desk.get(sid)
+    world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "split", 2.0)]
+    for _ in range(3):  # applied once, however often the feed repeats it
+        world.tick(max(world.now, TUESDAY_OPEN) + timedelta(minutes=1), SPY=50.0)
+    after = world.desk.get(sid)
+    assert after.status == "running"
+    assert after.value() == pytest.approx(before.value())
+    assert after.holdings["SPY"].quantity == pytest.approx(2 * before.holdings["SPY"].quantity)
+    assert after.holdings["SPY"].average_price == pytest.approx(50.0)
+    assert after.equity[-1].benchmark == pytest.approx(1000.0)
+    assert after.strategy_state["holdings"]["SPY"]["entry_close"] == pytest.approx(
+        before.strategy_state["holdings"]["SPY"]["entry_close"] / 2
+    )
+    assert any("split 2 for 1" in e.text for e in after.events)
+
+
+def test_dividends_are_paid_once_and_only_to_holders(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.actions = [CorporateAction("SPY", MONDAY - timedelta(days=3), "dividend", 9.0)]
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    before = world.desk.get(sid)
+    world.actions.append(CorporateAction("SPY", TUESDAY_OPEN, "dividend", 1.5))
+    for _ in range(3):
+        world.tick(max(world.now, TUESDAY_OPEN) + timedelta(minutes=1), SPY=98.5)
+    after = world.desk.get(sid)
+    owed = 1.5 * before.holdings["SPY"].quantity
+    assert after.cash == pytest.approx(before.cash + owed)
+    # The benchmark is paid too, or every strategy would look better than it is.
+    assert after.equity[-1].benchmark == pytest.approx(1000.0, rel=1e-4)
+
+
+def test_a_waiting_order_is_resized_by_a_split(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY + timedelta(hours=8), SPY=100.0)  # decides after the close
+    planned = world.desk.get(sid).orders[0].quantity
+    world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "split", 2.0)]
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=50.0)
+    space = world.desk.get(sid)
+    assert space.fills[0].quantity == pytest.approx(2 * planned, rel=1e-3)
+
+
+def test_an_unreachable_feed_of_splits_does_not_stop_trading(world: World) -> None:
+    def broken(symbol: str) -> list[CorporateAction]:
+        raise DataUnavailableError("offline")
+
+    world.desk._actions = broken
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    assert world.desk.get(sid).holdings

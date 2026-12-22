@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from helix.ai.providers.base import LLMResponse
+from helix.data.history import CorporateAction
 from helix.missions import keeper as keeper_module
 from helix.missions.authors import textbook
 from helix.missions.keeper import CADENCE, RUNNERS_UP, MissionKeeper
@@ -23,7 +24,7 @@ from helix.research.spec import StrategySpec
 from helix.spaces.desk import CreateSpace
 from tests.test_copilot_and_search import ScriptedModel
 from tests.test_evidence import noise_fetcher
-from tests.test_paper_desk import HOLD, MONDAY, World
+from tests.test_paper_desk import HOLD, MONDAY, TUESDAY_OPEN, World
 
 TREND = {
     "name": "Slow trend",
@@ -577,3 +578,12 @@ def test_a_reasoned_runner_up_gets_a_hearing_but_a_generated_one_does_not(
     pot.models = [ScriptedModel({"view": "", "ideas": [{"market": "us_index", "strategy": TREND}]})]
     m = pot.think(pot.open())
     assert m.plan == [] and not m.cycles[0].markets[0].passed
+
+
+def test_the_yardstick_keeps_its_dividends(pot: Pot) -> None:
+    mid = pot.open()
+    pot.world.tick(MONDAY + timedelta(minutes=6), SPY=100.0)
+    pot.world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "dividend", 2.0)]
+    for minutes in (1, 7, 13):
+        pot.world.tick(TUESDAY_OPEN + timedelta(minutes=minutes), SPY=98.0)
+    assert pot.keeper.get(mid).equity[-1].benchmark == pytest.approx(1000.0)

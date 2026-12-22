@@ -165,3 +165,10 @@
 - **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
   icon stays as the app icon.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
+
+## 2026-12-22 — Splits and dividends on the paper desk
+- **Problem:** the desk trades on raw quotes, so a 2-for-1 split looked like losing half the money: the space stopped itself, sold and booked
+  the loss. Five of the sector funds split on 5 December 2025. Dividends were never paid, which cost bond strategies several percent a year.
+- **Fix:** the vendor's list of splits and dividends is read hourly, and again after any sudden jump. A split changes the number of shares,
+  waiting orders and remembered prices. A dividend is paid in cash on its first day without the right to it. The benchmark gets both.
+- **Limits:** money at a broker gets splits but not dividends, because the broker books its own. If the list cannot be read, trading goes on.
