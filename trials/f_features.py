@@ -51,12 +51,13 @@ class App:
             [sys.executable, "-m", "uvicorn", "helix.api.main:app", "--port", str(PORT),
              "--host", "127.0.0.1"], env=env, stdout=self.log, stderr=self.log,
         )  # fmt: skip
-        for _ in range(120):
+        for _ in range(600):  # a busy computer can take minutes
             try:
                 if httpx.get(f"{URL}/health", timeout=2).status_code == 200:
                     return
             except httpx.HTTPError:
                 time.sleep(0.5)
+        self.crash()
         raise RuntimeError("the server did not start")
 
     def crash(self) -> None:
