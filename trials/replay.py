@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import bisect
 import os
+import pickle
 import shutil
 import tempfile
 import time
@@ -30,9 +31,10 @@ import polars as pl
 from helix.audit.log import AuditLog
 from helix.backtest import engine
 from helix.data.history import MARKET_CLOSE, NEW_YORK, DataUnavailableError, Quote, is_crypto
+from helix.features import panel as panel_module
 from helix.missions import keeper as keeper_module
 from helix.missions.keeper import MissionKeeper
-from helix.missions.models import MarketResult, Mission, NewMission, Team
+from helix.missions.models import Cycle, MarketResult, Mission, NewMission, Team
 from helix.missions.odds import Track
 from helix.notify import NotificationCenter
 from helix.research import evidence, search
@@ -44,6 +46,7 @@ from helix.spaces import review as review_module
 from helix.spaces.desk import DESK_LIMITS, PaperDesk
 from helix.spaces.review import LossReviewer
 from helix.validation import trials as trials_module
+from pydantic import BaseModel
 
 from trials import fast
 from trials.data import MARKETS, frame
@@ -51,6 +54,7 @@ from trials.world import WalledHistory
 
 Frames = Callable[[str], pl.DataFrame]
 _full: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
+_cuts: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
 _runs: OrderedDict[tuple[Any, ...], Any] = OrderedDict()
 _specs: dict[str, Any] = {}
 
@@ -87,7 +91,7 @@ class Panels:
             whole = pl.concat([self.frames(s) for s in symbols]).sort(["event_time", "symbol"])
             return self.shipped(whole, config)
 
-        full = _keep(_full, key, 12, build)
+        full = _keep(_full, key, 40, build)
         n = bisect.bisect_right(full.timestamps, last)
 
         def cut() -> Any:
@@ -97,7 +101,7 @@ class Panels:
                 sigmas=full.sigmas[:n], advs=full.advs[:n], filled={}, cache={},
             )  # fmt: skip
 
-        return _keep(_full, (*key, n), 12, cut)
+        return _keep(_cuts, (*key, n), 14, cut)
 
 
 class MemoryTrials(trials_module.TrialRegistry):
@@ -144,6 +148,13 @@ def _propose(symbols: list[str], benchmark: str, rng: Any) -> Any:
     return spec
 
 
+def _copy(self: Any, *, update: Any = None, deep: bool = False) -> Any:
+    """Deep copies through pickle: the same independent copy, several times faster."""
+    if deep and not update:
+        return pickle.loads(pickle.dumps(self, -1))
+    return BaseModel.model_copy(self, update=update, deep=deep)
+
+
 def _install(panels: Panels, seed: int) -> None:
     os.fsync = lambda _fd: None  # type: ignore[assignment]
     for module in (evidence, search, desk_module, review_module):
@@ -154,6 +165,9 @@ def _install(panels: Panels, seed: int) -> None:
     evidence.block_bootstrap_monte_carlo = _once("monte", _shipped.monte)
     evidence.TrialRegistry = MemoryTrials
     search.propose = _propose
+    panel_module._smooth = fast.smooth
+    for model in (desk_module.Space, Mission, Cycle):
+        model.model_copy = _copy  # type: ignore[method-assign]
     rng = np.random.default_rng(seed)
     keeper_module.uuid = SimpleNamespace(  # type: ignore[assignment]
         uuid4=lambda: real_uuid.UUID(bytes=rng.bytes(16), version=4)

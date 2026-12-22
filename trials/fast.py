@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 from helix.backtest.costs import CostModel
+from helix.features import panel as panel_module
 from helix.research import evidence, search
 from helix.research.evidence import Run, make_config
 from helix.research.spec import LearnedRank, Operand, Rotation, Rules, StrategySpec
@@ -222,6 +223,27 @@ def _loop(
     return equity, weights
 
 
+@njit(cache=True)
+def smooth(values, alpha, seed_window):
+    """`helix.features.panel._smooth`, compiled."""
+    n_t, n_s = values.shape
+    out = np.full((n_t, n_s), np.nan)
+    for j in range(n_s):
+        state, seen, acc = np.nan, 0, 0.0
+        for t in range(n_t):
+            x = values[t, j]
+            if np.isfinite(x):
+                if np.isfinite(state):
+                    state = state + alpha * (x - state)
+                else:
+                    acc += x
+                    seen += 1
+                    if seen >= seed_window:
+                        state = acc / seen
+            out[t, j] = state
+    return out
+
+
 def _shift(a: np.ndarray, ago: int) -> np.ndarray:
     if not ago:
         return a
@@ -367,5 +389,6 @@ def choose(spec: StrategySpec, panel: Any, **kw: Any) -> Run:
 
 
 def install() -> None:
+    panel_module._smooth = smooth
     evidence.simulate = choose
     search.simulate = choose

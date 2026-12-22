@@ -47,6 +47,21 @@ def variants(market: str, seed: int, count: int) -> list[StrategySpec]:
     return specs
 
 
+def same_smoothing() -> float:
+    from helix.features import panel as panel_module
+
+    rng, worst = np.random.default_rng(0), 0.0
+    for symbol in ("SPY", "GLD", "BTC/USD"):
+        x = np.column_stack([frame(symbol)["close"].to_numpy()] * 3)
+        x[: 500, 1] = np.nan
+        x[rng.random(x.shape) < 0.02] = np.nan
+        for alpha, window in ((2 / 21, 20), (0.5, 2), (1 / 14, 14)):
+            a, b = panel_module._smooth(x, alpha, window), fast.smooth(x, alpha, window)
+            assert np.array_equal(np.isnan(a), np.isnan(b))
+            worst = max(worst, float(np.nanmax(np.abs(a - b) / a)))
+    return worst
+
+
 def compare(job: tuple[str, int, int]) -> tuple[int, float, list[str]]:
     market, seed, count = job
     worst, bad, n = 0.0, [], 0
@@ -77,6 +92,9 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(workers) as pool:
         out = list(pool.map(compare, jobs))
     bad = [b for _, _, rows in out for b in rows]
+    gap = same_smoothing()
+    print(f"smoothing: worst relative gap {gap:.1e}")
+    bad += ["smoothing"] if gap > 1e-12 else []
     n, worst = sum(o[0] for o in out), max(o[1] for o in out)
     record("A", "compiled backtest equals shipped", "fail" if bad else "pass",
            compared=n, worst_daily_gap=worst, different=len(bad))  # fmt: skip
