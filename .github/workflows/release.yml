@@ -69,7 +69,7 @@ jobs:
             exit 1
           fi
           desktop-file-validate /usr/share/applications/quaintitative.desktop || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: app-${{ runner.os }}
           path: |
@@ -87,7 +87,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: apps
           merge-multiple: true
