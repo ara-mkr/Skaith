@@ -11,7 +11,13 @@ import pytest
 
 from helix.audit.log import AuditLog
 from helix.backtest.engine import prepare_panel, view_at
-from helix.data.history import DataUnavailableError, HistoryStore, Quote, RawHistory
+from helix.data.history import (
+    CorporateAction,
+    DataUnavailableError,
+    HistoryStore,
+    Quote,
+    RawHistory,
+)
 from helix.execution.live_gate import LiveTradingLockedError
 from helix.notify import NotificationCenter, NotifyPreferences
 from helix.research.catalog import CATALOG
@@ -93,6 +99,7 @@ class World:
         self.audit = AuditLog(path)
         self.kill = KillSwitch(path, audit_log=self.audit)
         self.fetch: Callable[[str], RawHistory] = noise_fetcher()
+        self.actions: list[CorporateAction] = []
         self.desk = self.boot()
 
     def boot(self) -> PaperDesk:
@@ -114,6 +121,7 @@ class World:
             venues=lambda where: self.broker,
             live_allowed=lambda: self.live_on,
             quote=quote,
+            actions=lambda symbol: [a for a in self.actions if a.symbol == symbol],
             clock=lambda: self.now,
         )
 
@@ -199,6 +207,7 @@ def test_kill_switch_blocks_buys_but_flatten_still_sells(world: World) -> None:
 
 def test_desk_drawdown_trips_the_kill_switch_without_new_orders(world: World) -> None:
     run_until_invested(world, limits=SpaceLimits(max_drawdown=0.9, max_daily_loss=0.9))
+    world.tick(SPY=80.0)  # in steps: one fall to 70 could be a 3-for-2 split
     world.tick(SPY=70.0)
     assert world.kill.is_halted() and "Desk down" in world.kill.state().reason
 
@@ -528,3 +537,171 @@ def test_real_money_needs_every_condition(world: World) -> None:
 def test_live_endpoint_refuses_to_exist_without_the_gate() -> None:
     with pytest.raises(LiveTradingLockedError):
         AlpacaVenue("k", "s", live=True)
+
+
+TUESDAY_OPEN = datetime(2026, 3, 10, 13, 30, tzinfo=UTC)
+
+
+def test_a_split_is_not_a_loss(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    before = world.desk.get(sid)
+    world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "split", 2.0)]
+    for _ in range(3):  # applied once, however often the feed repeats it
+        world.tick(max(world.now, TUESDAY_OPEN) + timedelta(minutes=1), SPY=50.0)
+    after = world.desk.get(sid)
+    assert after.status == "running"
+    assert after.value() == pytest.approx(before.value())
+    assert after.holdings["SPY"].quantity == pytest.approx(2 * before.holdings["SPY"].quantity)
+    assert after.holdings["SPY"].average_price == pytest.approx(50.0)
+    assert after.equity[-1].benchmark == pytest.approx(1000.0)
+    assert after.strategy_state["holdings"]["SPY"]["entry_close"] == pytest.approx(
+        before.strategy_state["holdings"]["SPY"]["entry_close"] / 2
+    )
+    assert any("split 2 for 1" in e.text for e in after.events)
+
+
+def test_dividends_are_paid_once_and_only_to_holders(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.actions = [CorporateAction("SPY", MONDAY - timedelta(days=3), "dividend", 9.0)]
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    before = world.desk.get(sid)
+    world.actions.append(CorporateAction("SPY", TUESDAY_OPEN, "dividend", 1.5))
+    for _ in range(3):
+        world.tick(max(world.now, TUESDAY_OPEN) + timedelta(minutes=1), SPY=98.5)
+    after = world.desk.get(sid)
+    owed = 1.5 * before.holdings["SPY"].quantity
+    assert after.cash == pytest.approx(before.cash + owed)
+    # The benchmark is paid too, or every strategy would look better than it is.
+    assert after.equity[-1].benchmark == pytest.approx(1000.0, rel=1e-4)
+
+
+def test_a_waiting_order_is_resized_by_a_split(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY + timedelta(hours=8), SPY=100.0)  # decides after the close
+    planned = world.desk.get(sid).orders[0].quantity
+    world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "split", 2.0)]
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=50.0)
+    space = world.desk.get(sid)
+    assert space.fills[0].quantity == pytest.approx(2 * planned, rel=1e-3)
+
+
+def test_an_unreachable_feed_of_splits_does_not_stop_trading(world: World) -> None:
+    def broken(symbol: str) -> list[CorporateAction]:
+        raise DataUnavailableError("offline")
+
+    world.desk._actions = broken
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    assert world.desk.get(sid).holdings
+
+
+def test_an_order_placed_after_a_split_is_left_alone(world: World) -> None:
+    xlk = HOLD.model_copy(update={"universe": ["XLK"]})
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), xlk).id
+    world.desk._spaces[sid].created_at = MONDAY - timedelta(days=1)
+    world.actions = [CorporateAction("XLK", MONDAY - timedelta(minutes=30), "split", 2.0)]
+    world.tick(MONDAY + timedelta(hours=8), SPY=100.0)  # decides after the close
+    before = world.desk.get(sid)
+    entry = before.strategy_state["holdings"]["XLK"]["entry_close"]
+    world.price["XLK"] = before.orders[0].decision_price
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1))
+    after = world.desk.get(sid)
+    assert after.fills[0].quantity == pytest.approx(before.orders[0].quantity, rel=1e-3)
+    assert after.strategy_state["holdings"]["XLK"]["entry_close"] == entry
+
+
+def test_a_late_split_list_does_not_halt_the_space(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    worth = world.desk.get(sid).value()
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=50.0)
+    waiting = world.desk.get(sid)
+    assert (waiting.status, waiting.value()) == ("running", worth)
+    assert any("none is listed" in e.text for e in waiting.events)
+    world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "split", 2.0)]
+    world.tick(TUESDAY_OPEN + timedelta(minutes=6), SPY=50.0)
+    after = world.desk.get(sid)
+    assert after.status == "running" and after.value() == pytest.approx(worth)
+    assert after.puzzles == {}
+
+
+def test_a_real_crash_is_acted_on_after_the_wait(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    for minutes in (1, 15, 30):
+        world.tick(TUESDAY_OPEN + timedelta(minutes=minutes), SPY=50.0)
+        assert world.desk.get(sid).status == "running"
+    world.tick(TUESDAY_OPEN + timedelta(minutes=31), SPY=50.0)
+    world.tick()  # and the sale fills on the next price
+    after = world.desk.get(sid)
+    assert after.status == "halted" and not after.holdings
+    assert any("no split was found" in e.text for e in after.events)
+
+
+def test_a_split_and_a_dividend_on_one_day_both_count(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    before = world.desk.get(sid)
+    world.actions = [
+        CorporateAction("SPY", TUESDAY_OPEN, "dividend", 1.0),
+        CorporateAction("SPY", TUESDAY_OPEN, "split", 2.0),
+    ]
+    world.tick(TUESDAY_OPEN + timedelta(minutes=6), SPY=49.0)
+    after = world.desk.get(sid)
+    assert after.holdings["SPY"].quantity == pytest.approx(2 * before.holdings["SPY"].quantity)
+    assert after.value() == pytest.approx(before.value())
+    assert after.equity[-1].benchmark == pytest.approx(1000.0)
+
+
+@pytest.mark.parametrize(
+    ("price", "waits"),
+    [(72.0, False), (79.0, False), (58.0, False), (66.0, True), (49.0, True), (10.2, True),
+     (150.0, True), (130.0, False)],
+)  # fmt: skip
+def test_only_a_move_that_looks_like_a_split_waits(world: World, price: float, waits: bool) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), HOLD).id
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=price)
+    space = world.desk.get(sid)
+    assert bool(space.puzzles) is waits
+    assert (space.status == "halted") is (price < 100 and not waits)
+
+
+def test_a_sale_you_ask_for_waits_only_with_simulated_money(world: World) -> None:
+    paper = world.desk.create(CreateSpace(name="Paper", capital=1000), HOLD).id
+    broker = world.desk.create(CreateSpace(name="Broker", capital=1000), HOLD, venue="broker_paper")
+    world.tick(MONDAY, SPY=100.0)
+    world.tick()
+    world.tick()
+    world.tick(TUESDAY_OPEN + timedelta(minutes=1), SPY=50.0)
+    for sid in (paper, broker.id):
+        assert world.desk.get(sid).puzzles
+        world.desk.liquidate(sid)
+    world.tick()
+    world.tick()
+    assert world.desk.get(paper).orders[0].note == "Checking for a split"
+    assert world.desk.get(broker.id).holdings == {}
+    world.tick(world.now + timedelta(minutes=30))
+    assert world.desk.get(paper).holdings == {}
+
+
+def test_buying_back_uses_todays_price_and_not_the_last_sale(world: World) -> None:
+    half = HOLD.model_copy(
+        update={"universe": ["XLK"], "sizing": HOLD.sizing.model_copy(update={"max_weight": 0.5})}
+    )
+    sid = world.desk.create(CreateSpace(name="One", capital=1000), half).id
+    world.desk._spaces[sid].prices["XLK"] = 20.0  # what it fetched when it was last sold
+    world.tick(MONDAY, SPY=100.0)
+    order = world.desk.get(sid).orders[0]
+    bars, _ = world.desk.history.get("XLK")
+    close = float(bars["close"][-1])
+    assert order.decision_price == close
+    assert order.quantity * close == pytest.approx(500.0)

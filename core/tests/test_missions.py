@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from helix.ai.providers.base import LLMResponse
+from helix.data.history import CorporateAction
 from helix.missions import keeper as keeper_module
 from helix.missions.authors import textbook
 from helix.missions.keeper import CADENCE, RUNNERS_UP, MissionKeeper
@@ -23,7 +24,7 @@ from helix.research.spec import StrategySpec
 from helix.spaces.desk import DESK_LIMITS, CreateSpace
 from tests.test_copilot_and_search import ScriptedModel
 from tests.test_evidence import noise_fetcher
-from tests.test_paper_desk import HOLD, MONDAY, World
+from tests.test_paper_desk import HOLD, MONDAY, TUESDAY_OPEN, World
 
 TREND = {
     "name": "Slow trend",
@@ -84,6 +85,11 @@ class Pot:
     def open(self, **kw: Any) -> str:
         body = {"name": "Seed", "capital": 1000.0, "markets": ["us_index"], **kw}
         return self.keeper.create(NewMission(**body)).id
+
+    def jump(self, **prices: float) -> None:
+        """A move that looks like a split, and the half hour the desk waits for the list."""
+        self.world.tick(**prices)
+        self.world.tick(self.world.now + timedelta(minutes=30))
 
     def think(self, mission_id: str) -> Mission:
         self.keeper.run_cycle(mission_id, lambda _f, _t: None)
@@ -196,10 +202,10 @@ def test_an_ai_space_losing_everything_cannot_stop_the_rest_of_the_desk(
 ) -> None:
     mid = pot.open(floor=0.05, style="bold", capital=50_000.0)
     pot.fund(mid, report)
-    pot.world.tick(SPY=65.0)
+    pot.jump(SPY=65.0)
     assert not pot.world.kill.is_halted(), "a 35% fall in a pot is allowed to happen"
     other = pot.world.desk.create(CreateSpace(name="Own", capital=1000), HOLD).id
-    pot.world.tick()
+    pot.jump()
     pot.world.tick()
     assert pot.world.desk.get(other).holdings, "the desk's daily loss limit must not see the pot"
     equity, day_start, peak = pot.world.desk._desk_marks()
@@ -288,7 +294,7 @@ def test_a_crash_between_funding_and_saving_never_creates_money(
 def test_doubling_is_announced_once(pot: Pot, report: EvidenceReport) -> None:
     mid = pot.open()
     pot.fund(mid, report)
-    pot.world.tick(SPY=210.0)
+    pot.jump(SPY=210.0)
     pot.world.tick()
     titles = [n.title for n in pot.world.notices.list_notices()]
     assert titles.count("Seed is now 2x") == 1
@@ -609,3 +615,12 @@ def test_a_reasoned_runner_up_gets_a_hearing_but_a_generated_one_does_not(
     pot.models = [ScriptedModel({"view": "", "ideas": [{"market": "us_index", "strategy": TREND}]})]
     m = pot.think(pot.open())
     assert m.plan == [] and not m.cycles[0].markets[0].passed
+
+
+def test_the_yardstick_keeps_its_dividends(pot: Pot) -> None:
+    mid = pot.open()
+    pot.world.tick(MONDAY + timedelta(minutes=6), SPY=100.0)
+    pot.world.actions = [CorporateAction("SPY", TUESDAY_OPEN, "dividend", 2.0)]
+    for minutes in (1, 7, 13):
+        pot.world.tick(TUESDAY_OPEN + timedelta(minutes=minutes), SPY=98.0)
+    assert pot.keeper.get(mid).equity[-1].benchmark == pytest.approx(1000.0)

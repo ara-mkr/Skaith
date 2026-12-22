@@ -210,6 +210,7 @@ class Mission(BaseModel):
     next_trigger: Trigger = "start"
     benchmark_start: float | None = None
     benchmark_price: float | None = None
+    benchmark_seen: datetime | None = None  # newest split or dividend booked on the benchmark
     peak: float
     value: float  # as of the last update
     day: str = ""

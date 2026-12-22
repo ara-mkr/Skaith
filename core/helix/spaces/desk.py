@@ -18,10 +18,13 @@ from pydantic import BaseModel, Field
 from helix.audit.log import AuditLog
 from helix.backtest.engine import prepare_panel, view_at
 from helix.data.history import (
+    CorporateAction,
     DataUnavailableError,
     HistoryStore,
     Quote,
+    fetch_actions,
     fetch_quote,
+    is_crypto,
     last_closed_session,
     market_is_open,
 )
@@ -51,6 +54,14 @@ DESK_LIMITS = RiskLimits(
     max_data_age_seconds=1200.0,
 )
 _QUOTE_TTL = timedelta(seconds=45)
+_ACTIONS_TTL = timedelta(hours=1)
+_JUMP = 0.15  # a move this large asks at once whether the shares were split
+# New shares per old one. 5 for 4 and 4 for 3 are left out: they are very rare, and a plain fall of
+# 20 to 29 percent looks the same and must be acted on at once.
+_SPLIT_RATIOS = (1.5, 2, 3, 4, 5, 8, 10, 15, 20, 25, 50)
+_SPLIT_TOLERANCE = 0.05  # the market's own move comes on top of the ratio
+_ASK_AGAIN = timedelta(minutes=1)
+_JUMP_PATIENCE = timedelta(minutes=30)  # how long a move that looks like a split waits for the list
 _POINT_EVERY = timedelta(minutes=5)
 SOLD_BY_USER = "Sold to cash by you"
 _MAX_FILLS = 1000
@@ -144,6 +155,12 @@ class Space(BaseModel):
     strategy_state: dict[str, Any] = Field(default_factory=dict)
     last_bar: datetime | None = None
     benchmark_start: float | None = None
+    actions_booked: list[str] = Field(
+        default_factory=list, description="Splits and dividends already counted"
+    )
+    puzzles: dict[str, datetime] = Field(
+        default_factory=dict, description="Jumps waiting for an explanation, and since when"
+    )
     peak: float = 0.0
     day: str = ""
     day_start: float = 0.0
@@ -193,6 +210,7 @@ class PaperDesk:
         on_halt: Callable[[str], None] | None = None,
         live_allowed: Callable[[], bool] = lambda: False,
         quote: Callable[[str], Quote] = fetch_quote,
+        actions: Callable[[str], list[CorporateAction]] = fetch_actions,
         clock: Callable[[], datetime] = lambda: datetime.now(tz=UTC),
     ) -> None:
         self.dir = Path(data_dir) / "spaces"
@@ -207,6 +225,8 @@ class PaperDesk:
         self._live_allowed = live_allowed
         self._daily_sent = ""
         self._quote = quote
+        self._actions = actions
+        self._known_actions: dict[str, tuple[datetime, list[CorporateAction]]] = {}
         self._clock = clock
         self._lock = threading.RLock()
         totals = self.dir / "desk.json"
@@ -486,12 +506,17 @@ class PaperDesk:
         newest: datetime = bars["event_time"].max()  # type: ignore[assignment]
         wanted = {*space.holdings, *(o.symbol for o in space.orders), space.spec.benchmark}
         quotes = {s: q for s in wanted if (q := self._fresh_quote(s, now)) is not None}
+        last = {s: _last_price(space, s, bars) for s in quotes}
+        news = {s: self.actions_of(s, now, q.price, last[s]) for s, q in quotes.items()}
         panel = None
         if space.status == "running" and (space.last_bar is None or newest > space.last_bar):
             panel = prepare_panel(bars, make_config(space.spec))
 
         with self._lock:
             space = self._own(space_id)
+            for symbol, actions in news.items():
+                self._book_actions(space, actions, quotes[symbol], now)
+            quotes = self._set_aside_jumps(space, quotes, bars, now)
             self._mark(space, quotes, bars, now)
             self._check_breakers(space, now)
             self._fill_orders(space, quotes, now)
@@ -519,6 +544,98 @@ class PaperDesk:
             return None
         self._quotes[symbol] = (now, quote)
         return quote
+
+    # Splits and dividends ------------------------------------------------------------------
+
+    def actions_of(
+        self, symbol: str, now: datetime, price: float, last: float | None
+    ) -> list[CorporateAction]:
+        """The past year's splits and dividends, asked for hourly and after any sudden jump."""
+        if is_crypto(symbol):
+            return []
+        at, known = self._known_actions.get(symbol, (None, []))
+        jumped = last is not None and last > 0 and abs(price / last - 1) > _JUMP
+        if at is None or now - at > (_ASK_AGAIN if jumped else _ACTIONS_TTL):
+            try:
+                known = self._actions(symbol)
+            except DataUnavailableError as exc:
+                logger.info("%s", exc)
+            self._known_actions[symbol] = (now, known)
+        return known
+
+    def _book_actions(
+        self, space: Space, actions: list[CorporateAction], quote: Quote, now: datetime
+    ) -> None:
+        """Without this a 2-for-1 split looks like losing half the money overnight."""
+        # On a shared day the split comes first: the vendor gives that dividend per new share.
+        for a in sorted(actions, key=lambda a: (a.ex_at, a.kind != "split")):
+            key = f"{a.symbol} {a.kind} {a.ex_at.isoformat()}"
+            if key in space.actions_booked or not space.created_at < a.ex_at <= quote.as_of:
+                continue
+            space.actions_booked = [*space.actions_booked, key][-200:]
+            held = space.holdings.get(a.symbol)
+            owned = held is not None and held.opened_at < a.ex_at
+            # Whatever was decided or bought after the event is already in the new shares.
+            orders = [
+                o
+                for o in space.orders
+                if o.symbol == a.symbol and o.decided_at < a.ex_at and not o.submitted
+            ]
+            before = space.prices.get(a.symbol, quote.price)
+            # A dividend lowers the price by its size, so past prices shrink by the same share.
+            factor = 1 / a.value if a.kind == "split" else max(1 - a.value / before, 0.01)
+            benchmark = a.symbol == space.spec.benchmark
+            if benchmark and space.benchmark_start:
+                space.benchmark_start *= factor
+            memory = (space.strategy_state.get("holdings") or {}).get(a.symbol)
+            if memory and (owned or orders):  # stops compare these with adjusted closes
+                memory["entry_close"] *= factor
+                memory["peak_close"] *= factor
+            if a.kind == "split":
+                if owned or orders or benchmark:
+                    space.prices[a.symbol] = before * factor
+                for order in orders:
+                    order.quantity *= a.value
+                    order.decision_price *= factor
+                if held and owned:
+                    held.quantity *= a.value
+                    held.average_price *= factor
+                    space.log(now, "info", f"{a.symbol} split {a.value:g} for 1")
+            elif held and owned and space.venue == "simulated":  # a broker pays its own
+                paid = held.quantity * a.value
+                space.cash += paid
+                space.log(now, "info", f"{a.symbol} paid a dividend of ${paid:,.2f}")
+
+    def _set_aside_jumps(
+        self, space: Space, quotes: dict[str, Quote], bars: Any, now: datetime
+    ) -> dict[str, Quote]:
+        """Hold a price that looks like a split nobody has listed yet: the list can come late.
+
+        Nothing is marked, sold or bought on it meanwhile, and both the wait and its end are logged.
+        A sale the user asked for at a real broker never waits: the broker knows the right shares.
+        """
+        out = {}
+        asked = space.venue != "simulated" and space.status_reason == SOLD_BY_USER
+        for symbol, quote in quotes.items():
+            last = _last_price(space, symbol, bars)
+            if asked or is_crypto(symbol) or not last or not _like_a_split(quote.price / last):
+                space.puzzles.pop(symbol, None)
+                out[symbol] = quote
+                continue
+            move, minutes = quote.price / last - 1, int(_JUMP_PATIENCE.total_seconds() / 60)
+            if symbol not in space.puzzles:
+                space.puzzles[symbol] = now
+                space.log(
+                    now,
+                    "warning",
+                    f"{symbol} moved {move:+.0%}, which looks like a split, but none is listed. "
+                    f"Waiting up to {minutes} minutes for the list before acting on it",
+                )
+            elif now - space.puzzles[symbol] >= _JUMP_PATIENCE:
+                del space.puzzles[symbol]
+                space.log(now, "warning", f"{symbol}: no split was found, so {move:+.0%} is real")
+                out[symbol] = quote
+        return out
 
     # Marking and breakers ------------------------------------------------------------------
 
@@ -652,7 +769,8 @@ class PaperDesk:
 
         closes = {s: float(panel._fill("closes")[-1, i]) for s, i in panel.sym_to_idx.items()}
         for s in decision.targets:
-            space.prices.setdefault(s, closes[s])
+            if s not in space.holdings:  # nobody kept its price up to date since the last sale
+                space.prices[s] = closes[s]
         value = space.value()
         plan: list[PendingOrder] = []
         for s in sorted({*space.holdings, *decision.targets}):
@@ -703,7 +821,8 @@ class PaperDesk:
             if halted and not order.protective:
                 order.note = "Held back by the kill switch"
             elif quote is None:
-                order.note = "Waiting for a price"
+                puzzled = order.symbol in space.puzzles
+                order.note = "Checking for a split" if puzzled else "Waiting for a price"
             elif not market_is_open(order.symbol, now) or quote.as_of <= order.decided_at:
                 order.note = "Waiting for the market to open"
             elif now - quote.as_of > timedelta(minutes=20):
@@ -1104,6 +1223,20 @@ class PaperDesk:
             "spaces": len(books),
             "running": sum(b.running for b in books),
         }
+
+
+def _like_a_split(change: float) -> bool:
+    """Is a new price over an old one close to a usual split, or to a reverse split?"""
+    shares = max(change, 1 / change) if change > 0 else 0.0
+    return any(abs(shares / ratio - 1) <= _SPLIT_TOLERANCE for ratio in _SPLIT_RATIOS)
+
+
+def _last_price(space: Space, symbol: str, bars: Any) -> float | None:
+    """What the symbol was worth before the newest quote, in the shares of that time."""
+    if (symbol in space.holdings or symbol == space.spec.benchmark) and symbol in space.prices:
+        return space.prices[symbol]
+    rows = bars.filter(bars["symbol"] == symbol)  # not held, so nobody kept its price up to date
+    return float(rows["close"][-1]) if rows.height else None
 
 
 def thin_points(points: list[EquityPoint], now: datetime) -> list[EquityPoint]:
