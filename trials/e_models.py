@@ -19,7 +19,7 @@ from helix.ai.providers.subscription import ChatGPTPlanProvider
 from helix.missions import keeper as keeper_module
 from helix.missions.models import NewMission
 from helix.research.spec import StrategySpec
-from trials.b_calibration import judge
+from trials.b_calibration import ideas, judge
 from trials.blind import Blind
 from trials.data import MARKETS, frame
 from trials.log import RESULTS, record, save
@@ -82,7 +82,7 @@ def ask(name: str) -> None:
             "tokens_in": sum(u.input_tokens for u in usage),
             "tokens_out": sum(u.output_tokens for u in usage),
             "view": w.view, "problem": w.problem,
-            "specs": [[mk, s.model_dump(mode="json", exclude_defaults=True)] for mk, s in w.specs],
+            "specs": [[mk, s.model_dump(mode="json")] for mk, s in w.specs],
             "refused": w.refused,
         }  # fmt: skip
         if mode == "blind":
@@ -99,27 +99,65 @@ def ask(name: str) -> None:
         )
 
 
-def grade(job: tuple[int, str, list[tuple[str, dict[str, Any]]]]) -> list[dict[str, Any]]:
-    year, market, specs = job
+def whole(raw: dict[str, Any]) -> StrategySpec | None:
+    """The first answers were saved without defaults, which dropped the signal's `kind`.
+
+    Its fields say which it was. An empty one is "hold everything" when the universe is too small to
+    rank or the model described it in words; otherwise it could also be a ranking on defaults, and
+    None is returned rather than a guess.
+    """
+    signal = dict(raw.get("signal", {}))
+    if "kind" not in signal:
+        if "entry" in signal:
+            signal["kind"] = "rules"
+        elif "scores" in signal:
+            signal["kind"] = "rotation"
+        elif signal:
+            signal["kind"] = "learned_rank"
+        elif len(raw["universe"]) < 5 or raw.get("thesis"):
+            signal["kind"] = "allocation"
+        else:
+            return None
+    return StrategySpec.model_validate({**raw, "signal": signal})
+
+
+def grade(job: tuple[int, str, str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    year, market, who, specs = job
     panels = Panels(frame, "real")
     _install(panels, seed=year)
-    pairs = [(who, StrategySpec.model_validate(raw)) for who, raw in specs]
+    pairs = [(who, StrategySpec.model_validate(raw)) for raw in specs]
     return judge(market, datetime(year, 12, 31, 23, 0, tzinfo=UTC), pairs, panels)
 
 
 def judge_all(workers: int) -> None:
-    groups: dict[tuple[int, str], dict[str, tuple[str, dict[str, Any]]]] = {}
+    """Each answer has its own lab: the app's luck check hardens with every idea tried there.
+
+    The generator's ideas from phase B go through in twos, as many as an AI sends per market.
+    """
+    groups: dict[tuple[int, str, str], list[dict[str, Any]]] = {}
+    left_out: dict[str, int] = {}
     for r in kept():
         for market, raw in r["specs"]:
-            if StrategySpec.model_validate(raw).signal.kind == "learned_rank":
-                continue  # retrains a model at every step; counted, but not followed
+            spec = whole(raw)
+            if spec is None or spec.signal.kind == "learned_rank":
+                why = "unclear" if spec is None else "learned ranking"  # retrains at every step
+                left_out[f"{r['model']} {why}"] = left_out.get(f"{r['model']} {why}", 0) + 1
+                continue
             who = f"{r['model']}|{r['mode']}|{r['repeat']}"
-            groups.setdefault((r["year"], market), {})[who + json.dumps(raw)] = (who, raw)
-    jobs = [(y, m, list(rows.values())) for (y, m), rows in sorted(groups.items())]
+            groups.setdefault((r["year"], market, who), []).append(spec.model_dump(mode="json"))
+    for year in YEARS:
+        for market in MARKETS:
+            made = [s for who, s in ideas(market, year, 24) if who == "generated"]
+            for k in range(0, len(made), 2):
+                groups[year, market, f"generator|none|{k // 2}"] = [
+                    s.model_dump(mode="json") for s in made[k : k + 2]
+                ]
+    jobs = [(*key, specs) for key, specs in sorted(groups.items())]
+    print(len(jobs), "answers to judge, left out:", left_out, flush=True)
     rows = [r for part in each(grade, jobs, workers) for r in part]
     rows.sort(key=lambda r: (r["year"], r["market"], r["author"], r["fingerprint"]))
     save("e_judged", rows)
-    record("E", "judge all answers", "done", judged=len(rows))
+    record("E", "judge all answers", "done", judged=len(rows), left_out=left_out)
     print(len(rows), "judged")
 
 

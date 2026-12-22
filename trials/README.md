@@ -40,6 +40,18 @@ The verdict table in section 2 of the plan is unchanged. It leaves some words op
     `no_checks`, 20 for double costs and for trading a day late, 10 for four times the costs. Each is compared with the
     app on those same dates only.
 
+Rules 13 to 15 were added on 22 December 2026, after the AI answers were collected and before any was scored.
+
+13. **Scoring AI answers.** Each answer is judged in a fresh lab, because the app's luck check hardens with every idea tried
+    there. The generator's ideas of the same dates go through in twos, as many as an AI sends per market. An AI "adds
+    something" only if, blind, the next year's return over holding is higher than the generator's in the same year and market,
+    with a 95% interval above 0 (year-and-market cells resampled), and it is ahead in at least 3 of the 4 years. Four
+    years is little evidence either way.
+14. **Left out of the scoring.** Learned rankings (7), which retrain at every step; and 13 strategies from the local AIs whose signal type was lost,
+    because the harness first saved answers without default values. They are counted, not guessed.
+15. **qwen-2b** was deleted from the Mac by someone else after 11 of its 28 questions. All 6 of its valid strategies are among the 13
+    unclear ones, so its ideas are reported as not tested.
+
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
 - The app looks every 30 seconds; the replay looks at the open, two points inside the day's range, and the close.
