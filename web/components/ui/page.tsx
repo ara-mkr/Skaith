@@ -82,6 +82,11 @@ export function Page({
 
   useEffect(() => {
     document.title = `${title} | Skaith`;
+    try {
+      localStorage.setItem("skaith.last", location.pathname + location.search);
+    } catch {
+      // Without storage the app opens on the desk.
+    }
   }, [title]);
 
   return (

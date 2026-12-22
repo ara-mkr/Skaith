@@ -18,6 +18,9 @@ export const VENUES: Record<SpaceRow["venue"], string> = {
   broker_live: "Real money",
 };
 
+/** Columns that step aside when the pane is too narrow for all of them. */
+const wide = "hidden @3xl:table-cell";
+
 interface Row {
   id: string;
   href: string;
@@ -77,12 +80,12 @@ export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: A
         <tr>
           <th>Space</th>
           <th>Status</th>
-          <th>Money</th>
+          <th className={wide}>Money</th>
           <th className="text-right">Value</th>
           <th className="text-right">Today</th>
           <th className="text-right">Since start</th>
-          <th className="text-right">Below peak</th>
-          <th>Holding</th>
+          <th className={cn("text-right", wide)}>Below peak</th>
+          <th className={wide}>Holding</th>
         </tr>
       </thead>
       <tbody>
@@ -94,14 +97,14 @@ export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: A
               </Link>
             </td>
             <td className={cn("whitespace-nowrap", s.cls)}>{s.status}</td>
-            <td className={cn("whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft")}>{s.money}</td>
+            <td className={cn(wide, "whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft")}>{s.money}</td>
             <td className="text-right font-semibold">{money(s.value, cents)}</td>
             <td className={cn("text-right", tone(s.day))}>{pctChange(s.day, 2)}</td>
             <td className={cn("text-right", tone(s.total))}>{pctChange(s.total, 2)}</td>
-            <td className="text-right text-soft" title={s.limit}>
+            <td className={cn(wide, "text-right text-soft")} title={s.limit}>
               {pct(s.below)}
             </td>
-            <td className="max-w-52 truncate text-soft">{s.holding}</td>
+            <td className={cn(wide, "max-w-52 truncate text-soft")}>{s.holding}</td>
           </tr>
         ))}
       </tbody>

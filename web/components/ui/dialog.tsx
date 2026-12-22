@@ -18,7 +18,10 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (el && !el.open) el.showModal();
+    if (!el || el.open) return;
+    el.showModal();
+    // Opening puts the focus on the first control, which is Close. A dialog made for typing marks its field instead.
+    el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
   }, []);
   return (
     <dialog

@@ -33,6 +33,11 @@ def component(name: str, source: str, *, label: bool) -> str:
 
 # macOS icons keep a margin around the tile, so the favicon is drawn at 824 of 1024 pixels.
 _, art = parts("favicon.svg")
+# At this size the mark needs more green around it than it does in a browser tab.
+FILLS, AIRY = "translate(5 5) scale(.9)", "translate(12 12) scale(.76)"
+if FILLS not in art:
+    raise SystemExit("favicon.svg changed: update FILLS so the app icon keeps its margin")
+art = art.replace(FILLS, AIRY)
 (BRAND / "app-icon.svg").write_text(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
     f'<g transform="translate(100 100) scale(8.24)">{art}</g></svg>\n'

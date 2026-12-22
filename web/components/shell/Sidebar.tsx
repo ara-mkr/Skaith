@@ -86,11 +86,11 @@ function SpaceItems({ data, small }: { data: Overview | null; small: boolean }) 
   );
 }
 
-export function Sidebar({ data, small }: { data: Overview | null; small: boolean }) {
+export function Sidebar({ data, small, onBar }: { data: Overview | null; small: boolean; onBar: (e: React.MouseEvent) => void }) {
   const path = usePathname();
   return (
     <nav aria-label="Main" className={cn("flex shrink-0 flex-col border-r border-line bg-sidebar", small ? "w-13" : "w-54")}>
-      <div className={cn("window-corner flex h-11 shrink-0 items-center", small ? "justify-center" : "px-4")}>
+      <div onMouseDown={onBar} className={cn("window-corner flex h-11 shrink-0 items-center", small ? "window-corner-small justify-center" : "px-4")}>
         <Link href="/" aria-label={`${APP_NAME}, go to the desk`} className="window-brand">
           {small ? <BrandMark className="size-6" /> : <Wordmark className="h-[22px]" />}
         </Link>

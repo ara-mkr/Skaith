@@ -22,6 +22,13 @@ import { moveRow, shortcut } from "@/lib/shortcuts";
 
 type Open = "" | "palette" | "stop" | "notices" | "new-space";
 
+/** In the Mac app the toolbar is also the title bar: pressing an empty part of it moves the window. */
+function onBar(e: React.MouseEvent) {
+  const native = (window as { webkit?: { messageHandlers?: { skaith?: { postMessage: (m: string) => void } } } }).webkit?.messageHandlers?.skaith;
+  if (!native || e.button || (e.target as HTMLElement).closest("a, button, input, [popover], [role=group]")) return;
+  native.postMessage(e.detail === 2 ? "double-click" : "drag");
+}
+
 const tool = "flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink";
 
 function Frame({ children }: { children: React.ReactNode }) {
@@ -90,9 +97,9 @@ function Frame({ children }: { children: React.ReactNode }) {
     <ToolbarContext.Provider value={toolbar}>
       <div className="flex h-dvh flex-col">
         <div className="flex min-h-0 flex-1">
-          <Sidebar data={data} small={small} />
+          <Sidebar data={data} small={small} onBar={onBar} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className={cn("flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
+            <header onMouseDown={onBar} className={cn("flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
               <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ⌘\\`} className={tool}>
                 <PanelLeft className="size-4" aria-hidden />
               </button>

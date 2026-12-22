@@ -120,6 +120,19 @@ summary {
   cursor: default;
 }
 
+/* The Mac window's own buttons sit in the top left corner, over the sidebar, or over sidebar and toolbar when it is a rail. */
+[data-window="mac"] .window-brand {
+  display: none;
+}
+[data-window="mac"] .window-toolbar {
+  padding-left: 32px;
+}
+[data-window="mac"] .window-corner-small {
+  margin-right: -1px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
 /* Status is a small dot and a word. Set the dot's colour with [--dot:…]. */
 .dot::before {
   content: "";

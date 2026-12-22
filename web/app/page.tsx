@@ -128,7 +128,7 @@ export default function DeskPage() {
       name="desk"
       fill
       lower={
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div className="@container min-h-0 flex-1 overflow-auto">
           <SpaceTable rows={data.space_rows} aiRows={data.ai_spaces} />
         </div>
       }
