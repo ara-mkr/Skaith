@@ -46,7 +46,7 @@ section { padding-block: clamp(5rem, 11vw, 10rem); }
 .stuck .bar { height: 3.9rem; }
 .bar .logo svg, .bar .logo img { height: 2.35rem; width: auto; transition: height .35s var(--ease); }
 .stuck .logo img { height: 2rem; }
-.links { position: absolute; left: 50%; transform: translateX(-50%); display: flex; font-size: .98rem; }
+.links { position: absolute; left: 50%; transform: translateX(-50%); display: flex; font-size: .98rem; white-space: nowrap; }
 .links > a, .links > button { position: relative; z-index: 1; padding: .5rem 1rem; color: var(--soft); transition: color .2s; }
 .links > :is(a, button):hover, .links > [aria-expanded=true] { color: var(--ink); }
 .glide { position: absolute; top: 0; left: 0; height: 100%; width: 0; border-radius: 1.2rem; background: var(--wash); opacity: 0; transition: transform .35s var(--ease), width .35s var(--ease), opacity .2s; }
@@ -102,7 +102,7 @@ section { padding-block: clamp(5rem, 11vw, 10rem); }
 .head b { color: var(--ink); font-size: 1.5rem; letter-spacing: -.02em; }
 .marks p { position: absolute; transform: translateX(-50%); width: 11rem; text-align: center; font-size: .92rem; line-height: 1.3; text-wrap: balance; }
 .marks p span { display: block; color: var(--faint); }
-.marks p.big { width: 20rem; font-size: 1.35rem; letter-spacing: -.01em; }
+.marks p.big { width: 15rem; font-size: 1.35rem; letter-spacing: -.01em; }
 .marks p.big span { font-size: 1.02rem; color: var(--soft); letter-spacing: 0; }
 .marks line { stroke: var(--line); }
 .marks text { fill: var(--faint); font-size: .86rem; text-anchor: middle; }
@@ -142,7 +142,7 @@ section { padding-block: clamp(5rem, 11vw, 10rem); }
 .plain .stage { position: relative; height: auto; overflow: visible; }
 .plain .stage canvas, .plain .marks, .plain .tag, .plain .explore :is(.picks, .how) { display: none; }
 .plain .scene { position: relative; inset: auto; opacity: 1; padding-bottom: 2rem; }
-.plain .poster { display: block; width: min(80rem, 100%); margin: 2rem auto 0; }
+.plain .poster { mix-blend-mode: lighten; display: block; width: min(80rem, 100%); margin: 2rem auto 0; }
 .plain .stop { top: auto; bottom: 60vh; }
 
 /* Pictures */
@@ -256,6 +256,7 @@ footer .word { width: 100%; }
 .foot nav a:hover { color: var(--ink); }
 .legal { margin-top: 2.5rem; font-size: .92rem; color: var(--soft); max-width: 80ch; }
 
+@media (max-width: 1100px) { .links > a, .links > button { padding-inline: .7rem; } }
 @media (max-width: 960px) {
   .bar { height: 4rem; }
   .links, .actions .btn { display: none; }

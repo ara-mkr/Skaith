@@ -382,8 +382,9 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
     two(box) {
       const won = ideas.filter((d) => d.state === 3);
       const veto = ideas.find((d) => d.state === 2);
-      const r = Math.min(box.w * (small ? 0.19 : 0.15), box.h * 0.36);
-      const mid = box.y + box.h * 0.42;
+      const free = box.h * 0.9 - 92; // room for the names below
+      const r = Math.min(box.w * (small ? 0.19 : 0.15), free / 2);
+      const mid = box.y + free / 2;
       const step = box.w * 0.27;
       const cx = box.x + box.w / 2;
       const seats = won.map((d, k) => ({ d, x: small ? cx + (k ? 1 : -1) * step : cx + (k ? 0.45 : -2) * r, y: small ? mid - r * 0.35 : mid, r }));

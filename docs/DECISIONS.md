@@ -163,7 +163,7 @@
 - **Every point is data.** The site draws 136,843 points on the GPU, one for each real market day in the 22 markets the app stores. They first
   form each market's price history, then gather into the 118 real ideas. In scenes about the survivors, more points go to the ideas that
   survived: the number of balls is data, the number of points in a ball is not.
-- **No prices are published.** Yahoo's terms do not allow republishing prices. `site/days.bin.gz` holds only the shape of each series, scaled
+- **No prices are published.** They come from Yahoo and are not ours to republish. `site/days.bin.gz` holds only the shape of each series, scaled
   0 to 255 within its own market, and the size of each day's move. `site/tools/days.py` makes it.
 - **See it your way:** the same ideas as a scatter, ranking, groups, 3D or plain numbers. It is on the site and on the AI space page
   (`web/components/IdeaViews.tsx`), always with a table beside it.
