@@ -36,7 +36,7 @@ Spaces trade only while the app is open. For round-the-clock running, use the se
 
 ## What it does
 
-**AI spaces.** Start one with $50 or more of simulated money and choose who runs it. Every round works like this:
+**AI spaces.** Start one with $50 to $250,000 of simulated money and choose who runs it. Every round works like this:
 
 1. The models read the markets, their own past results and the lessons from earlier losses, and write strategies as
    exact rules.

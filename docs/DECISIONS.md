@@ -165,3 +165,14 @@
 - **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
   icon stays as the app icon.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
+
+## 2026-12-22 — An AI space starts with at most $250,000
+- **Problem:** an AI space could start with $1,000,000, but the desk refuses any single order above $250,000. A pot can go into one symbol
+  in one order, so the buy was refused, dropped and tried again at every decision while the money sat idle. In the trial, 5 of 7
+  replays with $1,000,000 were refused 794 times between them. Replays with $25,000 or less were never refused.
+- **Fix:** the engine refuses a starting amount above the largest single order, and the form shows the maximum. If the user set a lower order
+  limit in Settings, that is the maximum. A higher one does not raise it. The order limit itself is unchanged.
+- **Rounding:** an order for exactly $250,000 could come out a fraction of a cent above the limit and be refused. The desk now trims a buy a
+  trillionth below the cash it has.
+- **Not covered:** a pot that grows past the limit, or one started before this, keeps running and can still have a large buy refused.
+  Money cannot be added to an AI space later. Ordinary spaces still accept up to $10,000,000 and can meet the same refusal.

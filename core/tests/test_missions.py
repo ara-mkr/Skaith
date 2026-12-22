@@ -20,7 +20,7 @@ from helix.research.catalog import CATALOG
 from helix.research.evidence import EvidenceReport
 from helix.research.search import Entry, SearchGoal, StrategySearch, growth_floor, rehearse
 from helix.research.spec import StrategySpec
-from helix.spaces.desk import CreateSpace
+from helix.spaces.desk import DESK_LIMITS, CreateSpace
 from tests.test_copilot_and_search import ScriptedModel
 from tests.test_evidence import noise_fetcher
 from tests.test_paper_desk import HOLD, MONDAY, World
@@ -531,6 +531,38 @@ def test_settings_are_checked() -> None:
         with pytest.raises(ValueError):
             NewMission(**{"name": "ok", **bad})
     assert Team().lead is None and keeper_module.MIN_SLEEVE == 10.0
+
+
+def test_a_pot_cannot_start_above_the_largest_order(tmp_path: Path) -> None:
+    pot = Pot(tmp_path)
+    assert pot.keeper.get(pot.open(name="Full", capital=250_000)).capital == 250_000
+    for too_much in (250_000.01, 1_000_000):
+        with pytest.raises(ValueError, match=r"at most \$250,000\."):
+            pot.open(name="Big", capital=too_much)
+    pot.world.limits = DESK_LIMITS.model_copy(update={"max_order_notional": 5_000.0})
+    with pytest.raises(ValueError, match=r"at most \$5,000\."):
+        pot.open(name="Big", capital=5_001)
+    pot.world.limits = DESK_LIMITS.model_copy(update={"max_order_notional": 2_000_000.0})
+    with pytest.raises(ValueError, match=r"at most \$250,000\."):
+        pot.open(name="Big", capital=250_001)
+    assert [m.name for m in pot.keeper.list_missions()] == ["Full"], "a refused pot leaves nothing"
+
+
+def test_a_pot_from_before_the_maximum_keeps_working(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pot = Pot(tmp_path)
+    with monkeypatch.context() as earlier:
+        earlier.setattr(keeper_module, "MAX_CAPITAL", 1_000_000.0)
+        pot.world.limits = DESK_LIMITS.model_copy(update={"max_order_notional": 1_000_000.0})
+        mid = pot.open(name="Old", capital=1_000_000)
+    pot.world.limits = DESK_LIMITS
+    pot.reboot()
+    pot.world.tick()
+    assert pot.keeper.get(mid).capital == 1_000_000 and pot.keeper.get(mid).status == "alive"
+    assert pot.keeper.pause(mid).status == "paused"
+    assert pot.keeper.resume(mid).status == "alive"
+    assert pot.keeper.cash_out(mid).status == "cashed_out"
 
 
 def test_a_reasoned_runner_up_gets_a_hearing_but_a_generated_one_does_not(

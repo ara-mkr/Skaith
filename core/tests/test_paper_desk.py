@@ -225,6 +225,19 @@ def test_oversized_order_is_refused_by_the_risk_engine(tmp_path: Path) -> None:
     assert any("larger than the desk allows" in e.text for e in space.events)
 
 
+@pytest.mark.parametrize("price", [39.28, 100.0, 176.99, 217.05])
+def test_a_buy_of_exactly_the_largest_order_is_not_refused_by_rounding(
+    world: World, price: float
+) -> None:
+    most = DESK_LIMITS.max_order_notional
+    sid = world.desk.create(CreateSpace(name="Full", capital=most), HOLD, mission_id="ms-1").id
+    world.tick(MONDAY, SPY=price)
+    world.tick(SPY=price)
+    space = world.desk.get(sid)
+    assert len(space.fills) == 1, [e.text for e in space.events]
+    assert space.fills[0].quantity * price == pytest.approx(most, rel=1e-3)
+
+
 def test_missed_sessions_are_reported_and_not_backdated(world: World) -> None:
     sid = run_until_invested(world)
     world.fetch = _extended(5)

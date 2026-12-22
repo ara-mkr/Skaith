@@ -346,6 +346,9 @@ class PaperDesk:
     def now(self) -> datetime:
         return self._clock()
 
+    def largest_order(self) -> float:
+        return self._limits().max_order_notional
+
     def set_review(self, space_id: str, review: dict[str, Any]) -> None:
         """Attach a finished loss review, which is what makes a restart possible."""
         with self._lock:
@@ -713,7 +716,9 @@ class PaperDesk:
                 continue
             else:
                 # An overnight gap can make the planned size unaffordable; trim before judging it.
-                order.quantity = min(order.quantity, max(space.cash, 0.0) / quote.price)
+                # The hair less keeps rounding from pushing it over the largest order.
+                affordable = max(space.cash, 0.0) / quote.price * (1 - 1e-12)
+                order.quantity = min(order.quantity, affordable)
                 if order.quantity * quote.price < 1.0:
                     space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
                     continue
