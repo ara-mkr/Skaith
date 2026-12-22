@@ -401,7 +401,7 @@ html { scroll-padding-top: 6rem; }
 .chart .thin { stroke-width: 1; }
 .chart .mid { stroke: var(--ink); stroke-width: 2; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem clamp(1.5rem, 4vw, 4rem); }
-.pair h4 { font-weight: 500; color: var(--soft); margin-bottom: .75rem; }
+.chart h4 { font-weight: 500; color: var(--soft); margin-bottom: .75rem; }
 .band1 { fill: #173a2d; } .band2 { fill: #1f6a4c; }
 .chart .line { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .chart .start { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
@@ -545,3 +545,4 @@ footer .wrap { position: relative; }
 }
 @media (max-height: 560px) { .nav { top: .5rem; } .pill { height: 3rem; } }
 @media (max-width: 360px) { .pill .logo img:not(.eye) { display: none; } }
+@media (max-width: 359px) { .chart text { font-size: .72rem; } .chart .s:is(text) { font-size: .78rem; } }

@@ -14,6 +14,13 @@ REPORTS, CHECKS, ODDS = ROUND["reports"], ROUND["checks"], ROUND["odds"]
 HINDSIGHT = [("Crypto", 0.221, 0.531), ("Stocks, bonds, gold", 0.082, 0.139), ("US index funds", 0.065, 0.108), ("US sectors", 0.029, 0.087)]
 
 
+# From the trial of 22 December 2026 (branch claude/skaith-trial-9cae94, trials/results), without AI. Growth and falls are those of
+# the average space alive each day. TRIAL is c_app.json, PICKS is d_random.json and d_no_checks.json, PASSED is b_reading.json.
+TRIAL = {"app": (0.0362, -0.156), "hold": (0.1031, -0.552)}
+PICKS = [("Skaith", 0.0378, "4 of 30", "g"), ("Random picks", 0.0444, "4 of 30", "s"), ("Checks switched off", 0.0460, "7 of 30", "s"), ("Just holding", 0.1099, "", "w")]
+PASSED = [("Made money", 0.693, 0.682), ("Beat just holding", 0.200, 0.218)]
+
+
 def pct(v, d=0):
     return f"{v * 100:.{d}f}%".replace("-", "\u2212")
 
@@ -57,6 +64,38 @@ def checks_passed(limit=None):
         for i in range(len(ran)):
             rows += f'<rect class="{"w" if i < good else "a"}" x="{i * 100 / 11:.2f}%" y="{y + 24}" width="8.5%" height="8" rx="3"/>'
     return figure("Which checks the eleven passed", svg(len(ids) * 46, rows, ". ".join(label)), "One block for each strategy that took the check." + ("" if limit else " The last one only applies when many were compared at once."), f"<span>{dot('w')}Passed</span> <span>{dot('a')}Failed</span>")
+
+
+def bars(rows, top, y=0):
+    """Rows of (name, shown value, size, class), one bar each on a shared scale."""
+    return "".join(
+        f'<text class="t" x="0" y="{y + k * 58 + 16}">{name}</text><text class="v" x="100%" y="{y + k * 58 + 16}" text-anchor="end">{shown}</text>'
+        f'<rect class="track" x="0" y="{y + k * 58 + 26}" width="100%" height="12" rx="4"/><rect class="{cls}" x="0" y="{y + k * 58 + 26}" width="{size / top * 100:.2f}%" height="12" rx="4"/>'
+        for k, (name, shown, size, cls) in enumerate(rows)
+    )
+
+
+def trial():
+    a, b = TRIAL["app"], TRIAL["hold"]
+    grew = svg(100, bars([("Skaith", pct(a[0], 1), a[0], "g"), ("Just holding", pct(b[0], 1), b[0], "w")], 0.12), f"Growth a year: Skaith {pct(a[0], 1)}, just holding {pct(b[0], 1)}")
+    fell = svg(100, bars([("Skaith", pct(a[1]), -a[1], "g"), ("Just holding", pct(b[1]), -b[1], "w")], 0.6), f"Worst fall: Skaith {pct(a[1])}, just holding {pct(b[1])}")
+    return figure("60 spaces without AI, against a US stock fund", f"<div><h4>Growth a year</h4>{grew}</div><div><h4>Worst fall on the way</h4>{fell}</div>", "The average of all spaces, against holding SPY with dividends. The smaller fall is mostly because about 78% of the money typically sat in cash. Simulated: nobody earned this.")
+
+
+def picks():
+    rows = [(n, pct(g, 1), g, c) for n, g, _, c in PICKS]
+    return figure("Choosing and checking added nothing we could measure", svg(222, bars(rows, 0.12), ". ".join(f"{r[0]}: {r[1]}" for r in rows)), f"Growth a year for the same 30 start dates, two years each. {PICKS[0][2]} Skaith runs beat holding, {PICKS[1][2]} random ones and {PICKS[2][2]} with checks off. Simulated: nobody earned this.")
+
+
+def passed():
+    rows, label = "", []
+    for k, (name, yes, no) in enumerate(PASSED):
+        y = k * 92
+        label.append(f"{name}: passed {pct(yes)}, failed {pct(no)}")
+        rows += f'<text class="t" x="0" y="{y + 16}">{name}</text>'
+        for j, (v, cls) in enumerate(((yes, "g"), (no, "s"))):
+            rows += f'<rect class="{cls}" x="0" y="{y + 28 + j * 20}" width="{v * 88:.1f}%" height="12" rx="4"/><text class="s" x="{v * 88 + 1.5:.1f}%" y="{y + 39 + j * 20}">{pct(v)}</text>'
+    return figure("What happened in the year after the checks", svg(168, rows, ". ".join(label)), "300 strategies that passed and 1,603 that failed, judged at the end of each year from 2005. Share of each group, on past prices.", f"<span>{dot('g')}Passed the checks</span> <span>{dot('s')}Failed them</span>")
 
 
 def hindsight():
@@ -116,7 +155,7 @@ def styles():
 
 
 def sealed():
-    body = '<rect class="w" x="0" y="0" width="79.6%" height="44" rx="6"/><rect class="g" x="80.4%" y="0" width="19.6%" height="44" rx="6"/><text class="s" x="0" y="66">1993</text><text class="s" x="80.4%" y="66">Sealed</text><text class="s" x="100%" y="66" text-anchor="end">Today</text>'
+    body = '<rect class="w" x="0" y="0" width="79.6%" height="44" rx="6"/><rect class="g" x="80.4%" y="0" width="19.6%" height="44" rx="6"/><text class="s" x="0" y="66">1993</text><text class="s" x="100%" y="66" text-anchor="end">Sealed, to today</text>'
     return figure("Four fifths to learn from, one fifth it has never seen", svg(74, body, "The oldest 80% of history is open, the newest 20% is sealed"))
 
 
@@ -137,7 +176,7 @@ def sketch(kind):
 
 
 TOKENS = {
-    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
+    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "PICKS": picks, "PASSED": passed, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
     **{f"SKETCH_{k.upper()}": (lambda k=k: sketch(k)) for k in ("rule", "enough", "better", "luck", "life")},
     "CHECKS_SHORT": lambda: checks_passed(["costs", "alpha", "timing", "validation", "dsr", "drawdown"]),
 }
