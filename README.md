@@ -23,8 +23,13 @@ money, and shows you which ones it failed. When nothing passes, the money stays 
 
 ## Does it work?
 
-**Not so far, without AI. With AI, we don't know yet.** We ran 60 simulated $1,000 spaces through the past without AI. They
-started between 2004 and 2024 and ran for up to two years each. The rules for judging them were set before we saw a result.
+**Not so far.** Without AI it did worse than just holding the market. With AI, the first test shows no clear gain, and a bigger one
+is still running.
+
+### Without AI
+
+We ran 60 simulated $1,000 spaces through the past. They started between 2004 and 2024 and ran for up to two years each. The
+rules for judging them were set before we saw a result.
 
 | | Skaith without AI | Holding a US stock fund (SPY) |
 |---|---|---|
@@ -32,8 +37,8 @@ started between 2004 and 2024 and ran for up to two years each. The rules for ju
 | Worst fall, all spaces averaged | 16% | 55% |
 
 - **It rarely won.** 44 of the 60 made money, but only 8 beat the fund.
-- **The smaller falls came mostly from sitting in cash,** typically with 78% of the money. The worst single space fell 20%. A plain mix of 30% stock fund and 70%
-  US Treasury bills had the same daily risk and grew 4.6% a year.
+- **The smaller falls came mostly from sitting in cash,** typically with 78% of the money. A plain mix of 30% stock fund and 70%
+  US Treasury bills had the same daily risk and grew 4.6% a year. The worst single space fell 20%.
 - **Random picks did as well.** On 30 of those start dates, choosing strategies at random did no worse than the checks did.
 - **Passing the checks predicted little.** Over the next year, 20% of the strategies that passed beat the market, and so did 22% of
   those that failed.
@@ -41,7 +46,25 @@ started between 2004 and 2024 and ran for up to two years each. The rules for ju
 Two flaws in the test itself: it used the app from before the bugs it uncovered were fixed, and in seven of the 60 spaces one part of
 the books went below zero cash, although no space as a whole spent more than it had. Without those seven the answer is the same.
 
-The tests with AI are still running. Their result will be added here, whatever it is.
+### With AI
+
+We asked AI models for strategies as if it were the end of 2012, 2016, 2019 and 2022, with names and dates hidden. Then we followed
+each idea for a year.
+
+| Who wrote the ideas | Ideas | Beat holding the market |
+|---|---|---|
+| The app, without AI | 279 | 7% |
+| ChatGPT, cheaper model | 136 | 18% |
+| ChatGPT, stronger model | 124 | 13% |
+| Qwen 4B, free on your own computer | 22 | 55% |
+
+- **By the rule we set beforehand, the cheaper ChatGPT and Qwen did better than no AI.** But they also kept more of the money
+  invested, in four years that were all good for shares.
+- **Allowing for that, ChatGPT was no better.** We added this check after seeing the scores. Qwen's ideas were all "hold
+  everything", and none passed the app's checks.
+- **The checks didn't pick the winners here either.** Of the 63 ChatGPT ideas that passed, one beat the market.
+
+Four years is little evidence. Whole spaces run by ChatGPT are being tested now, and that result will be added here, whatever it is.
 
 ## Download
 

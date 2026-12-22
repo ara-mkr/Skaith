@@ -38,7 +38,8 @@ All **10 phases (0 → 9)** and everything after them are merged into `main`.
   on an ordinary Windows 10 or 11 computer yet.
 - The Windows installer is not signed, so Windows warns about it.
 - In a trial of 60 replayed spaces without AI, the app grew 3.6% a year against 10.3% for holding SPY, and random picks did as well as
-  its checks. The trial with AI has not been read yet. The README says so under "Does it work?" and must be updated with that result.
+  its checks. AI ideas were no better once their larger share in the market was allowed for. Whole spaces run by ChatGPT
+  are still being tested. The README reports this under "Does it work?" and must be updated with that result.
 - No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining
