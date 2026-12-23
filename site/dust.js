@@ -384,8 +384,8 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       const won = ideas.filter((d) => d.state === 3);
       const veto = ideas.find((d) => d.state === 2);
       const free = box.h * 0.9 - 92; // room for the names below
-      const r = Math.min(box.w * (small ? 0.19 : 0.15), free / 2);
-      const mid = box.y + free / 2;
+      const r = Math.min(box.w * (small ? 0.19 : 0.15), free / 2.16); // the names start 0.16 of a radius below
+      const mid = box.y + (free - r * 0.16) / 2;
       const step = box.w * 0.27;
       const cx = box.x + box.w / 2;
       const apart = Math.max(r, 74); // room for the names on a short screen
@@ -405,7 +405,7 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
         rules: [0, 0.05, 0.25, 0.5, 1].map((v) => ({ y: y(v), text: pct(v) })),
         ticks: (small ? [0.4, 0.6, 0.8] : [0.2, 0.4, 0.6, 0.8]).map((v) => ({ x: x(v), text: pct(v) })),
         foot: "Worst fall",
-        notes: ideas.filter((d) => d.state >= 2).map((d) => ({ x: x(d.fall), y: y(d.growth), text: d.name.split(",")[0] })),
+        notes: ideas.filter((d) => d.state >= 2).map((d) => ({ x: x(d.fall), y: y(d.growth), r: r * 1.7, text: d.name.split(",")[0] })),
       };
     },
     rank(box, by) {
@@ -450,9 +450,10 @@ export function makeLayouts({ days, span }, ideas, { W, H }) {
       return { ...balls(seatsFrom(list)), heads };
     },
     space(box) {
-      const side = Math.min(wr(box.w) * 0.33, wr(box.h) * 0.4);
-      const high = wr(box.h) * 0.46;
-      const cy = wy(box.y + box.h * 0.66);
+      const low = H < 560; // a phone on its side, which has no chapters
+      const side = Math.min(wr(box.w) * 0.33, low ? wr(box.h) * 0.36 : (wr(box.h) * 0.34 - wr(30)) / 0.85); // the names of the axes stay above the chapters at every angle
+      const high = wr(box.h) * (low ? 0.27 : 0.46);
+      const cy = wy(box.y + box.h * (low ? 0.7 : 0.66));
       const out = blank();
       const seats = [];
       ideas.forEach((d) => {

@@ -70,6 +70,9 @@
   too. The front page said the AI thinks on your machine, which is only so with a local model.
 - **Kept on purpose:** green for both the brand and "written by AI" in the story, the months that count up over the coins (each is a
   real step of the simulation), the "Sign in" page that says there are no accounts, and the marked gaps in the legal drafts.
+- **Second pass, on the front page story.** With reduced motion the camera jumps to its angle and a picture is drawn only when something has
+  changed. Before, the bars of "Numbers" stayed tilted across the figures after "3D". Names on the scatter are placed in the clearest
+  space near their ball, with a line to it, and the 3D floor is sized so that its axis names stay above the chapter bar.
 
 ## 2026-12-22 — Website: separate pages, floating navigation, one flick one stop
 - **Pages, not anchors.** The front page is short. Product, How it works, Checks, Results and Pricing each have their own page with charts and
