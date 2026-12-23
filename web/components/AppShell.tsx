@@ -18,6 +18,7 @@ import { MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
 import { cn, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
+import { useApplyLook } from "@/lib/look";
 import { moveRow, shortcut, useMod } from "@/lib/shortcuts";
 
 type Open = "" | "palette" | "stop" | "notices" | "new-space";
@@ -40,6 +41,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(""), []);
   useLiveNotices(data?.unread);
+  useApplyLook();
 
   // A narrow window starts with the rail. Opening the sidebar there is for now, not for next time.
   const roomy = useWide(1000);

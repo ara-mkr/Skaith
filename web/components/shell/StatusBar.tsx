@@ -41,7 +41,7 @@ export function StatusBar({ data, error }: { data: Overview | null; error: strin
   const state = data ? engine(data, error) : error ? engine({} as Overview, error) : null;
   const model = ai.data?.ai.active;
   const items = [
-    data && { key: "mode", href: "/settings", text: live ? "Real money" : "Paper money", title: "Broker settings", cls: live ? "text-warn" : "" },
+    data && { key: "mode", href: "/settings?pane=broker", text: live ? "Real money" : "Paper money", title: "Broker settings", cls: live ? "text-warn" : "" },
     data &&
       now > 0 && {
         key: "prices",
@@ -59,8 +59,8 @@ export function StatusBar({ data, error }: { data: Overview | null; error: strin
         cls: "",
       },
     state && { key: "engine", href: "/activity", ...state },
-    model && { key: "model", href: "/settings", text: model.provider === "builtin" ? "Built-in assistant" : model.model, title: "The model in use", cls: "ml-auto" },
-    data && { key: "version", href: "/settings", text: data.version, title: `Version ${data.version}`, cls: model ? "" : "ml-auto" },
+    model && { key: "model", href: "/settings?pane=models", text: model.provider === "builtin" ? "Built-in assistant" : model.model, title: "The model in use", cls: "ml-auto" },
+    data && { key: "version", href: "/settings?pane=about", text: data.version, title: `Version ${data.version}`, cls: model ? "" : "ml-auto" },
   ].filter((i) => !!i);
 
   return (

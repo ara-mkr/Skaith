@@ -571,6 +571,8 @@ export interface RiskLimits {
 export interface AppSettings {
   mode: string;
   encrypted_keys: Record<string, boolean>;
+  /** The last four characters of each saved key. Never of a secret. */
+  key_endings: Record<string, string>;
   features: Record<string, boolean>;
   ai: AIStatus;
   notify: NotifyPrefs;

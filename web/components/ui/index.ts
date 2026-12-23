@@ -10,3 +10,4 @@ export { Select, type Option } from "./select";
 export { Menu, type MenuItem } from "./menu";
 export { Divider } from "./divider";
 export { SortHead, useSort, type Column } from "./sort";
+export { Switch, SettingRow } from "./switch";

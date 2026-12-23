@@ -125,7 +125,7 @@ function tokens() {
     ink: read("--ink"),
     soft: read("--soft"),
     muted: read("--muted"),
-    up: read("--brand"),
+    up: read("--up"),
     down: read("--down"),
     warn: read("--warn"),
     series1: read("--series-1"),
