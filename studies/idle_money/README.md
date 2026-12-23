@@ -82,3 +82,35 @@ the core holding, once in cash. Everything else is equal. No AI.
 - **The books must balance:** no space may ever hold negative cash or more than it is worth.
 
 These dates overlap the practice data, so this shows that the app uses the core as intended. It is not independent proof of the rule.
+
+## Result of step two (23 December 2026): not passed
+19 dates, two years each, both arms:
+
+| | With the core | Cash, as before | SPY |
+|---|---|---|---|
+| Growth a year | 4.5% | 3.1% | 8.6% |
+| Worst fall | 8.9% | 8.9% | 55.2% |
+| Sharpe | 0.49 | 0.39 | 0.48 |
+| Money invested | 39% | 22% | 100% |
+
+- The gain over cash was 1.4 points a year with a 95% range of -0.1 to +3.2, so it **fails** the mark, narrowly.
+- 13 of 19 pairs ended exactly the same. A funded strategy takes its share of the pot, and that share then waits in cash inside the strategy,
+  where this version does not reach it.
+- **The books did not balance** in one run of each arm. Cause: a strategy's share was rounded to the nearest cent, so the pot could hand out up
+  to half a cent more than it had. The trial's seven flagged spaces have the same cause (its lowest pot was -$0.005). Now rounded down.
+
+# Step three: also the money that waits inside a strategy
+Whatever part of its share a strategy does not want invested follows the core rule, inside the same space. Coins are left out, because they
+trade on another calendar. A strategy is still judged on its own results, without the core's.
+
+A rough estimate from step two's cash arm (its daily returns plus the core's return on the uninvested part) gives 8.6% a year and a worst
+fall of 18%. It also gives 11.0% for holding the core alone, which suggests that the strategies themselves cost return. That is the next leak.
+
+## Fixed before any run
+Same 19 dates, same measures and same marks as step two, both arms run again:
+- **It helps** if growth is higher than in the cash arm, with the 95% range of the paired difference above 0.
+- **Against SPY:** the trial's verdict table, unchanged.
+- **No** negative cash, and never more invested than the space is worth.
+
+This is the third look at these dates for this idea (`hold` against rules, step two, step three). They can no longer count as evidence that
+the idea works, only that the app carries it out.
