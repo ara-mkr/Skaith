@@ -75,7 +75,7 @@ def main() -> None:
         use = [r for r in rows if only == "all" or (only == "passed" and r["passed"])
                or r["kind"] == only.split()[0]]  # fmt: skip
         print("\n==", only)
-        for who in ("generator", "chatgpt-cheap", "chatgpt-strong", "qwen-4b"):
+        for who in ["generator", *sorted({r["who"] for r in rows} - {"generator"})]:
             mine = [r for r in use if r["who"] == who and r["mode"] in ("blind", "none")]
             if not mine:
                 continue
