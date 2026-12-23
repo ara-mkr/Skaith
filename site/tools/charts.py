@@ -20,6 +20,8 @@ TRIAL = {"app": (0.0362, -0.156), "hold": (0.1031, -0.552)}
 PICKS = [("Skaith", 0.0378, "4 of 30", "g"), ("Random picks", 0.0444, "4 of 30", "s"), ("Checks switched off", 0.0460, "7 of 30", "s"), ("Just holding", 0.1099, "", "w")]
 # Next year of ideas asked for with names and dates hidden: e_judged.json (beat holding) and e_why.json (share of money invested).
 WRITERS = [("The app, without AI", 279, 0.072, 0.475), ("ChatGPT, cheaper model", 136, 0.184, 0.789), ("ChatGPT, stronger model", 124, 0.129, 0.646)]
+# c_ai.json: five one-year spaces, each with a twin without AI.
+AI_YEARS = [("Run by ChatGPT", 0.0118, "g"), ("Without AI", 0.0257, "s"), ("Just holding", 0.1108, "w")]
 PASSED = [("Made money", 0.693, 0.682), ("Beat just holding", 0.200, 0.218)]
 
 
@@ -87,6 +89,11 @@ def trial():
 def picks():
     rows = [(n, pct(g, 1), g, c) for n, g, _, c in PICKS]
     return figure("Choosing and checking added nothing we could measure", svg(222, bars(rows, 0.12), ". ".join(f"{r[0]}: {r[1]}" for r in rows)), f"Growth a year for the same 30 start dates, up to two years each. {PICKS[0][2]} Skaith runs beat holding, {PICKS[1][2]} random ones and {PICKS[2][2]} with checks off. Simulated: nobody earned this.")
+
+
+def ai_years():
+    rows = [(name, pct(v, 1), v, cls) for name, v, cls in AI_YEARS]
+    return figure("Average growth over five separate years", svg(174, bars(rows, 0.12), ". ".join(f"{r[0]} {r[1]}" for r in rows)), "Years starting November 2006, March 2012, July 2017, October 2022 and December 2025, on past prices.")
 
 
 def passed():
@@ -189,7 +196,7 @@ def sketch(kind):
 
 
 TOKENS = {
-    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "PICKS": picks, "PASSED": passed, "WRITERS": writers, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
+    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "PICKS": picks, "PASSED": passed, "WRITERS": writers, "AI_YEARS": ai_years, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
     **{f"SKETCH_{k.upper()}": (lambda k=k: sketch(k)) for k in ("rule", "enough", "better", "luck", "life")},
     "CHECKS_SHORT": lambda: checks_passed(["costs", "alpha", "timing", "validation", "dsr", "drawdown"]),
 }
