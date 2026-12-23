@@ -5,6 +5,12 @@
 `PLAN.md` is the original design and all ten of its phases are built. Read it for background, but don't start its phases again.
 Current status and open items are in `docs/PROGRESS.md`.
 
+## Goal
+
+Skaith is meant to trade real money. The live gate stays as it is, and no agent places a live order. It first has to show that
+it works: keep running paper simulations across Claude, GPT and free or cheap models. Nothing in the app, README or website
+says it works until the runs show it, and so far they don't.
+
 ## UI work
 
 Before changing any interface in `web/` or `desktop/`, read sections 0, 1, 2 and 13 of `docs/UI_UX_PLAN.md`, then the
