@@ -1,7 +1,7 @@
 #!/bin/sh
 # Start or resume the forward test from its own frozen copy: trials/forward.sh [start|stop|status]
 # Everything lives in ~/skaith-forward-trial, apart from the app's own data.
-# FORWARD_SET=openrouter trials/forward.sh start: the OpenRouter spaces, in their own folder, on
+# FORWARD_SET=more trials/forward.sh start: spaces for the models added later, in their own folder, on
 # the app as it is on main that day.
 set -e
 home="$HOME/skaith-forward-trial${FORWARD_SET:+-$FORWARD_SET}"

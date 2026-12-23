@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from helix.ai.providers.adapters import OllamaProvider
-from helix.ai.providers.subscription import ChatGPTPlanProvider
+from helix.ai.providers.subscription import ChatGPTPlanProvider, ClaudePlanProvider
 from helix.missions import keeper as keeper_module
 from helix.missions.models import NewMission
 from helix.research.spec import StrategySpec
@@ -23,18 +23,19 @@ from trials.b_calibration import ideas, judge
 from trials.blind import Blind
 from trials.data import MARKETS, frame
 from trials.log import RESULTS, record, save
-from trials.openrouter import ROUTED, router
+from trials.more_models import CHATGPT, CLAUDE, FREE, router
 from trials.pool import each
 from trials.replay import Panels, Plan, Replay, _install
 
 ANSWERS = RESULTS / "e_answers.jsonl"
-MOST_DOLLARS = 15.0  # for all questions of this phase together
 MODELS: dict[str, tuple[Any, str]] = {
     "chatgpt-strong": (ChatGPTPlanProvider, "gpt-6.3-astra"),
     "chatgpt-cheap": (ChatGPTPlanProvider, "gpt-6-luna"),
     "qwen-4b": (OllamaProvider, "qwen3.5:4b"),
     "qwen-2b": (OllamaProvider, "qwen3.5:2b"),
-    **{name: (router, model) for name, model in ROUTED.items()},
+    **{name: (ChatGPTPlanProvider, model) for name, model in CHATGPT.items()},
+    **{name: (ClaudePlanProvider, model) for name, model in CLAUDE.items()},
+    **{name: (router, model) for name, model in FREE.items()},
 }
 YEARS = [2012, 2016, 2019, 2022]  # asked on 31 December, followed for up to three years
 BLIND_REPEATS, OPEN_REPEATS = 5, 2
@@ -62,8 +63,8 @@ def ask(name: str) -> None:
     for year, mode, k in plan:
         if (name, year, mode, k) in done:
             continue
-        if (spent := sum(r.get("dollars") or 0.0 for r in kept())) >= MOST_DOLLARS:
-            sys.exit(f"Stopped at ${spent:.2f}, the most this phase may spend")
+        if any(r.get("dollars") for r in kept()):
+            sys.exit("Stopped: an answer cost money, and only free ones are allowed")
         inner = kind(timeout_seconds=600.0)
         provider = Blind(inner, seed=year * 10 + k) if mode == "blind" else inner
         world = Replay(Plan(start=date(year, 12, 31)), team=[(provider, model)])

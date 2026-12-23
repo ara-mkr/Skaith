@@ -32,7 +32,7 @@ from helix.research import search
 from helix.research.spec import StrategySpec
 from helix.spaces.desk import CreateSpace, SpaceLimits
 from trials.arms import RandomPick, remember_ideas
-from trials.openrouter import ROUTED, key
+from trials.more_models import CHATGPT, CLAUDE, FREE, key
 
 GPT = ModelRef(provider="chatgpt_plan")
 QWEN = ModelRef(provider="ollama", model="qwen3.5:4b")
@@ -50,12 +50,17 @@ SPACES: dict[str, tuple[str, str, ModelRef | None, ModelRef | None]] = {
     "random-bold": ("random", "bold", None, None),
 }
 HOLDERS = {"hold-spy": "SPY", "hold-btc": "BTC/USD"}
-if os.environ.get("FORWARD_SET") == "openrouter":  # its own folder, start day and controls
+if os.environ.get("FORWARD_SET") == "more":  # its own folder, start day and controls
     SPACES = {
-        **{f"{name}-balanced": ("app", "balanced", ModelRef(provider="openrouter", model=m), None)
-           for name, m in ROUTED.items()},
-        "no-ai-balanced": ("app", "balanced", None, None),
-    }  # fmt: skip
+        f"{name}-balanced": ("app", "balanced", ModelRef(provider=where, model=model), None)
+        for where, group in (
+            ("chatgpt_plan", CHATGPT),
+            ("claude_plan", CLAUDE),
+            ("openrouter", FREE),
+        )
+        for name, model in group.items()
+    }  # type: ignore[misc]
+    SPACES["no-ai-balanced"] = ("app", "balanced", None, None)
     HOLDERS = {"hold-spy": "SPY"}
 CAPITAL = 1000.0
 TICK_SECONDS = 60.0
