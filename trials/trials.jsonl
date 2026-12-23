@@ -901,3 +901,6 @@
 {"at": "2026-12-23T02:58:06+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-terra 2016 blind 4", "outcome": "done", "valid": 8, "refused": 0, "seconds": 25.1}
 {"at": "2026-12-23T02:58:34+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-terra 2019 blind 4", "outcome": "done", "valid": 8, "refused": 0, "seconds": 27.1}
 {"at": "2026-12-23T02:59:05+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-terra 2022 blind 4", "outcome": "done", "valid": 8, "refused": 0, "seconds": 30.6}
+{"at": "2026-12-23T15:18:00+00:00", "commit": "321bef7", "phase": "E", "name": "ask claude-haiku 2012 blind 0", "outcome": "done", "valid": 7, "refused": 0, "seconds": 23.9}
+{"at": "2026-12-23T15:18:31+00:00", "commit": "321bef7", "phase": "E", "name": "ask claude-haiku 2012 open 0", "outcome": "done", "valid": 6, "refused": 2, "seconds": 29.4}
+{"at": "2026-12-23T15:18:51+00:00", "commit": "321bef7", "phase": "E", "name": "ask claude-haiku 2016 blind 0", "outcome": "done", "valid": 3, "refused": 5, "seconds": 20.2}
