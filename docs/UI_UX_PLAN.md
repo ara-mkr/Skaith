@@ -739,8 +739,8 @@ One branch and pull request each.
 
 ### Phase 4: finish
 
-- [ ] Context menus, palette actions, shortcut sheet
-- [ ] Price flash, copy on click, hide balances, density, colour-blind palette
+- [x] Context menus, palette actions, shortcut sheet
+- [x] Price flash, copy on click, hide balances, density, colour-blind palette
 - [x] Custom nav icons, or none (done with the shell: words in the sidebar, drawn icons in the rail)
 
 ### Every pull request shows

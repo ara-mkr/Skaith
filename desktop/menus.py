@@ -27,6 +27,8 @@ MENUS: list[tuple[str, list[Item | None]]] = [
             Item("New AI Space…", "new-space"),
             Item("New Strategy…", "new-strategy"),
             Item("New Conversation", "new-conversation"),
+            SEPARATOR,
+            Item("Edit a Copy of the Strategy…", "duplicate", "d"),
         ],
     ),
     (
@@ -35,6 +37,7 @@ MENUS: list[tuple[str, list[Item | None]]] = [
             Item("Show or Hide Sidebar", "sidebar", "\\"),
             Item("Show or Hide Inspector", "inspector", "i"),
             SEPARATOR,
+            Item("Filter Table", "find", "f"),
             Item("Refresh Data", "refresh", "r"),
         ],
     ),
@@ -66,6 +69,8 @@ MENUS: list[tuple[str, list[Item | None]]] = [
     (
         "Help",
         [
+            Item("Keyboard Shortcuts", "shortcuts"),
+            SEPARATOR,
             Item("Show Log File", "app:log"),
             Item("Show Data Folder", "app:data"),
             SEPARATOR,

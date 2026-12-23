@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { SortHead, table, useSort, type Column } from "@/components/ui";
+import { Flash, SortHead, table, useSort, type Column } from "@/components/ui";
 import { statusOf, teamName } from "@/components/ai-spaces/labels";
+import { useSpaceMenu, type SpaceRef } from "@/components/useSpaceMenu";
 import type { AiSpaceRow, SpaceRow } from "@/lib/api";
 import { cn, money, pct, pctChange, toneOfPct } from "@/lib/format";
 
@@ -27,6 +28,8 @@ interface Row {
   id: string;
   href: string;
   name: string;
+  /** For the row's own menu. */
+  ref: SpaceRef;
   /** The models behind an AI space. A strategy space follows fixed rules. */
   by: string;
   status: string;
@@ -47,6 +50,16 @@ const own = (s: SpaceRow): Row => ({
   href: `/space?id=${s.id}`,
   name: s.name,
   by: "Strategy",
+  ref: {
+    id: s.id,
+    href: `/space?id=${s.id}`,
+    name: s.name,
+    ai: false,
+    state: s.status === "running" ? "running" : s.status === "paused" ? "paused" : "other",
+    real: s.venue === "broker_live",
+    invested: s.holdings.length > 0,
+    value: s.equity,
+  },
   status: STATUS[s.status].label,
   cls: STATUS[s.status].cls,
   money: VENUES[s.venue],
@@ -64,6 +77,16 @@ const ai = (s: AiSpaceRow): Row => ({
   href: `/ai-space?id=${s.id}`,
   name: s.name,
   by: teamName(s.team),
+  ref: {
+    id: s.id,
+    href: `/ai-space?id=${s.id}`,
+    name: s.name,
+    ai: true,
+    state: s.status === "alive" ? "running" : s.status === "paused" ? "paused" : "other",
+    real: false,
+    invested: s.invested > 0,
+    value: s.value,
+  },
   status: statusOf(s).text,
   cls: statusOf(s).cls,
   money: "Simulated",
@@ -103,6 +126,7 @@ const COLUMNS: Column<Row>[] = [
 
 export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: AiSpaceRow[] }) {
   const router = useRouter();
+  const menu = useSpaceMenu();
   const all = useMemo(() => [...aiRows.map(ai), ...rows.map(own)], [aiRows, rows]);
   const sort = useSort("spaces", all, COLUMNS);
   // The same decimals all the way down the column.
@@ -114,7 +138,7 @@ export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: A
       </thead>
       <tbody>
         {sort.sorted.map((s) => (
-          <tr key={s.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(s.href)}>
+          <tr key={s.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(s.href)} onContextMenu={(e) => menu(e, s.ref)}>
             <td className="max-w-60 truncate font-semibold">
               <Link href={s.href} onClick={(e) => e.stopPropagation()} className="cursor-default">
                 {s.name}
@@ -125,7 +149,9 @@ export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: A
               {s.by}
             </td>
             <td className={cn(wide, "whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft")}>{s.money}</td>
-            <td className="text-right font-semibold">{money(s.value, cents)}</td>
+            <td className="text-right font-semibold">
+              <Flash value={s.value}>{money(s.value, cents)}</Flash>
+            </td>
             <td className={cn("text-right", toneOfPct(s.day))}>{pctChange(s.day, 2)}</td>
             <td className={cn("text-right", toneOfPct(s.total))}>{pctChange(s.total, 2)}</td>
             <td className={wide}>

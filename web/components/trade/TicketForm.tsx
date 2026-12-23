@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Crosshair, OctagonAlert } from "lucide-react";
 import { Button, Dialog, ErrorNote, Tabs, inputBase } from "@/components/ui";
 import { post, type HandAccount, type Preview, type Ticket, type TradeWarning } from "@/lib/api";
-import { cn, money, pct, price as fmtPrice, quantity as fmtQuantity } from "@/lib/format";
+import { cn, dollars as money, money as balance, pct, price as fmtPrice, quantity as fmtQuantity } from "@/lib/format";
 
 /** The ticket as typed. Text, so that a half-written number is never changed under the cursor. */
 export interface Draft {
@@ -219,7 +219,7 @@ export function TicketForm({
         />
         <p className="mt-1 text-meta text-muted">
           {buying ? (
-            `${money(account.cash)} in cash`
+            `${balance(account.cash)} in cash`
           ) : held ? (
             <>
               You hold {fmtQuantity(held.quantity)}.{" "}

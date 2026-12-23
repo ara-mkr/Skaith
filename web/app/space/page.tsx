@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { RangeStrip, TimeChart } from "@/components/charts";
 import { Rules } from "@/components/Rules";
 import { STATUS, VENUES } from "@/components/SpaceTable";
 import { useToast } from "@/components/ToastProvider";
-import { Block, Button, Dialog, ErrorNote, Facts, GradeMark, Loading, Menu, Page, PaneBar, Tabs, buttonClass, table } from "@/components/ui";
+import { Ago, Block, CopyNumber, Button, Dialog, ErrorNote, Facts, GradeMark, Loading, Menu, Page, PaneBar, Tabs, buttonClass, table } from "@/components/ui";
 import { ApiError, del, post, type SpaceDetail } from "@/lib/api";
-import { ago, cn, moment, money, moneyChange, pctChange, price, quantity, tone, toneOfPct } from "@/lib/format";
+import { cn, held, moment, money, moneyChange, pctChange, price, quantity, tone, toneOfPct, veiled } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { ReviewPanel } from "@/components/space/ReviewPanel";
 import { LimitBar } from "@/components/space/LimitBar";
@@ -61,7 +61,7 @@ function Trades({ s }: { s: SpaceDetail }) {
                     <td className="font-semibold">
                       {f.side === "buy" ? "Bought" : "Sold"} {f.symbol}
                     </td>
-                    <td className="text-right">{quantity(f.quantity)}</td>
+                    <td className="text-right">{held(quantity(f.quantity))}</td>
                     <td className="text-right text-soft">{price(f.decision_price)}</td>
                     <td className="text-right">{price(f.price)}</td>
                     <td className="text-right text-soft">{money(f.cost, 2)}</td>
@@ -106,7 +106,7 @@ function Inspector({ s }: { s: SpaceDetail }) {
       <Block title="About">
         <Facts
           rows={[
-            ["Started", ago(s.created_at)],
+            ["Started", <Ago key="started" at={s.created_at} />],
             ["With", money(s.capital)],
             ["Money", VENUES[s.venue]],
             ["Cash", money(s.cash)],
@@ -135,7 +135,8 @@ function Inspector({ s }: { s: SpaceDetail }) {
 }
 
 function Inner() {
-  const id = useSearchParams().get("id");
+  const params = useSearchParams();
+  const id = params.get("id");
   const router = useRouter();
   const toast = useToast();
   const { data: s, error, reload } = useApi<SpaceDetail>(id ? `/spaces/${id}` : null, 10_000);
@@ -156,6 +157,14 @@ function Inner() {
     }
     setAsk("");
   }
+  // Asked for from a menu elsewhere. The question still has to be answered here.
+  const asking = params.get("ask") === "sell" && !!s && !s.mission_id && s.holdings.length > 0;
+  useEffect(() => {
+    if (!asking) return;
+    setAsk("sell");
+    router.replace(`/space?id=${id}`);
+  }, [asking, id, router]);
+
   if (!s) return <Page title="Space" back={{ href: "/spaces", label: "Spaces" }}>{error || !id ? <ErrorNote retry={reload}>{error || "No space was chosen."}</ErrorNote> : <Loading shape="figure" />}</Page>;
 
   const change = s.equity - s.capital;
@@ -211,7 +220,7 @@ function Inner() {
             />
           </PaneBar>
           <div className="@container min-h-0 flex-1 overflow-auto">
-            {tab === "holdings" && <Holdings s={s} />}
+            {tab === "holdings" && <Holdings s={s} onTrades={() => setView("trades")} />}
             {tab === "orders" && <Waiting s={s} />}
             {tab === "trades" && <Trades s={s} />}
             {tab === "review" && <ReviewPanel space={s} onReview={() => act("review", {}, "Review started")} onRestart={(override) => act("resume", { override }, "Resumed")} />}
@@ -220,7 +229,7 @@ function Inner() {
                 {s.events.map((e, i) => (
                   <li key={i} className="flex min-h-8 items-center gap-4 border-b border-line px-6 py-1">
                     <span className="w-24 shrink-0 text-muted">{moment(e.at)}</span>
-                    <span className={e.kind === "halt" ? "text-down" : e.kind === "warning" ? "text-warn" : "text-soft"}>{e.text}</span>
+                    <span className={e.kind === "halt" ? "text-down" : e.kind === "warning" ? "text-warn" : "text-soft"}>{veiled(e.text)}</span>
                   </li>
                 ))}
               </ul>
@@ -233,7 +242,7 @@ function Inner() {
     >
       <ErrorNote>{problem}</ErrorNote>
       <div className="shrink-0">
-        <p className="type-wide text-figure font-medium">{money(then ? then.equity : s.equity)}</p>
+        <p className="type-wide text-figure font-medium"><CopyNumber value={then ? then.equity : s.equity}>{money(then ? then.equity : s.equity)}</CopyNumber></p>
         <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
           {then ? (
             <>

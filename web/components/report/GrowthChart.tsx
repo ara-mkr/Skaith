@@ -5,7 +5,7 @@ import { Lock } from "lucide-react";
 import { TimeChart } from "@/components/charts";
 import { Button } from "@/components/ui";
 import { type Report } from "@/lib/api";
-import { cn, day, money, pct } from "@/lib/format";
+import { cn, day, dollars as money, pct } from "@/lib/format";
 import { useLayout } from "@/lib/layout";
 
 const STAKE = 10_000;

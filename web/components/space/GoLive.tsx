@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Dialog, ErrorNote, Field, Loading, PassMark, inputClass } from "@/components/ui";
 import { post, type LiveReadiness, type SpaceDetail } from "@/lib/api";
-import { money } from "@/lib/format";
+import { dollars as money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 export function GoLive({ space, onClose }: { space: SpaceDetail; onClose: () => void }) {

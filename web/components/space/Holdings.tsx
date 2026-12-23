@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { SortHead, table, useSort, type Column } from "@/components/ui";
+import { Flash, SortHead, showMenu, table, useSort, type Column } from "@/components/ui";
 import type { Holding, SpaceDetail } from "@/lib/api";
-import { cn, money, moneyChange, pct, pctChange, price, tone, toneOfPct } from "@/lib/format";
+import { cn, held, money, moneyChange, pct, pctChange, price, tone, toneOfPct } from "@/lib/format";
 
 const wide = "hidden @3xl:table-cell";
 const gain = (h: Holding) => (h.average_price ? h.price / h.average_price - 1 : 0);
@@ -21,7 +22,8 @@ const COLUMNS: Column<Holding>[] = [
 ];
 
 /** What the space owns, with the total pinned at the bottom. */
-export function Holdings({ s }: { s: SpaceDetail }) {
+export function Holdings({ s, onTrades }: { s: SpaceDetail; onTrades: () => void }) {
+  const router = useRouter();
   const sort = useSort("holdings", s.holdings, COLUMNS);
   const sum = useMemo(() => {
     const value = s.holdings.reduce((t, h) => t + h.value, 0);
@@ -31,7 +33,7 @@ export function Holdings({ s }: { s: SpaceDetail }) {
   if (!s.holdings.length) return <p className="px-6 py-4 text-soft">All {money(s.cash)} is in cash.</p>;
   // Coins are held in small fractions, funds are not. One choice for the whole column.
   const digits = s.holdings.some((h) => h.symbol.includes("/")) ? 5 : 2;
-  const amount = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const amount = (n: number) => held(n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
   return (
     <table className={table.root}>
       <thead className={table.head}>
@@ -39,7 +41,17 @@ export function Holdings({ s }: { s: SpaceDetail }) {
       </thead>
       <tbody>
         {sort.sorted.map((h) => (
-          <tr key={h.symbol} className={`${table.row} hover:bg-raised`}>
+          <tr
+            key={h.symbol}
+            className={`${table.row} hover:bg-raised`}
+            onContextMenu={(e) =>
+              showMenu(e, h.symbol, [
+                { label: "Open chart", onSelect: () => router.push(`/chart?symbol=${encodeURIComponent(h.symbol)}`) },
+                { label: "Copy symbol", onSelect: () => void navigator.clipboard.writeText(h.symbol) },
+                { label: "Show trades", onSelect: onTrades },
+              ])
+            }
+          >
             <td className="font-semibold">
               <Link href={`/chart?symbol=${encodeURIComponent(h.symbol)}`} className="hover:underline">
                 {h.symbol}
@@ -47,7 +59,9 @@ export function Holdings({ s }: { s: SpaceDetail }) {
             </td>
             <td className="text-right">{amount(h.quantity)}</td>
             <td className={cn(wide, "text-right")}>{price(h.average_price)}</td>
-            <td className={cn(wide, "text-right")}>{price(h.price)}</td>
+            <td className={cn(wide, "text-right")}>
+              <Flash value={h.price}>{price(h.price)}</Flash>
+            </td>
             <td className="text-right font-semibold">{money(h.value, 2)}</td>
             <td className="text-right text-soft">{pct(h.weight)}</td>
             <td className={cn("text-right", tone(Number(h.pnl.toFixed(2))))}>{moneyChange(h.pnl, 2)}</td>

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { table } from "@/components/ui";
+import { Ago, table } from "@/components/ui";
 import type { AiSpace } from "@/lib/api";
-import { ago, cn, money, moneyChange, pct, pctChange, tone, toneOfPct } from "@/lib/format";
+import { cn, money, moneyChange, pct, pctChange, tone, toneOfPct } from "@/lib/format";
 import { MARKET_NAMES, authorName } from "./labels";
 
 const wide = "hidden @4xl:table-cell";
@@ -79,7 +79,7 @@ export function Retired({ s }: { s: AiSpace }) {
             </td>
             <td className="text-soft">{r.reason}</td>
             <td className={cn("text-right", tone(r.came_out - r.put_in))}>{moneyChange(r.came_out - r.put_in, 2)}</td>
-            <td className="text-right whitespace-nowrap text-muted">{ago(r.closed_at)}</td>
+            <td className="text-right whitespace-nowrap text-muted"><Ago at={r.closed_at} /></td>
           </tr>
         ))}
       </tbody>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { TRIGGERS, statusOf, teamName } from "@/components/ai-spaces/labels";
 import { Outlook } from "@/components/ai-spaces/Outlook";
 import { Round } from "@/components/ai-spaces/Round";
@@ -12,9 +12,9 @@ import { TimeChart } from "@/components/charts";
 import { LifeLine } from "@/components/LifeLine";
 import { useToast } from "@/components/ToastProvider";
 import { useCurve } from "@/components/useCurve";
-import { Block, Button, Dialog, Empty, ErrorNote, Facts, Loading, Menu, Page, PaneBar, Section, Select, Tabs } from "@/components/ui";
+import { Ago, Block, Button, CopyNumber, Dialog, Empty, ErrorNote, Facts, Loading, Menu, Page, PaneBar, Section, Select, Tabs } from "@/components/ui";
 import { ApiError, api, del, post, type AiSpace } from "@/lib/api";
-import { ago, moment, money, moneyChange, pctChange, toneOfPct } from "@/lib/format";
+import { moment, money, moneyChange, pctChange, toneOfPct } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 type View = "overview" | "research" | "outlook";
@@ -29,7 +29,7 @@ function Inspector({ s }: { s: AiSpace }) {
           rows={[
             ["Models", teamName(s.team)],
             ["Money", "Simulated"],
-            ["Started", ago(s.created_at)],
+            ["Started", <Ago key="started" at={s.created_at} />],
             ["With", money(s.capital)],
             ["Closes at", money(s.floor_value)],
             ["Cash", money(s.cash)],
@@ -48,7 +48,7 @@ function Inspector({ s }: { s: AiSpace }) {
         <Block title="Research">
           <Facts
             rows={[
-              ["Last round", ago(latest.at)],
+              ["Last round", <Ago key="last" at={latest.at} />],
               ...(s.next_cycle_at && s.status === "alive" ? ([["Next round", moment(s.next_cycle_at)]] as [string, string][]) : []),
               ["Rounds", s.cycles.length],
             ]}
@@ -61,7 +61,8 @@ function Inspector({ s }: { s: AiSpace }) {
 }
 
 function Inner() {
-  const id = useSearchParams().get("id");
+  const params = useSearchParams();
+  const id = params.get("id");
   const router = useRouter();
   const toast = useToast();
   const [fast, setFast] = useState(true);
@@ -92,6 +93,14 @@ function Inner() {
     if (job) await post(`/jobs/${job.id}/cancel`);
     await reload();
   }
+
+  // Asked for from a menu elsewhere. The question still has to be answered here.
+  const asking = params.get("ask") === "sell" && (s?.status === "alive" || s?.status === "paused");
+  useEffect(() => {
+    if (!asking) return;
+    setAsk("cash");
+    router.replace(`/ai-space?id=${id}`);
+  }, [asking, id, router]);
 
   if (!s) return <Page title="AI space" back={{ href: "/spaces", label: "Spaces" }}>{error || !id ? <ErrorNote retry={reload}>{error || "No space was chosen."}</ErrorNote> : <Loading shape="figure" />}</Page>;
   const st = statusOf(s);
@@ -180,7 +189,7 @@ function Inner() {
             <LifeLine space={s} />
             <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
               <div>
-                <p className="type-wide text-figure font-medium">{money(then ? then.equity : s.value)}</p>
+                <p className="type-wide text-figure font-medium"><CopyNumber value={then ? then.equity : s.value}>{money(then ? then.equity : s.value)}</CopyNumber></p>
                 <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
                   {then ? (
                     <>

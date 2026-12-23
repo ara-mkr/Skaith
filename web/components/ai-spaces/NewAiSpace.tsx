@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 import { ModelPicker } from "@/components/TeamPicker";
 import { Button, Dialog, ErrorNote, Field, inputClass } from "@/components/ui";
 import { post, type AiSpace, type AppSettings, type Market, type ModelRef, type StyleId } from "@/lib/api";
-import { cn, money } from "@/lib/format";
+import { cn, dollars as money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { MARKET_NAMES, STYLES } from "./labels";
 

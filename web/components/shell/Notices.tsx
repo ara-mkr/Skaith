@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/ToastProvider";
-import { Dialog, ErrorNote } from "@/components/ui";
+import { Ago, Dialog, ErrorNote } from "@/components/ui";
 import { post, type Notice } from "@/lib/api";
-import { ago, cn } from "@/lib/format";
+import { cn } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 export function Notices({ onClose }: { onClose: () => void }) {
@@ -32,7 +32,7 @@ export function Notices({ onClose }: { onClose: () => void }) {
                   n.title
                 )}
               </span>
-              <span className="shrink-0 text-body text-muted">{ago(n.at)}</span>
+              <Ago at={n.at} className="shrink-0 text-body text-muted" />
             </div>
             {n.body && <p className="text-body text-soft">{n.body}</p>}
           </li>
