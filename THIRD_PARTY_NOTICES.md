@@ -11,4 +11,6 @@ List every third-party project whose code is copied or adapted here, with its li
 | [Python.NET](https://github.com/pythonnet/pythonnet) | MIT | Connects the window to Windows. Windows app only. |
 | [Microsoft WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) | BSD-3-Clause | Small libraries that open the WebView2 already in Windows. Windows app only, shipped through pywebview. |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup License | Builds the Windows installer, and its installing program is part of that file. No code is copied here. |
+| [three.js](https://github.com/mrdoob/three.js) | MIT | 3D coins on the website. A trimmed build is in `site/vendor/three.js`. |
+| [Lenis](https://github.com/darkroomengineering/lenis) | MIT | Weighted scrolling on the website, in `site/vendor/lenis.js`. |
 | [LightGBM](https://github.com/microsoft/LightGBM) | MIT | Learned ranking strategy; bundled with the desktop app. |
