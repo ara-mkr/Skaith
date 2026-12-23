@@ -1,0 +1,88 @@
+[
+ {
+  "market": "us_index",
+  "seed": 9000,
+  "kind": "flat",
+  "grade": "weak",
+  "dsr": 0.598,
+  "pbo": 0.08571428571428572,
+  "sharpe": 0.62,
+  "bench": 0.34,
+  "funded": false,
+  "seconds": 23.0
+ },
+ {
+  "market": "us_index",
+  "seed": 9000,
+  "kind": "drift",
+  "grade": "promising",
+  "dsr": 0.864,
+  "pbo": 0.07142857142857142,
+  "sharpe": 0.77,
+  "bench": 0.76,
+  "funded": true,
+  "seconds": 23.1
+ },
+ {
+  "market": "sectors",
+  "seed": 9000,
+  "kind": "flat",
+  "grade": "none",
+  "seconds": 15.5
+ },
+ {
+  "market": "sectors",
+  "seed": 9000,
+  "kind": "drift",
+  "grade": "weak",
+  "dsr": 0.782,
+  "pbo": 0.22857142857142856,
+  "sharpe": 0.71,
+  "bench": 0.6,
+  "funded": false,
+  "seconds": 22.3
+ },
+ {
+  "market": "cross_asset",
+  "seed": 9000,
+  "kind": "flat",
+  "grade": "none",
+  "seconds": 10.5
+ },
+ {
+  "market": "cross_asset",
+  "seed": 9000,
+  "kind": "drift",
+  "grade": "strong",
+  "dsr": 1.0,
+  "pbo": 0.07142857142857142,
+  "sharpe": 0.84,
+  "bench": 0.7,
+  "funded": true,
+  "seconds": 13.8
+ },
+ {
+  "market": "crypto",
+  "seed": 9000,
+  "kind": "flat",
+  "grade": "fail",
+  "dsr": 0.274,
+  "pbo": 0.5428571428571428,
+  "sharpe": 0.41,
+  "bench": 0.02,
+  "funded": false,
+  "seconds": 8.1
+ },
+ {
+  "market": "crypto",
+  "seed": 9000,
+  "kind": "drift",
+  "grade": "fail",
+  "dsr": 0.538,
+  "pbo": 0.42857142857142855,
+  "sharpe": 0.86,
+  "bench": 0.52,
+  "funded": false,
+  "seconds": 7.9
+ }
+]

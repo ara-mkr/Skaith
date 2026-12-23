@@ -1,0 +1,76 @@
+# Trials
+
+Does Skaith work? Fake money only. The plan is `docs/TRIAL_PLAN.md`; the answer is `docs/TRIAL_REPORT.md`.
+
+| File | What it does |
+|---|---|
+| `data.py` | Downloads the prices once and freezes them. `data/` is not in git; its hash is in the report |
+| `a_*.py`, `check_fast.py` | Phase A: is the ground solid? |
+| `replay.py` | Runs a whole AI space through the past with the shipped code on a fake clock |
+| `trials.jsonl` | Every run, failures included |
+| `run.sh` | Runs any of them: `trials/run.sh trials.a_noise 1 24 3 flat` |
+
+## Fixed before any return was seen
+The verdict table in section 2 of the plan is unchanged. It leaves some words open; this is how they are read.
+
+1. **Headline setting.** Balanced style, all four markets, floor 10%, $1,000, no AI, normal costs. $1,000 rather than
+   the app's default $100, so that rounding is judged separately in phase D.
+2. **Starts.** 60 start dates, evenly spaced from January 2004 to December 2024, two years each. A market joins only
+   when the app itself accepts its history.
+3. **Matching benchmark.** SPY with dividends, for any space that may trade stocks: it is the app's own yardstick. BTC
+   for crypto-only spaces. An equal mix of the space's symbols, rebalanced monthly, and T-bills are shown beside it.
+4. **Overlap.** Starts overlap, so runs are not independent. The verdict uses one daily series: the average return of
+   every space alive that day. Intervals come from a 63-day block bootstrap of that series and the benchmark together.
+5. **Regimes.** Four, from SPY as known the day before: above or below its 200-day average, and 20-day volatility above
+   or below its median so far.
+6. **Deflated Sharpe.** Counts every replay setting run in phases C and D, on excess returns over the benchmark.
+7. **Arms.** `app`: published and generated ideas with all checks. `no_checks`: always funds first place. `random`: funds
+   one of the tested ideas at random. All three share cadence, sizing, loss limits and floor.
+8. **Blind test.** Only a model can remember. Without AI, the blind test is that renamed and shifted prices give the
+   same decisions.
+9. **Calibration (phase B).** At the end of each year, strategies are judged by the app as of that date, then followed
+   for the next year. "Passed" means the app would fund it: grade promising or strong.
+
+10. **Sharpe** is measured over T-bills for both sides, and "excess Sharpe" is the space's minus the benchmark's. The
+    same with a zero rate, which is how the app shows it, is reported next to it.
+11. **AI answers (phase E).** Asked on 31 December of 2012, 2016, 2019 and 2022, five times each blind and twice open.
+    An AI adds something if its valid strategies, followed for the next year, beat the generator's from the same dates.
+
+12. **Comparison arms and stress runs** use the same start dates and seeds as the app: 30 dates for `random` and
+    `no_checks`, 20 for double costs and for trading a day late, 10 for four times the costs. Each is compared with the
+    app on those same dates only.
+
+Rules 13 to 15 were added on 22 December 2026, after the AI answers were collected and before any was scored.
+
+13. **Scoring AI answers.** Each answer is judged in a fresh lab, because the app's luck check hardens with every idea tried
+    there. The generator's ideas of the same dates go through in twos, as many as an AI sends per market. An AI "adds
+    something" only if, blind, the next year's return over holding is higher than the generator's in the same year and market,
+    with a 95% interval above 0 (year-and-market cells resampled), and it is ahead in at least 3 of the 4 years. Four
+    years is little evidence either way.
+14. **Left out of the scoring.** Learned rankings (7), which retrain at every step; and 13 strategies from the local AIs whose signal type was lost,
+    because the harness first saved answers without default values. They are counted, not guessed.
+15. **qwen-2b** was deleted from the Mac by someone else after 11 of its 28 questions. All 6 of its valid strategies are among the 13
+    unclear ones, so its ideas are reported as not tested.
+16. **Whole spaces with AI (phase C).** Five one-year spaces in the headline setting, with the cheaper ChatGPT model leading, so
+    the plan's limits last. Four are spread over history (start dates 9, 24, 39 and 54 of the 60) with names and dates hidden;
+    one covers 22 December 2025 to 21 December 2026 with nothing hidden. Each has a twin without AI on the same dates and seed. Five pairs
+    can only show a very large effect, so they describe and cannot change the verdict. If ChatGPT stops answering, the run stops
+    too, rather than going on without AI.
+
+## Known differences between the replay and the app
+- Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
+- The app looks every 30 seconds; the replay looks at the open, two points inside the day's range, and the close.
+- Coins are quoted along a straight path through each day's open, low, high and close.
+
+## Interruptions
+
+- **22 Dec 2026, live test:** it kept running, but the Mac slept 11 times between 07:24 and 15:04 New York time, 228 minutes
+  in all (only sleeps over 5 minutes are counted). The 11 spaces could not trade then, some of it while the stock market was open.
+  Every gap is in `outages.jsonl` in the test's folder.
+- **22 Dec 2026, local AI questions:** they started about 5 hours late or more. Two waiting jobs each looked for a process name that
+  was also in the other's command line, so both waited for ever. No answers were lost.
+- `d_sides.json` (cash, worst fall and wins of the comparison arms) was added after the results were seen. It explains them and
+  cannot change a verdict.
+- `e_why.json` (how invested each AI idea was, and what is left after allowing for it) was added after the AI scores were seen. By
+  rule 13, the cheaper ChatGPT model and qwen-4b "add something". This shows that the rule rewards holding more in four rising years,
+  not picking better: qwen-4b only ever wrote "hold everything". Both readings go in the report.
