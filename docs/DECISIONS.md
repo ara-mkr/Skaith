@@ -60,6 +60,11 @@
 - **Problem:** Installing full Playwright Chromium binaries inside CI slows every PR and isn't pre-installed locally.
 - **Fix:** Added `web/playwright.config.ts` and `web/tests/dashboard.spec.ts` covering all 7 routes and the kill-switch modal; live Chromium E2E and Lighthouse ≥ 90 audits remain documented as ready to execute against a running stack.
 
+## 2026-12-22 — Website: plain, serious headlines
+- **The casual voice is gone**, at the owner's request: "Give an AI some money and one job: grow it" is now "AI trading strategies, tested on
+  real prices". A headline names what the section shows, or states its result. No slogans, and no "it" that needs the line before.
+- **Bad results stay in the headlines**, such as "Holding the market did better".
+
 ## 2026-12-22 — Website: checked against the AI slop catalogue
 - **What was checked:** `site/` against section 13 of `docs/UI_UX_PLAN.md`, leaving out the rules that only suit the app. The look stays:
   particle art, floating pills, large headlines.
@@ -306,3 +311,8 @@
   never does so for a broker secret, or for a value under 16 characters. Nothing else about a key leaves the engine.
 - **Test connection** makes one read-only request to the service that issued the key. Real-money broker keys have no test, because
   nothing outside the gated live route may call the live endpoint.
+
+## 2026-12-23: Free OpenRouter models are offered
+- **Problem:** the list of models dropped every name with a colon, to hide variants such as `:batch`. Free models end in `:free`, so none
+  was ever offered, although typing the name by hand worked.
+- **Fix:** names ending in `:free` are kept. Other variants stay hidden.
