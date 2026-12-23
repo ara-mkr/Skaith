@@ -215,9 +215,9 @@ look like a real tool.
 
 ### 4.5 Native window
 
-- macOS: content runs under a transparent title bar with the traffic lights inside the sidebar. pywebview has no documented
-  option for this; try it on the `NSWindow` through PyObjC (`window.native`: full-size content view, transparent title bar,
-  hidden title). **Not tried yet.** Verify dragging, double-click to zoom and full screen; if any breaks, keep the native bar.
+- macOS: content runs under a transparent title bar with the traffic lights inside the sidebar. Done in
+  `desktop/mac_window.py` and checked with a real pointer: dragging, double-click to zoom and full screen all work. The web
+  view gets every click, so the page has to say when an empty part of the toolbar is pressed.
 - Linux: keep the system frame.
 - A real menu bar: Skaith, File, Edit, View, Go, Trading, Window, Help. Every shortcut in section 8 appears in a menu.
 - Restore window size, position, pane sizes and the last screen on launch.
@@ -715,12 +715,12 @@ green is rare (section 3.1), the neutrals do the work, and the layout is specifi
 
 ### Phase 2: the shell
 
-- [ ] New sidebar with spaces listed, collapsible
-- [ ] Toolbar replaces page headers; intro paragraphs removed
-- [ ] Status bar
-- [ ] Resizable panes and inspector, remembered
-- [ ] Native menu bar, shortcuts, window state
-- [ ] Unified title bar on macOS, if it passes its checks
+- [x] New sidebar with spaces listed, collapsible
+- [x] Toolbar replaces page headers; intro paragraphs removed
+- [x] Status bar
+- [x] Resizable panes and inspector, remembered
+- [x] Native menu bar, shortcuts, window state
+- [x] Unified title bar on macOS, if it passes its checks
 
 ### Phase 3: screens
 
@@ -730,7 +730,7 @@ One branch and pull request each: Desk, Space, AI space, Research, Report, Chart
 
 - [ ] Context menus, palette actions, shortcut sheet
 - [ ] Price flash, copy on click, hide balances, density, colour-blind palette
-- [ ] Custom nav icons, or none
+- [x] Custom nav icons, or none (done with the shell: words in the sidebar, drawn icons in the rail)
 
 ### Every pull request shows
 

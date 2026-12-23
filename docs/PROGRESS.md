@@ -56,7 +56,17 @@ moving anything: one green, one type scale, an arrow cursor, a listbox and a men
 destructive actions behind a menu and a confirmation, the activity log in columns, loading skeletons, and a chart whose labels no
 longer collide. It is based on `rename-skaith`.
 
-- Next is phase 2, the shell: sidebar with spaces, toolbar, status bar, panes and native menus. The page titles, intro paragraphs,
-  boxes and stock icons listed in section 1 are still there on purpose until then.
 - A skeleton waits 200 ms before it shows, but is not yet held for the 300 ms minimum in section 6.6.
 - Disabled buttons do not yet say why (section 6.1).
+
+### Phase 2, the shell
+`ui/phase-2` is stacked on `ui/phase-1`. Every screen now sits in one frame: a sidebar that lists your spaces, a toolbar with the
+screen's title and actions, panes that touch and scroll on their own, and a status bar. `web/components/ui/page.tsx` lays out a
+screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names everything a button, shortcut or menu can do.
+On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left, on every system.
+
+- Next is phase 3, the screens, one at a time. The research cards, the single settings column and the AI space cards are still
+  there on purpose until then.
+- From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
+- From section 4.5, not done yet: the Dock badge and the optional menu bar item.
+- The Linux menus are built from the same list but have not been opened on Linux.

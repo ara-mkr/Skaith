@@ -186,6 +186,9 @@ export function TradingChart() {
         >
           <input
             ref={symbol}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
             title="Symbol  /"
             value={draft}
             onChange={(e) => setDraft(e.target.value.toUpperCase())}

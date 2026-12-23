@@ -38,6 +38,9 @@ export function Palette({ onClose }: { onClose: () => void }) {
     <Dialog title="Go anywhere, or ask" onClose={onClose}>
       <input
         data-autofocus
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
