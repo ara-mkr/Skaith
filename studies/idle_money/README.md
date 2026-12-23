@@ -129,4 +129,8 @@ the idea works, only that the app carries it out.
 - **The books balance: passed** in all 38 runs.
 - **Against SPY: "Unproven"** by the trial's table. It is ahead on growth, Sharpe and worst fall, but every range includes 0: growth -6.3 to
   +8.2 points, Sharpe -0.24 to +0.67, and the smaller fall -0.5 to +43.2 points, which misses "Protects" by half a point.
-- These dates were used three times, and the rule was picked on US data that overlaps them. 2008 is behind most of the advantage.
+- **All of the lead over SPY comes from 2008,** when it made 15.5% and SPY lost 36.8%. Without that year it grew 8.6% a year against 13.0%.
+  It was behind SPY in 9 of the 15 years, and only 7 of the 19 spaces beat SPY over their own two years. It protects in a long fall and lags
+  in a long rise.
+- 18 of 19 spaces made money, against 16 before. The worst single space fell 18.5%.
+- These dates were used three times, and the rule was picked on US data that overlaps them.
