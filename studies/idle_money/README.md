@@ -68,3 +68,17 @@ the ranges for growth and Sharpe include 0, so the extra return may be luck.
 **Known weaknesses.** Bonds rose for most of these years as interest rates fell, which will not repeat. On practice data the same rule with
 T-bills instead of bonds still grew 10.3%. Trend rules lag in long calm rises and lose a little every time a break turns out to be false.
 The sealed years from 2019 have not been opened.
+
+# Step two: whole AI spaces, with and without the core
+`replay_core.py` runs the shipped keeper, desk and lab through the past on the trial's replay bench, twice per date: once with idle money in
+the core holding, once in cash. Everything else is equal. No AI.
+
+## Fixed before any number was seen
+- **Dates:** every second one of the trial's 60 start dates that ends before 2019, which makes 19. Two years, $1,000, balanced, 10% floor, the
+  three stock markets. (Coins never had enough history before 2019, so they could not take part.) Prices from 2019 on are cut off.
+- **Measure:** one daily series per arm, the average of every space alive that day, as in the trial. 63-day block bootstrap.
+- **The core helps** if growth with it is higher than without, with the 95% range of the paired difference above 0.
+- **Against SPY:** the verdict table of the trial plan, unchanged.
+- **The books must balance:** no space may ever hold negative cash or more than it is worth.
+
+These dates overlap the practice data, so this shows that the app uses the core as intended. It is not independent proof of the rule.
