@@ -66,8 +66,15 @@ screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names
 On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
 remembers the size and the screen, not the position.
 
-- Next is phase 3, the screens, one at a time. The research cards, the single settings column and the AI space cards are still
-  there on purpose until then.
+- Next is phase 3, the screens, one at a time. The research cards and the AI space cards are still there on purpose until then.
 - From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
 - From section 4.5, not done yet: the Dock badge and the optional menu bar item.
 - The Linux menus are built from the same list but have not been opened on Linux.
+
+### Phase 3, Settings
+`ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the
+status bar opens the setting it talks about. Every model and the broker is a row with its state. A key field is only there while a
+key is being typed, and saving one tests it at once. Appearance has row height, a blue and orange palette, and reduced motion.
+
+- Hide balances (section 5.9) waits for phase 4, because every figure in the app has to follow it.
+- Desk limits have a category of their own, which section 5.9 does not list.

@@ -9,3 +9,4 @@ export { table } from "./table";
 export { Select, type Option } from "./select";
 export { Menu, type MenuItem } from "./menu";
 export { Divider } from "./divider";
+export { Switch, SettingRow } from "./switch";

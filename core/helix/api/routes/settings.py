@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
+from helix.api.connections import ConnectionResult, check_connection
 from helix.api.passcode import PasscodeError
 from helix.api.routes.common import router, services
 from helix.notify import NotifyPreferences
@@ -29,3 +30,14 @@ def set_passcode(body: PasscodeBody, request: Request) -> dict[str, bool]:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"set": True}
+
+
+@router.post(
+    "/settings/connections/{name}/test", response_model=ConnectionResult, tags=["settings"]
+)
+def try_connection(name: str, request: Request) -> ConnectionResult:
+    """Ask a service whether it accepts the saved key."""
+    try:
+        return check_connection(name, services(request).settings)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="That connection cannot be tested") from exc

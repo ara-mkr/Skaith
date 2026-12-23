@@ -368,6 +368,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "mode": cfg.helix_mode,
             "features": cfg.feature_flags(),
             "encrypted_keys": store.configured_flags(MANAGED_SECRET_KEYS),
+            "key_endings": store.endings(MANAGED_SECRET_KEYS),
             "ai": svc.ai_status(),
             "notify": svc.preferences.current.notify.model_dump(),
             "passcode_set": svc.passcode.is_set,

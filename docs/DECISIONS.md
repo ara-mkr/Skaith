@@ -185,3 +185,9 @@
   reads the web view from pywebview's own record of windows, which is not a public interface, so check it when that library is upgraded.
 - **Stacked branch:** `ui/phase-2` starts from `ui/phase-1` although the rule is not to stack, because phase 1 was still in review.
 - **App icon:** the mark fills 76% of the tile, down from 90%, at the owner's request. The browser tab icon keeps the larger mark.
+
+## 2026-12-22 — Keys in Settings
+- **Last four characters:** the settings endpoint now returns how each saved key ends, so that one key can be told from another. It
+  never does so for a broker secret, or for a value under 16 characters. Nothing else about a key leaves the engine.
+- **Test connection** makes one read-only request to the service that issued the key. Real-money broker keys have no test, because
+  nothing outside the gated live route may call the live endpoint.
