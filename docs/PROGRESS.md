@@ -23,6 +23,14 @@ All **10 phases (0 → 9)** and everything after them are merged into `main`.
 | AI spaces, model pairs, subscriptions, OpenRouter, new name | `feat-ai-spaces` | See GitHub | Done; see the open items below |
 | Trading by hand, coach and voice | `claude/voice-coach-dd6c71` | See GitHub | Done; see `docs/COACH.md` and the open items below |
 
+## Merged together on 2026-12-22
+The rename, the Windows app, the website, trading by hand, the trial results and the app redesign (phases 1, 2, and Research and
+Settings from phase 3) were combined and merged into `main`. They were checked on a Mac only: GitHub Actions was not starting jobs
+because of an account billing problem, so the Linux and Windows builds have not run on the combined code.
+
+- `skaith.dev` is still not bought, so the README does not link to it.
+- The README's screenshots are from before the redesign.
+
 ## Open after trading by hand
 - Claps, "Hey <name>" and interrupting were tested in Chrome with a recorded microphone, not with a person in a room.
 - The microphone inside the Mac and Linux apps has not been tried with a real voice.

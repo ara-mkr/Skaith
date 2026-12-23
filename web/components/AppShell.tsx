@@ -108,7 +108,7 @@ function Frame({ children }: { children: React.ReactNode }) {
               </button>
               <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-4" />
               <div className="flex shrink-0 items-center gap-2 border-l border-line pl-3">
-                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold min-[1000px]:inline">{money(data.equity)}</span>}
+                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold min-[1200px]:inline">{money(data.equity)}</span>}
                 <span className={cn("rounded-full px-2 text-meta leading-5 font-medium", live ? "bg-warn/15 text-warn" : "bg-raised text-soft")}>{live ? "Real money" : "Paper"}</span>
                 <button
                   type="button"

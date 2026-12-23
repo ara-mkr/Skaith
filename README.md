@@ -10,7 +10,7 @@
 It writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks.<br>
 If it loses the money, it is shut down for good.
 
-**[skaith.dev](https://skaith.dev)** &nbsp;·&nbsp; [Does it work?](#does-it-work) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
+[Does it work?](#does-it-work) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
 
 Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, simulated money &nbsp;·&nbsp; No account needed
 
@@ -132,6 +132,12 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 - One strategy, its own money, its own loss limit.
 - You are told when it gains or loses. At its limit it sells everything and stops.
 - A review then works out what went wrong and tests fixes. It cannot restart before that.
+
+### Trade by hand
+
+- Buy and sell simulated money yourself, at real prices. You are warned before a risky order.
+- You get feedback on each closed trade and on your habits.
+- A coach can answer, draw the important lines on the chart and talk with you. It cannot send an order. See [the coach](docs/COACH.md).
 
 ### Also in the app
 
