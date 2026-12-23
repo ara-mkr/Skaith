@@ -724,7 +724,18 @@ green is rare (section 3.1), the neutrals do the work, and the layout is specifi
 
 ### Phase 3: screens
 
-One branch and pull request each: Desk, Space, AI space, Research, Report, Chart, Copilot, Activity, Settings, first run.
+One branch and pull request each.
+
+- [ ] Desk
+- [ ] Space
+- [ ] AI space
+- [x] Research
+- [ ] Report
+- [ ] Chart
+- [ ] Copilot
+- [ ] Activity
+- [ ] Settings
+- [ ] First run
 
 ### Phase 4: finish
 

@@ -1,24 +1,43 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
-import { Spark } from "@/components/charts";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { StrategyEditor } from "@/components/editor";
-import { Button, Empty, ErrorNote, GradeMark, JobBar, Loading, Page, Section } from "@/components/ui";
-import { post, type CatalogItem, type Job, type RunRow, type SearchRow, type Spec } from "@/lib/api";
-import { useCommand } from "@/lib/commands";
-import { ago } from "@/lib/format";
-import { useApi, useJob } from "@/lib/hooks";
 import { RunsTable } from "@/components/research/RunsTable";
 import { SearchDialog } from "@/components/research/SearchDialog";
+import { SearchesTable } from "@/components/research/SearchesTable";
+import { StrategyDetails } from "@/components/research/StrategyDetails";
+import { StrategyTable } from "@/components/research/StrategyTable";
+import { Button, Empty, ErrorNote, JobBar, Loading, Page, Tabs } from "@/components/ui";
+import { api, post, type CatalogItem, type Job, type RunRow, type SearchRow, type Spec } from "@/lib/api";
+import { run, useCommand } from "@/lib/commands";
+import { useApi, useJob } from "@/lib/hooks";
+import { useLayout } from "@/lib/layout";
+
+type View = "strategies" | "reports" | "searches";
+const VIEWS: { id: View; label: string }[] = [
+  { id: "strategies", label: "Strategies" },
+  { id: "reports", label: "Reports" },
+  { id: "searches", label: "Searches" },
+];
+
+/** The whole label where there is room for it, and only its verb in a narrow window. */
+const Label = ({ verb, rest }: { verb: string; rest: string }) => (
+  <span>
+    {verb}
+    <span className="hidden min-[1000px]:inline"> {rest}</span>…
+  </span>
+);
 
 export default function ResearchPage() {
   const router = useRouter();
   const catalog = useApi<{ strategies: CatalogItem[] }>("/strategies");
   const runs = useApi<{ runs: RunRow[] }>("/research/runs");
   const searches = useApi<{ searches: SearchRow[] }>("/research/searches");
-  const [dialog, setDialog] = useState<"" | "search">("");
+  const [saved, setView] = useLayout<string>("research.view", "strategies");
+  const view = VIEWS.find((v) => v.id === saved)?.id ?? "strategies";
+  const [picked, setPicked] = useState("");
+  const [searching, setSearching] = useState(false);
   const [editing, setEditing] = useState<Spec | null>(null);
   const [error, setError] = useState("");
   const { job, active, follow } = useJob(
@@ -31,7 +50,24 @@ export default function ResearchPage() {
     ),
   );
 
+  // A test goes on when you leave this screen, so pick it up again on the way back.
+  useEffect(() => {
+    let here = true;
+    api<{ jobs: Job[] }>("/jobs")
+      .then(({ jobs }) => {
+        const going = jobs.find((j) => /^(backtest|search)$/.test(j.kind) && /^(queued|running)$/.test(j.status));
+        if (here && going) follow(going);
+      })
+      .catch(() => {
+        // The lists on this screen already say when the engine is not answering.
+      });
+    return () => {
+      here = false;
+    };
+  }, [follow]);
+
   async function test(body: { strategy_id?: string; spec?: Spec }) {
+    if (active) return;
     setError("");
     setEditing(null);
     try {
@@ -41,101 +77,90 @@ export default function ResearchPage() {
     }
   }
 
-  const blank = catalog.data?.strategies[0].spec;
+  const items = catalog.data?.strategies ?? [];
+  const chosen = items.find((s) => s.id === picked) ?? items[0];
+  const blank = items[0]?.spec;
   const build = blank && !active ? () => setEditing({ ...blank, name: "My strategy", thesis: "" }) : null;
+  const copy = view === "strategies" && chosen && !active ? () => setEditing({ ...chosen.spec, name: `${chosen.spec.name}, mine` }) : null;
   useCommand("new-strategy", build);
+  useCommand("duplicate", copy);
+
+  const list = { strategies: catalog, reports: runs, searches }[view];
+  const search = (label: ReactNode) => (
+    <Button small onClick={() => setSearching(true)} disabled={active} aria-label="Search for a strategy" title="Search for a strategy…">
+      {label}
+    </Button>
+  );
 
   return (
     <Page
       title="Research"
       help="Published ideas come with their textbook settings, and every test is kept, including the bad ones. Hiding failures is how people fool themselves."
+      views={<Tabs label="Show" value={view} options={VIEWS} onChange={setView} />}
+      flush
       actions={
         <>
-          <Button small onClick={() => setDialog("search")} disabled={active}>
-            Search for a strategy…
-          </Button>
-          <Button small look="primary" disabled={!build} onClick={() => build?.()}>
-            Build a strategy…
+          {search(<Label verb="Search" rest="for a strategy" />)}
+          <Button small look="primary" disabled={!build} onClick={() => build?.()} aria-label="Build a strategy" title="Build a strategy…  ⌘N">
+            <Label verb="Build" rest="a strategy" />
           </Button>
         </>
       }
+      inspectorLabel="Strategy"
+      inspector={
+        view === "strategies" &&
+        chosen && <StrategyDetails item={chosen} busy={active} onTest={() => void test({ strategy_id: chosen.id })} onEdit={() => copy?.()} />
+      }
     >
-      <div className="mb-5 space-y-3 empty:hidden">
+      <div className="space-y-3 px-6 py-3 empty:hidden">
         {error && <ErrorNote>{error}</ErrorNote>}
-        {catalog.error && <ErrorNote retry={catalog.reload}>{catalog.error}</ErrorNote>}
-        {job && <JobBar job={job} onCancel={() => void post(`/jobs/${job.id}/cancel`)} />}
+        {list.error && <ErrorNote retry={list.reload}>{list.error}</ErrorNote>}
+        {job && (active || job.status === "failed") && <JobBar job={job} onCancel={() => void post(`/jobs/${job.id}/cancel`)} />}
       </div>
 
-      <Section title="Starting points" className="mt-0">
-        {!catalog.data ? (
-          <Loading />
+      {!list.data ? (
+        !list.error && (
+          <div className="px-6">
+            <Loading />
+          </div>
+        )
+      ) : view === "strategies" ? (
+        <StrategyTable
+          items={items}
+          selected={chosen?.id ?? ""}
+          onSelect={setPicked}
+          onOpen={(id) => {
+            setPicked(id);
+            run("show-inspector");
+          }}
+          onTest={(s) => void test({ strategy_id: s.id })}
+        />
+      ) : view === "reports" ? (
+        runs.data?.runs.length ? (
+          <RunsTable runs={runs.data.runs} />
         ) : (
-          <ul className="grid border-t border-line @4xl:grid-cols-2 @4xl:gap-x-10">
-            {catalog.data.strategies.map((s) => (
-              <li key={s.id} className="flex gap-4 border-b border-line py-4">
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{s.spec.name}</p>
-                  <p className="mt-0.5 text-body text-soft">{s.spec.thesis}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <Button small onClick={() => test({ strategy_id: s.id })} disabled={active}>
-                      Test
-                    </Button>
-                    <Button small look="quiet" onClick={() => setEditing({ ...s.spec, name: `${s.spec.name}, mine` })} disabled={active}>
-                      Edit a copy
-                    </Button>
-                    {s.latest_run && (
-                      <Link href={`/report?id=${s.latest_run.id}`} className="ml-1 text-body hover:underline">
-                        <GradeMark grade={s.latest_run.grade} />
-                      </Link>
-                    )}
-                  </div>
-                </div>
-                {s.latest_run && <Spark values={s.latest_run.spark} className="mt-1 hidden h-10 w-28 shrink-0 sm:block" />}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      <Section title="Reports">
-        {runs.data ? (
-          runs.data.runs.length ? (
-            <RunsTable runs={runs.data.runs} />
-          ) : (
-            <Empty title="No reports yet">Test a starting point above. It takes a few seconds and uses real prices going back decades.</Empty>
-          )
-        ) : (
-          <Loading />
-        )}
-      </Section>
-
-      {!!searches.data?.searches.length && (
-        <Section title="Searches">
-          <ul className="border-t border-line">
-            {searches.data.searches.map((s) => (
-              <li key={s.id} className="border-b border-line">
-                <Link href={`/search?id=${s.id}`} className="flex items-baseline justify-between gap-6 py-3 hover:bg-panel">
-                  <span className="min-w-0">
-                    <span className="font-medium">{s.met_goal ? "Found a candidate" : "Nothing good enough"}</span>
-                    <span className="ml-3 text-body text-soft">
-                      {s.attempts} ideas on {s.symbols.slice(0, 4).join(", ")}
-                      {s.symbols.length > 4 && ` and ${s.symbols.length - 4} more`}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-body text-muted">{ago(s.created_at)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Section>
+          <div className="px-6">
+            <Empty title="No reports yet" action={<Button onClick={() => setView("strategies")}>Choose a strategy to test</Button>}>
+              Every test you run is kept here.
+            </Empty>
+          </div>
+        )
+      ) : searches.data?.searches.length ? (
+        <SearchesTable searches={searches.data.searches} />
+      ) : (
+        <div className="px-6">
+          <Empty title="No searches yet" action={search("Search for a strategy…")}>
+            A search tries many ideas and keeps the best one, if any is good enough.
+          </Empty>
+        </div>
       )}
 
-      {dialog === "search" && (
+      {searching && (
         <SearchDialog
-          onClose={() => setDialog("")}
+          onClose={() => setSearching(false)}
           onStart={async (goal) => {
             follow(await post<Job>("/research/searches", goal));
-            setDialog("");
+            setSearching(false);
           }}
         />
       )}

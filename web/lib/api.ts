@@ -209,7 +209,13 @@ export interface RunRow {
   checks_passed: number;
   checks_total: number;
   holdout: boolean | null;
+  /** The symbol it is measured against. */
+  benchmark: string;
+  /** Growth of 1, evenly spaced from `seen_from` to `seen_to`. Sealed data is never in it. */
   spark: number[];
+  benchmark_spark: number[];
+  seen_from: string | null;
+  seen_to: string | null;
 }
 export interface CatalogItem {
   id: string;

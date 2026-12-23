@@ -79,6 +79,8 @@ export function Page({
   const shown = !!inspector && (roomy ? docked : drawer);
   const toggle = () => (roomy ? setDocked(!docked) : setDrawer(!drawer));
   useCommand("inspector", inspector ? toggle : null);
+  // A narrow window has no room to dock it, so a click on a row brings it out.
+  useCommand("show-inspector", inspector && !roomy ? () => setDrawer(true) : null);
 
   useEffect(() => {
     document.title = `${title} | Skaith`;
