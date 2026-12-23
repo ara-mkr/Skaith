@@ -153,3 +153,33 @@ short, how much better off the space is for having the strategy at all. Costs ar
   2. Otherwise no past record is a reason to leave the core, and a strategy gets **no** money by default. An AI space then holds the core
      and keeps testing ideas without funding them.
 - These are practice years. The answer decides what to build, and proves nothing about the future.
+
+## Result of step four (23 December 2026)
+746 judgements, edge over the core in the two years that followed:
+
+| Past record against the core | Ideas | Edge afterwards, a year | 95% range | Added something |
+|---|---|---|---|---|
+| All | 746 | **-1.1%** | -1.7 to -0.6 | 44% |
+| t below 0 | 428 | -1.3% | | 42% |
+| t 0 to 1 | 213 | -1.2% | -2.2 to -0.2 | 40% |
+| t 1 to 2 | 93 | -0.6% | -2.3 to +0.9 | 58% |
+| **t 2 or more** | **9** | **+0.7%** | +0.0 to +1.2 | 78% |
+
+(3 ideas never traded and have no t-value.) The published strategies did worst, at -3.3% a year. Past and later edge hardly go together (rank
+correlation 0.08).
+
+**Decision, by the rule above:** a strategy needs t >= 2 against the core to get money.
+
+**How little this rests on:** nine ideas, seven of them versions of "buy a short dip", never more than three in a year. The gain is small. The
+solid finding is the other one: without such a record, a strategy costs money.
+
+# Step five: replay with that bar
+All other checks stay. A strategy also needs t >= 2 of its daily edge over the core, on the unsealed history the app may use, over at least 500 days.
+
+## Fixed before any run
+Same 19 dates and marks as step three.
+- **It helps** if growth is higher than in step three (9.1%), with the 95% range of the paired difference above 0. If the range includes 0 it is
+  kept only if growth is not lower.
+- **Against SPY:** the trial's table, unchanged. The books must balance.
+
+This is the fourth look at these dates.

@@ -14,7 +14,7 @@ from helix.data.history import HistoryStore, RawHistory
 from helix.missions import core
 from helix.missions.keeper import CADENCE
 from helix.missions.models import Mission
-from helix.research.evidence import make_config
+from helix.research.evidence import Run, make_config
 from helix.research.spec import StrategySpec
 from helix.research.strategy import Decision, SpecStrategy
 from helix.spaces.desk import _fill_up
@@ -233,3 +233,50 @@ def test_the_strategy_comes_first_and_nothing_is_borrowed() -> None:
     assert half.targets["IEF"] == pytest.approx(0.25) and sum(half.targets.values()) <= 1.0
     everything = Decision({"QQQ": 1.0}, {}, True)
     assert _fill_up(everything, Decision({"SPY": 1.0}, {}, False)).targets == {"QQQ": 1.0}
+
+
+def made_run(returns: list[float], weights: list[float], start: int = 0) -> Run:
+    days = [FRIDAY + timedelta(days=start + i) for i in range(len(returns))]
+    table = np.array(weights, dtype=float).reshape(-1, 1)
+    return Run(days, np.array(returns), np.array(returns), table, ["X"], None)  # type: ignore[arg-type]
+
+
+def test_edge_counts_what_the_idle_part_would_have_earned() -> None:
+    base = made_run([0.01, 0.02, -0.01], [1, 1, 1])
+    never = core.edge(made_run([0.0, 0.0, 0.0], [0, 0, 0]), base)
+    assert (never.yearly, never.t) == (0.0, 0.0), "a strategy that waits is as good as the core"
+    # Half invested from day two: it gives up half the core's return and brings its own.
+    half = core.edge(made_run([0.0, 0.015, 0.0], [0.5, 0.5, 0.5]), base)
+    assert half.yearly == pytest.approx(252 * (0.0 + 0.005 + 0.005) / 3)
+    coins = core.edge(made_run([0.0, 0.0, 0.0], [0, 0, 0]), base, idle_works=False)
+    assert coins.yearly == pytest.approx(-252 * 0.02 / 3)
+
+
+def test_only_days_both_know_are_compared() -> None:
+    base = made_run([0.01] * 10, [1] * 10, start=5)
+    assert core.edge(made_run([0.0] * 20, [0] * 20), base).days == 10
+
+
+def test_a_long_and_steady_edge_is_needed() -> None:
+    rng = np.random.default_rng(1)
+    base = made_run(rng.normal(0, 0.01, 1000).tolist(), [1] * 1000)
+    good = made_run((base.returns + rng.normal(0.001, 0.005, 1000)).tolist(), [1] * 1000)
+    assert core.edge(good, base).enough
+    assert not core.edge(made_run(base.returns.tolist(), [1] * 1000), base).enough
+    short = made_run(good.returns[:400].tolist(), [1] * 400)
+    assert core.edge(short, base).t > 2 and not core.edge(short, base).enough
+
+
+def test_a_strategy_must_beat_the_core_to_get_money(tmp_path: Path) -> None:
+    held = StrategySpec.model_validate(
+        HOLD.model_dump(mode="json") | {"name": "Holds QQQ", "universe": ["QQQ"]}
+    )
+    said = {}
+    for name, slope in (("worse", 0.0001), ("better", 0.002)):
+        pot = Pot(tmp_path / name)
+        pot.world.fetch = moving({"SPY": 0.0005, "QQQ": slope})
+        m = pot.keeper.get(pot.open(idle_money="core"))
+        said[name] = pot.keeper._short_of_core(m, held)
+        before = m.model_copy(update={"idle_money": "cash"})
+        assert pot.keeper._short_of_core(before, held) == "", "older spaces keep the old bar"
+    assert "would have cost the core holding" in said["worse"] and said["better"] == ""

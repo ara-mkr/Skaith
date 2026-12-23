@@ -719,6 +719,15 @@ class MissionKeeper:
             "tried_before": _memory(m),
             "lessons": [row["lesson"] for row in self._lessons()],
         }
+        if core.wanted(m):
+            facts["to_beat"] = {
+                "rule": core.spec(m.style).describe(),
+                "note": (
+                    "Unused money already follows this rule. A strategy only gets money if its "
+                    "past shows, beyond luck, that it adds return on top of it. One that is "
+                    "invested part of the time gives up the rule's return only on that part."
+                ),
+            }
         try:
             wanted = [s for k in markets for s in MARKETS[k].symbols][:10]
             facts["prices"] = market_snapshot(self.lab.history, wanted)
@@ -885,10 +894,32 @@ class MissionKeeper:
             )
         elif trial is None or trial.growth <= 0:
             out.reason = "Following this search through the past would not have made money"
+        elif short := self._short_of_core(m, evidence.spec):
+            out.reason = short
         else:
             self._store_track(evidence.id, Track(trial.dates, trial.returns))
             out.passed, out.reason = True, verdict.summary
         return out
+
+    def _short_of_core(self, m: Mission, spec: StrategySpec) -> str:
+        """Why a strategy does not earn a place next to the core holding, or "" when it does."""
+        if not core.wanted(m):
+            return ""
+        rule = core.spec(m.style)
+        try:
+            seen = core.edge(
+                self.lab.returns_of(spec), self.lab.returns_of(rule), idle_works=not spec.crypto
+            )
+        except (DataUnavailableError, ValueError) as exc:
+            return f"It could not be compared with the core holding. {exc}"
+        if seen.enough:
+            return ""
+        if seen.yearly <= 0:
+            return f"It would have cost the core holding {-seen.yearly:.1%} a year"
+        return (
+            f"It would have added {seen.yearly:.1%} a year to the core holding, "
+            "which is too little to tell from luck"
+        )
 
     def _runner_up(
         self,
@@ -919,6 +950,8 @@ class MissionKeeper:
             if evidence.verdict.grade not in _PASSING:
                 continue
             if author != "textbook" and evidence.dsr < BETTER_THAN_LUCK:
+                continue
+            if self._short_of_core(m, spec):
                 continue
             run = self.lab.returns_of(spec)
             self._store_track(evidence.id, Track(run.dates, [float(x) for x in run.returns]))
