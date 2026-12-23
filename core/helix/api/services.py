@@ -212,6 +212,7 @@ class Services:
             launch=self._launch_round,
         )
         self.desk.ledgers = self.missions.ledgers
+        self.desk.promised = self.missions.promised
         self.desk.after_tick.append(self.missions.tick)
         self.hand = HandBook(
             data_dir,

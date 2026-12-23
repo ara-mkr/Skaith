@@ -40,7 +40,7 @@ Skaith controls trading workflows and API credentials. Treat any exposed instanc
 
 ## Defense-in-Depth Layers
 1. **Zero-Custody Funding:** Skaith never collects credit card details, ACH credentials, or customer deposits. Fund accounts directly inside regulated brokerages (Alpaca, Interactive Brokers, Kraken, Coinbase) and connect **trade-only** API keys with withdrawals **disabled**.
-2. **Hardcoded Live Lock:** Real-money trading requires all three gates simultaneously: `HELIX_MODE=live`, a passed Phase 9 promotion report, and the exact confirmation phrase `"I UNDERSTAND THIS USES REAL MONEY"`.
+2. **Hardcoded Live Lock:** Real-money trading requires all three gates simultaneously: `HELIX_MODE=live`, a passed Phase 9 promotion report, and the exact confirmation phrase `"I UNDERSTAND THIS USES REAL MONEY"`. An AI space needs the passcode and the user's acceptance of the risk instead of the promotion report (`core/helix/missions/real.py`).
 3. **API Firewall Middleware (`core/helix/api/security.py`):**
    - Optional CIDR IP allowlist (`HELIX_ALLOWED_IPS="100.64.0.0/10,127.0.0.1/32"` — ideal for Tailscale).
    - Strict security headers (`nosniff`, `DENY` framing, `no-referrer`, `Permissions-Policy`, `COOP`, HSTS over HTTPS).

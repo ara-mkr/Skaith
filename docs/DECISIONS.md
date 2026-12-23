@@ -1,5 +1,20 @@
 # Design & Deviation Decisions
 
+## 2026-12-22 — AI spaces can trade real money, at the user's own risk
+- **Decision (owner):** an AI space may trade the user's own money through their own broker account, in any amount, at their own risk. It is
+  shut down for good when it loses. This replaces "never for an AI space as a whole".
+- **Consent instead of proof.** The promotion gate judges one fixed strategy, and an AI space keeps changing its strategies. So it asks for
+  `HELIX_MODE=live`, a passcode, a typed sentence and an accepted risk notice each time. A single strategy still has to pass the full gate.
+  The strategies inside an AI space still have to pass its usual checks before they get money.
+- **It can only use what it was given.** Idle cash is reserved, so two spaces cannot be promised the same dollars. Broker orders leave half a
+  percent unspent, because a market order can cost a little more than the last price.
+- **The floor is a trigger, not a guarantee.** Everything is sold at the next price, which can be lower after a sudden fall or overnight.
+- **The smallest amount is $2, not one cent.** Alpaca refuses to buy for under $1. A space also ends once it is worth less than $1.
+- **Your own shares stay out of it.** It does not start if you already hold the same funds in that account, because the two could not be told apart.
+- **Stocks and funds only.** Crypto orders are not sent to the broker yet.
+- **The dialog says it is not proven.** In the trial without AI it grew 3.6% a year against 10.3% for holding SPY. Change those figures when
+  `docs/TRIAL_PLAN.md` has newer ones.
+
 ## 2026-12-20 — Branch base for Phase 0
 - **Problem:** `main` only contains the initial commit; `PLAN.md`, `AGENTS.md`, `.env.example`, and `README.md` live on branch `initial-plan` (open PR #1).
 - **Fix:** Branched `phase-0-scaffolding` from `initial-plan` so Phase 0 builds directly on the plan and rules without rewriting or prematurely merging PR #1.
