@@ -568,6 +568,12 @@ export interface ChatMessage {
   model: string;
   created_at: string;
 }
+/** What the desk asks the copilot. `replace` edits the last question instead of adding one. */
+export interface Ask {
+  text: string;
+  conversation_id: string | null;
+  replace?: boolean;
+}
 export interface Conversation {
   id: string;
   title: string;

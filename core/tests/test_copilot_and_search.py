@@ -58,10 +58,13 @@ def build(tmp_path: Path, model: ScriptedModel | None, budget: float = 5.0) -> C
 
 
 def talk(pilot: Copilot, text: str, conversation: str | None = None) -> Any:
-    convo = pilot.ask(text, conversation)
+    return talk_until_done(pilot, pilot.ask(text, conversation).id)
+
+
+def talk_until_done(pilot: Copilot, conversation: str) -> Any:
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
-        latest = pilot.get(convo.id)
+        latest = pilot.get(conversation)
         if latest.messages[-1].status != "working":
             return latest
         time.sleep(0.02)
@@ -221,6 +224,56 @@ def test_search_charges_for_every_attempt_and_picks_in_sample(tmp_path: Path) ->
         assert report.trials == len(found.attempts)
         assert report.pbo == found.pbo is not None
     assert StrategySearch(tmp_path, lab).get(found.id) == found
+
+
+class SlowModel(ScriptedModel):
+    """Holds its first reply until it is let go."""
+
+    def __init__(self, *replies: Any) -> None:
+        super().__init__(*replies)
+        self.asked, self.go = threading.Event(), threading.Event()
+
+    def complete(self, messages: list[Message], schema: Any = None, *, model: Any = None) -> Any:
+        if not self.asked.is_set():
+            self.asked.set()
+            assert self.go.wait(20)
+        return super().complete(messages, schema, model=model)
+
+
+def test_an_answer_can_be_stopped_at_once_and_its_late_reply_is_dropped(tmp_path: Path) -> None:
+    model = SlowModel(answer("Too late."), answer("The second one."))
+    pilot = build(tmp_path, model)
+    convo = pilot.ask("What is a Sharpe ratio?")
+    assert model.asked.wait(20)
+    stopped = pilot.stop(convo.id).messages[-1]
+    assert stopped.status == "done" and "Stopped" in stopped.text
+    assert all(s.status != "running" for s in stopped.steps)
+
+    # The talk goes on while the first model call is still open, and only the new answer lands.
+    pilot.ask("And a drawdown?", convo.id)
+    model.go.set()
+    after = talk_until_done(pilot, convo.id)
+    assert [m.role for m in after.messages] == ["user", "assistant"] * 2
+    assert "Stopped" in after.messages[1].text
+    assert after.messages[3].status == "done"
+    # Stopping something that has finished changes nothing.
+    assert pilot.stop(convo.id) == pilot.get(convo.id)
+    with pytest.raises(KeyError):
+        pilot.stop("nope")
+
+
+def test_the_last_question_can_be_replaced(tmp_path: Path) -> None:
+    pilot = build(tmp_path, ScriptedModel(answer("One."), answer("Two."), answer("Three.")))
+    first = talk(pilot, "What is a Sharpe ratio?")
+    talk(pilot, "What is a drawdwon?", first.id)
+    pilot.ask("What is a drawdown?", first.id, replace=True)
+    after = talk_until_done(pilot, first.id)
+    assert [m.text for m in after.messages] == [
+        "What is a Sharpe ratio?",
+        "One.",
+        "What is a drawdown?",
+        "Three.",
+    ]
 
 
 def test_a_fund_younger_than_the_oldest_seal_is_refused_in_words(tmp_path: Path) -> None:

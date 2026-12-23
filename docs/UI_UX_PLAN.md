@@ -732,8 +732,8 @@ One branch and pull request each.
 - [x] Research
 - [x] Report
 - [x] Chart
-- [ ] Copilot
-- [ ] Activity
+- [x] Copilot
+- [x] Activity
 - [x] Settings
 - [x] First run
 

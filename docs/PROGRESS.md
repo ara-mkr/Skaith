@@ -85,7 +85,7 @@ screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names
 On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
 remembers the size and the screen, not the position.
 
-- From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
+- From section 8, not done yet: `⌘F` outside Activity, `Space` to preview a row, `?` for a shortcut sheet.
 - From section 4.5, not done yet: the Dock badge and the optional menu bar item.
 - The Linux menus are built from the same list but have not been opened on Linux.
 
@@ -126,6 +126,12 @@ timeline of what it did, each line linked to its report or research round. Resea
 the simulated outcomes. The parts are in `components/ai-spaces/`. Spaces is one table of every space, with who runs it.
 
 - Section 5.3 asks for an approval card. Nothing in the engine waits for a decision from the user, so there is none.
+
+### Phase 3, Copilot and Activity
+The copilot starts with the message box and three questions taken from your own reports and spaces. A result opens beside the talk. An
+answer can be stopped at once with `Esc`: the talk is let go and a late reply is dropped. `↑` in an empty box edits the last question,
+which replaces it and its answer. Activity filters by text (`⌘F`), kind and day, exports what is on show as CSV, and shows the full
+record in the inspector. It reads the latest 2,000 entries.
 
 ### Phase 3, Settings
 `ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the

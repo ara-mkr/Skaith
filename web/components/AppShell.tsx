@@ -14,7 +14,7 @@ import { StopDialog } from "@/components/shell/StopDialog";
 import { ToastProvider } from "@/components/ToastProvider";
 import { Button } from "@/components/ui";
 import { usesRealMoney, type Overview } from "@/lib/api";
-import { MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
+import { can, MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
 import { cn, moment, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
@@ -78,6 +78,8 @@ function Frame({ children }: { children: React.ReactNode }) {
       const name = shortcut(e);
       // A dialog keeps the keyboard, except that the palette's own shortcut also closes it.
       const blocked = !!document.querySelector("dialog[open]");
+      // A screen without anything to filter leaves the find shortcut to the browser.
+      if (name === "find" && !can(name)) return;
       if (name && (!blocked || name === "palette")) {
         e.preventDefault();
         perform(name);
