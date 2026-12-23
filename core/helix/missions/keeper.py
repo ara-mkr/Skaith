@@ -18,13 +18,11 @@ from helix.ai.copilot import ProviderChoice, market_snapshot, summarise_report
 from helix.ai.providers.base import LLMResponse
 from helix.audit.log import AuditLog
 from helix.data.history import CorporateAction, DataUnavailableError
-from helix.execution.live_gate import LiveTradingLockedError
 from helix.fsio import atomic_write_text
 from helix.missions import authors, core
 from helix.missions.authors import MARKETS, Written, judge, textbook, write_together
 from helix.missions.models import (
     MAX_CAPITAL,
-    SMALLEST_ORDER,
     STYLES,
     Cycle,
     Idea,
@@ -53,7 +51,6 @@ from helix.spaces.desk import (
     Space,
     thin_points,
 )
-from helix.spaces.venue import VenueError, VenueId
 
 logger = logging.getLogger(__name__)
 YARDSTICK = "SPY"
@@ -63,7 +60,6 @@ BETTER_THAN_LUCK = 0.5
 RUNNERS_UP = 3
 ATTEMPTS = 24  # per market and round
 MIN_SLEEVE = 10.0
-SMALL_POT = 50.0  # a pot below this may split into shares as small as two orders
 _POINT_EVERY = timedelta(minutes=5)
 _REVIEW_PATIENCE = timedelta(hours=1)
 _KEEP_CYCLES = 40
@@ -171,37 +167,13 @@ class MissionKeeper:
             for m in self.list_missions()
         ]
 
-    def promised(self, venue: VenueId) -> float:
-        """Broker cash that running AI spaces hold but have not put to work yet."""
-        with self._lock:
-            return sum(
-                m.cash
-                for m in self._missions.values()
-                if m.venue == venue and m.status in {"alive", "paused"}
-            )
-
-    def _check_cash(self, venue: VenueId, needed: float) -> None:
-        """Refuse to count on money that is not in the broker account."""
-        try:
-            free = self.desk.free_cash(venue)
-        except (VenueError, LiveTradingLockedError) as exc:
-            raise ValueError(str(exc)) from exc
-        if needed > free + 0.005:
-            raise ValueError(f"The broker account has ${max(free, 0):,.2f} free")
-
-    def create(self, body: NewMission, *, consented: bool = False) -> Mission:
-        """Start an AI space. `consented` is set only by `helix.missions.real.open_real`."""
-        real = body.venue == "broker_live"
-        if real and not consented:
-            raise LiveTradingLockedError("Real money needs your consent first")
+    def create(self, body: NewMission) -> Mission:
         most = min(MAX_CAPITAL, self.desk.largest_order())
         if body.capital > most:
             raise ValueError(
                 f"An AI space can start with at most ${f'{most:,.2f}'.removesuffix('.00')}. "
                 "The app refuses any single order above that."
             )
-        if body.venue != "simulated":
-            self._check_cash(body.venue, body.capital)
         now = self.desk.now()
         m = Mission(
             id=f"ms-{uuid.uuid4().hex[:10]}",
@@ -213,7 +185,6 @@ class MissionKeeper:
             markets=body.markets,
             team=body.team,
             idle_money=body.idle_money,
-            venue=body.venue,
             created_at=now,
             next_cycle_at=now,
             peak=body.capital,
@@ -224,17 +195,12 @@ class MissionKeeper:
         m.log(
             now,
             "info",
-            f"Started with ${body.capital:,.2f}{' of REAL money at your broker' if real else ''}. "
-            f"Shuts down for good at ${m.floor_value:,.2f}",
+            f"Started with ${body.capital:,.2f}. Shuts down for good at ${m.floor_value:,.2f}",
         )
         with self._lock:
             self._missions[m.id] = m
             self._save(m)
-        self._record(
-            "ai_space_created",
-            m,
-            {"capital": m.capital, "style": m.style, "venue": m.venue, "accepted_risk": consented},
-        )
+        self._record("ai_space_created", m, {"capital": m.capital, "style": m.style})
         self._begin(m.id)
         return self.get(m.id)
 
@@ -291,8 +257,6 @@ class MissionKeeper:
             m = self._own(mission_id)
             if m.status == "dead":
                 raise ValueError("This space was shut down for good. Start a new one instead")
-            if m.status == "cashed_out" and m.venue != "simulated":
-                self._check_cash(m.venue, m.cash)  # the user may have spent it meanwhile
             if m.status != "alive":
                 now = self.desk.now()
                 if m.status == "paused":
@@ -497,52 +461,29 @@ class MissionKeeper:
             self.desk.liquidate(held.space_id, "Making room for a strategy")
             return
         scale = min(1.0, m.cash / sum(wanted)) if sum(wanted) > 0 else 0.0
-        least = MIN_SLEEVE if m.capital >= SMALL_POT else 2 * SMALLEST_ORDER
-        if len(wanted) > 1 and max(wanted) * scale < least:  # too little to split: back the largest
-            first = wanted.index(max(wanted))
-            wanted = [sum(wanted) if i == first else 0.0 for i in range(len(wanted))]
-        waiting: list[Planned] = []
         for plan, amount in zip(m.plan, wanted, strict=True):
             # Down to the cent: rounding up would hand out money the pot does not have.
             money = math.floor(min(amount * scale, m.cash) * 100) / 100
-            if money < least:
-                m.log(now, "info", f"{plan.name} skipped: its share would be under ${least:.0f}")
+            if money < MIN_SLEEVE:
+                m.log(now, "info", f"{plan.name} skipped: its share would be under $10")
                 continue
             report = self.lab.get(plan.run_id)
-            m.cash -= money  # first, so that the broker's cash is not promised twice
-            try:
-                space = self.desk.create(
-                    CreateSpace(
-                        name=f"{m.name}: {plan.name}"[:60], capital=money, limits=m.limits()
-                    ),
-                    report.spec,
-                    strategy_id=report.strategy_id,
-                    run_id=report.id,
-                    grade=report.verdict.grade,
-                    venue=m.venue,
-                    mission_id=m.id,
-                    idle=None if report.spec.crypto or not core.wanted(m) else core.spec(m.style),
-                )
-            except (VenueError, LiveTradingLockedError) as exc:
-                m.cash += money
-                waiting.append(plan)  # try again on the next update
-                self._warn_once(m, now, f"{plan.name} is waiting for money. {exc}")
-                continue
-            except ValueError as exc:
-                m.cash += money
-                m.log(now, "warning", f"{plan.name} skipped. {exc}")
-                continue
+            space = self.desk.create(
+                CreateSpace(name=f"{m.name}: {plan.name}"[:60], capital=money, limits=m.limits()),
+                report.spec,
+                strategy_id=report.strategy_id,
+                run_id=report.id,
+                grade=report.verdict.grade,
+                mission_id=m.id,
+                idle=None if report.spec.crypto or not core.wanted(m) else core.spec(m.style),
+            )
+            m.cash -= money
             m.sleeves.append(
                 Sleeve(**plan.model_dump(), space_id=space.id, opened_at=now)  # same fields, funded
             )
             m.log(now, "decision", f"Put ${money:,.2f} into {plan.name}")
             self._save(m)
-        m.plan = waiting
-
-    @staticmethod
-    def _warn_once(m: Mission, now: datetime, text: str) -> None:
-        if not m.events or m.events[-1].text != text:
-            m.log(now, "warning", text)
+        m.plan = []
 
     def _park(self, m: Mission, now: datetime) -> None:
         """Put money that nothing is using into the core holding."""

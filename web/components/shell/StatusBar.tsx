@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { usesRealMoney, type AIStatus, type Overview } from "@/lib/api";
+import type { AIStatus, Overview } from "@/lib/api";
 import { cn } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
@@ -37,7 +37,7 @@ export function StatusBar({ data, error }: { data: Overview | null; error: strin
   }, []);
 
   const age = data?.desk.last_update ? (now - Date.parse(data.desk.last_update)) / 1000 : null;
-  const live = usesRealMoney(data);
+  const live = data?.space_rows.some((s) => s.venue === "broker_live");
   const state = data ? engine(data, error) : error ? engine({} as Overview, error) : null;
   const model = ai.data?.ai.active;
   const items = [
