@@ -96,10 +96,3 @@ if (touch && !system) {
     });
   });
 }
-
-/* Pictures rise into place once. */
-if (!calm) {
-  const rise = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); rise.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
-  $$(".wall figure, .veto, .photo, .shot").forEach((f) => { f.classList.add("rises"); rise.observe(f); });
-}
-

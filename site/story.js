@@ -135,6 +135,20 @@ async function tell() {
       return `<p class="${cls}" data-s="left:${s.x}px;top:${s.y + s.r * 1.16}px">${d.name.split(narrow && !cls ? /[:,]/ : ":")[0]}<span>${d.state === 2 ? "Vetoed by ChatGPT" : cls ? `${author(d)}, ${d.market.split(",")[0].toLowerCase()}` : author(d)}</span></p>`;
     };
     fillIn(named, [3, 4].map((n) => `<div data-at="${n}">${ideas.filter((d) => (n === 3 ? d.state : d.state >= 2)).map((d) => line(d, layers[n], n === 4 && d.state === 3 ? "big" : "")).join("")}</div>`).join(""));
+    /* On a small screen two names can meet: the lower one moves down. */
+    $$("div", named).forEach((group) => {
+      const words = document.createRange();
+      const placed = [];
+      $$("p", group).map((p) => {
+        words.selectNodeContents(p);
+        const { left, right, top, bottom } = words.getBoundingClientRect();
+        return { p, left, right, top, bottom };
+      }).sort((a, b) => a.top - b.top).forEach((n) => {
+        const down = Math.max(0, ...placed.filter((o) => o.left < n.right && n.left < o.right && n.top < o.bottom + 6).map((o) => o.bottom + 8 - n.top));
+        if (down) n.p.style.top = `${parseFloat(n.p.style.top) + down}px`;
+        placed.push({ ...n, top: n.top + down, bottom: n.bottom + down });
+      });
+    });
   }
 
   function measure() {

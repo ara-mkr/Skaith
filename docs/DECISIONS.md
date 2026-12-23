@@ -60,6 +60,17 @@
 - **Problem:** Installing full Playwright Chromium binaries inside CI slows every PR and isn't pre-installed locally.
 - **Fix:** Added `web/playwright.config.ts` and `web/tests/dashboard.spec.ts` covering all 7 routes and the kill-switch modal; live Chromium E2E and Lighthouse ≥ 90 audits remain documented as ready to execute against a running stack.
 
+## 2026-12-22 — Website: checked against the AI slop catalogue
+- **What was checked:** `site/` against section 13 of `docs/UI_UX_PLAN.md`, leaving out the rules that only suit the app. The look stays:
+  particle art, floating pills, large headlines.
+- **One type scale.** Text sizes are the variables at the top of `site/style.css` (13, 15, 17, 20 and 24px, then headings). Use those, not a new size.
+- **`--edge` is for outlines that show where a control is** (3:1 or better). `--line` is for hairlines between things.
+- **Pictures no longer slide up as they appear.** Movement is kept for the dust, the coins and the glass, which show something.
+- **Two claims were wrong and are fixed.** The product page said only three kinds of traffic leave the computer, but alerts can go to Telegram
+  too. The front page said the AI thinks on your machine, which is only so with a local model.
+- **Kept on purpose:** green for both the brand and "written by AI" in the story, the months that count up over the coins (each is a
+  real step of the simulation), the "Sign in" page that says there are no accounts, and the marked gaps in the legal drafts.
+
 ## 2026-12-22 — Website: separate pages, floating navigation, one flick one stop
 - **Pages, not anchors.** The front page is short. Product, How it works, Checks, Results and Pricing each have their own page with charts and
   diagrams. Edit `site/tools/pages/*.html`, then run `python3 site/tools/build.py`, which adds the shared header and footer. The built pages are
