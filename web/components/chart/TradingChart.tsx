@@ -1,8 +1,8 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Columns2, Download, Minus, Square, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Columns2, Download, Trash2 } from "lucide-react";
 import {
   ChartPane,
   type ChartFill,
@@ -11,11 +11,15 @@ import {
   type IndicatorState,
   type UserLevel,
 } from "@/components/chart/ChartPane";
-import { Button, Page, Select, Tabs } from "@/components/ui";
+import { SymbolSearch } from "@/components/chart/SymbolSearch";
+import { Watchlist } from "@/components/chart/Watchlist";
+import { Button, Menu, Page, Tabs } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
-import { cn, pctChange, price, tone } from "@/lib/format";
+import { run } from "@/lib/commands";
+import { cn } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { useLayout } from "@/lib/layout";
 import { typing } from "@/lib/shortcuts";
 import { barsToCsv } from "@/lib/indicators";
 
@@ -35,6 +39,7 @@ const INDICATORS: [keyof IndicatorState, string][] = [
   ["rsi", "RSI"],
   ["macd", "MACD"],
 ];
+const STYLES: Record<ChartStyle, string> = { candles: "Candles", line: "Line", area: "Area" };
 const NONE: IndicatorState = { sma20: false, ema50: true, ema200: true, bb: false, vwap: false, rsi: false, macd: false };
 
 interface Pane {
@@ -73,7 +78,7 @@ function useFills(symbol: string): ChartFill[] {
   return fills;
 }
 
-function PaneView({ pane, active, ring, onActivate, onPatch, drawing, log, handle }: { pane: Pane; active: boolean; ring: boolean; onActivate: () => void; onPatch: (p: Partial<Pane>) => void; drawing: boolean; log: boolean; handle: (h: ChartPaneHandle | null) => void }) {
+function PaneView({ pane, active, ring, onActivate, onPatch, onDrawn, drawing, magnet, log, handle }: { pane: Pane; active: boolean; ring: boolean; onActivate: () => void; onPatch: (p: Partial<Pane>) => void; onDrawn: () => void; drawing: boolean; magnet: boolean; log: boolean; handle: (h: ChartPaneHandle | null) => void }) {
   const fills = useFills(pane.symbol);
   return (
     <ChartPane
@@ -86,29 +91,54 @@ function PaneView({ pane, active, ring, onActivate, onPatch, drawing, log, handl
       indicators={pane.indicators}
       compareSymbol={pane.compare}
       logScale={log}
-      magnet={false}
+      magnet={magnet}
       toolMode={drawing && active ? "hline" : "crosshair"}
       levels={pane.levels}
       fills={fills}
       active={active}
       showActiveRing={ring}
       onActivate={onActivate}
-      onAddLevel={(p) => onPatch({ levels: [...pane.levels, { id: `${Date.now()}`, price: p }] })}
+      onAddLevel={(p) => {
+        onPatch({ levels: [...pane.levels, { id: `${Date.now()}`, price: p }] });
+        onDrawn();
+      }}
       onToggleIndicator={(k) => onPatch({ indicators: { ...pane.indicators, [k]: !pane.indicators[k] } })}
       onClearCompare={() => onPatch({ compare: null })}
     />
   );
 }
 
+/** A tool in one of the chart's bars. It stays lit while it is on. */
+function Tool({ label, on, onClick, children }: { label: string; on?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn("flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-raised hover:text-ink", on ? "bg-raised text-ink" : "text-muted")}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Drawn on the same 16px grid as the places in the sidebar. */
+const Shape = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden>
+    <path d={d} />
+  </svg>
+);
+
 export function TradingChart() {
   const wanted = useSearchParams().get("symbol");
   const [panes, setPanes] = useState<Pane[]>(() => [newPane((wanted ?? "SPY").toUpperCase())]);
   const [active, setActive] = useState(0);
-  const [draft, setDraft] = useState("");
   const [drawing, setDrawing] = useState(false);
-  const [log, setLog] = useState(false);
+  const [log, setLog] = useLayout<boolean>("chart.log", false);
+  const [magnet, setMagnet] = useLayout<boolean>("chart.magnet", false);
   const handles = useRef<(ChartPaneHandle | null)[]>([]);
-  const symbol = useRef<HTMLInputElement>(null);
   const watch = useApi<{ items: WatchRow[] }>("/watchlist", 60_000);
   const pane = panes[Math.min(active, panes.length - 1)];
 
@@ -123,7 +153,7 @@ export function TradingChart() {
       if (e.key === "Escape") setDrawing(false);
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || document.querySelector("dialog[open]")) return;
       const frame = FRAMES[Number(e.key) - 1];
-      if (e.key === "/") symbol.current?.focus();
+      if (e.key === "/") run("symbol-search");
       else if (frame) patch(active, { timeframe: frame });
       else return;
       e.preventDefault();
@@ -143,158 +173,110 @@ export function TradingChart() {
     URL.revokeObjectURL(url);
   }
 
-  const watchlist = (
-    <div className="type-narrow">
-            {watch.error && <p className="p-3 text-down">{watch.error}</p>}
-            {watch.data?.items.map((w) => (
-              <button
-                key={w.symbol}
-                type="button"
-                data-row
-                onClick={() => show(w.symbol)}
-                className={cn("flex w-full items-center gap-3 border-b border-line px-4 py-1.5 text-left hover:bg-raised", w.symbol === pane.symbol && "bg-raised")}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{w.symbol}</span>
-                  <span className="block truncate text-meta text-muted" title={w.name}>{w.name}</span>
-                </span>
-                {w.available && w.last !== undefined ? (
-                  <>
-                    <span className="text-right">
-                      <span className="block">{price(w.last)}</span>
-                      <span className={cn("block text-meta", tone(w.change_pct ?? 0))}>{pctChange((w.change_pct ?? 0) / 100, 2)}</span>
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-meta text-muted">No price</span>
-                )}
-              </button>
-            ))}
-    </div>
-  );
+  const compares = [...new Set(["SPY", "QQQ", "TLT", "GLD", "BTC/USD", ...(watch.data?.items ?? []).map((w) => w.symbol)])].filter((s) => s !== pane.symbol);
+  const two = panes.length > 1;
 
   return (
-    <Page title={`${pane.symbol} chart`} flush inspector={watchlist} inspectorLabel="Watchlist">
-    <div className="flex h-full flex-col">
-      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (draft.trim()) show(draft.trim().toUpperCase());
-            setDraft("");
-          }}
-        >
-          <input
-            ref={symbol}
-            autoComplete="off"
-            autoCorrect="off"
-            spellCheck={false}
-            title="Symbol  /"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value.toUpperCase())}
-            placeholder={pane.symbol}
-            aria-label="Symbol"
-            className="h-7 w-24 rounded-md border border-line-strong bg-ground px-2.5 font-semibold placeholder:text-ink focus:border-ink focus:outline-none"
+    <Page title={`${pane.symbol} chart`} flush inspector={<Watchlist watch={watch} current={pane.symbol} onPick={show} />} inspectorLabel="Watchlist">
+      <div className="flex h-full flex-col">
+        <div role="toolbar" aria-label="Chart" className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2">
+          <SymbolSearch symbol={pane.symbol} known={watch.data?.items ?? []} onPick={show} />
+          <Tabs label="Bar size, 1 to 6" value={pane.timeframe} onChange={(timeframe) => patch(active, { timeframe })} options={FRAMES.map((f) => ({ id: f, label: f }))} />
+          <Menu
+            label="Chart type"
+            text={STYLES[pane.style]}
+            items={(Object.keys(STYLES) as ChartStyle[]).map((style) => ({ label: STYLES[style], checked: style === pane.style, onSelect: () => patch(active, { style }) }))}
           />
-        </form>
-        <Tabs label="Bar size" value={pane.timeframe} onChange={(timeframe) => patch(active, { timeframe })} options={FRAMES.map((f) => ({ id: f, label: f }))} />
-        <Tabs
-          label="Chart style"
-          value={pane.style}
-          onChange={(style) => patch(active, { style })}
-          options={[
-            { id: "candles", label: "Candles" },
-            { id: "line", label: "Line" },
-          ]}
-        />
-        <details className="relative">
-          <summary className="flex h-7 list-none items-center gap-1 rounded-md border border-line-strong px-2.5 text-body font-medium hover:bg-raised">
-            Indicators <ChevronDown className="size-3.5" aria-hidden />
-          </summary>
-          <div className="absolute top-9 left-0 z-40 w-64 rounded-lg border border-line-strong bg-overlay p-1 shadow-[0_8px_24px_rgb(0_0_0/0.45)]">
-            {INDICATORS.map(([k, label]) => (
-              <label key={k} className="flex items-center gap-2.5 rounded px-2 py-1 hover:bg-line-strong">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-(--ink)"
-                  checked={pane.indicators[k]}
-                  onChange={(e) => patch(active, { indicators: { ...pane.indicators, ...(k === "rsi" ? { macd: false } : k === "macd" ? { rsi: false } : {}), [k]: e.target.checked } })}
-                />
-                {label}
-              </label>
+          <Menu
+            label="Indicators"
+            text="Indicators"
+            items={INDICATORS.map(([k, label]) => ({
+              label,
+              checked: pane.indicators[k],
+              stay: true,
+              // RSI and MACD share the space under the price, so one takes the place of the other.
+              onSelect: () => patch(active, { indicators: { ...pane.indicators, ...(k === "rsi" ? { macd: false } : k === "macd" ? { rsi: false } : {}), [k]: !pane.indicators[k] } }),
+            }))}
+          />
+          <Menu
+            label="Compare with another symbol"
+            text="Compare"
+            items={[
+              { label: "Nothing", checked: !pane.compare, onSelect: () => patch(active, { compare: null }) },
+              ...compares.map((s) => ({ label: s, checked: s === pane.compare, onSelect: () => patch(active, { compare: s }) })),
+            ]}
+          />
+          <div className="ml-auto flex items-center gap-1">
+            <Tool label="Download as CSV" onClick={download}>
+              <Download className="size-4" aria-hidden />
+            </Tool>
+            <Tool
+              label="Two charts side by side"
+              on={two}
+              onClick={() => {
+                setPanes((all) => (all.length === 1 ? [...all, newPane(all[0].symbol === "SPY" ? "QQQ" : "SPY")] : [all[active] ?? all[0]]));
+                setActive(0);
+              }}
+            >
+              <Columns2 className="size-4" aria-hidden />
+            </Tool>
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-1">
+          <div role="toolbar" aria-label="Drawing" aria-orientation="vertical" className="flex w-10 shrink-0 flex-col items-center gap-1 border-r border-line py-1.5">
+            <Tool label="Read values" on={!drawing} onClick={() => setDrawing(false)}>
+              <Shape d="M8 1.5v13M1.5 8h13" />
+            </Tool>
+            <Tool label="Draw a price level" on={drawing} onClick={() => setDrawing(!drawing)}>
+              <Shape d="M1.5 8H6M10 8h4.5M6 6h4v4H6z" />
+            </Tool>
+            <Tool label="Snap to the close" on={magnet} onClick={() => setMagnet(!magnet)}>
+              <Shape d="M3 2v6a5 5 0 0 0 10 0V2M3 5h3M10 5h3M6 2v6a2 2 0 0 0 4 0V2" />
+            </Tool>
+            {pane.levels.length > 0 && (
+              <Tool label="Remove the price levels" onClick={() => patch(active, { levels: [] })}>
+                <Trash2 className="size-4" aria-hidden />
+              </Tool>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-1 gap-px bg-line">
+            {panes.map((p, i) => (
+              <PaneView
+                key={i}
+                pane={p}
+                active={i === active}
+                ring={two}
+                onActivate={() => setActive(i)}
+                onPatch={(x) => patch(i, x)}
+                onDrawn={() => setDrawing(false)}
+                drawing={drawing}
+                magnet={magnet}
+                log={log}
+                handle={(h) => {
+                  handles.current[i] = h;
+                }}
+              />
             ))}
           </div>
-        </details>
-        <Select
-          label="Compare with"
-          className="h-7 w-36"
-          value={pane.compare ?? ""}
-          onChange={(compare) => patch(active, { compare: compare || null })}
-          options={[{ id: "", label: "No comparison" }, ...["SPY", "QQQ", "TLT", "GLD", "BTC/USD"].filter((s) => s !== pane.symbol).map((s) => ({ id: s, label: s }))]}
-        />
-        <div className="ml-auto flex items-center gap-1">
-          <Button small look="quiet" aria-pressed={drawing} title="Draw a price line" aria-label="Draw a price line" onClick={() => setDrawing(!drawing)} className={drawing ? "bg-raised text-ink" : ""}>
-            <Minus className="size-4" />
-          </Button>
-          {pane.levels.length > 0 && (
-            <Button small look="quiet" title="Remove price lines" aria-label="Remove price lines" onClick={() => patch(active, { levels: [] })}>
-              <Trash2 className="size-4" />
-            </Button>
-          )}
-          <Button small look="quiet" title="Download as CSV" aria-label="Download as CSV" onClick={download}>
-            <Download className="size-4" />
-          </Button>
-          <Button
-            small
-            look="quiet"
-            title={panes.length === 1 ? "Two charts" : "One chart"}
-            aria-label={panes.length === 1 ? "Show two charts" : "Show one chart"}
-            onClick={() => {
-              setPanes((all) => (all.length === 1 ? [...all, newPane(all[0].symbol === "SPY" ? "QQQ" : "SPY")] : [all[active] ?? all[0]]));
-              setActive(0);
-            }}
-          >
-            {panes.length === 1 ? <Columns2 className="size-4" /> : <Square className="size-4" />}
-          </Button>
         </div>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 gap-px bg-line">
-          {panes.map((p, i) => (
-            <PaneView
-              key={i}
-              pane={p}
-              active={i === active}
-              ring={panes.length > 1}
-              onActivate={() => setActive(i)}
-              onPatch={(x) => patch(i, x)}
-              drawing={drawing}
-              log={log}
-              handle={(h) => {
-                handles.current[i] = h;
-              }}
-            />
-          ))}
-        </div>
-      </div>
-      <div className="flex h-8 shrink-0 items-center gap-1 border-t border-line px-2">
+        <div className="flex h-8 shrink-0 items-center gap-1 border-t border-line px-2">
           {RANGES.map(([label, n]) => (
-            <Button key={label} small look="quiet" onClick={() => handles.current[active]?.applyRange(n)}>
+            <Button key={label} small look="quiet" title={n ? `The latest ${n} bars` : "The whole history"} onClick={() => handles.current[active]?.applyRange(n)}>
               {label}
             </Button>
           ))}
-          <Button small look="quiet" aria-pressed={log} onClick={() => setLog(!log)} className={log ? "bg-raised text-ink" : ""}>
+          <Button small look="quiet" aria-pressed={log} title="Equal steps for equal percentages" onClick={() => setLog(!log)} className={log ? "bg-raised text-ink" : ""}>
             Log
           </Button>
-      <p className="ml-auto truncate px-1 text-meta text-muted">
-        Prices from Yahoo Finance and Kraken. Charts by{" "}
-        <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
-          TradingView Lightweight Charts
-        </a>
-        .
-      </p>
+          <p className="ml-auto truncate px-1 text-meta text-muted">
+            Prices from Yahoo Finance and Kraken. Charts by{" "}
+            <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
+              TradingView Lightweight Charts
+            </a>
+            .
+          </p>
+        </div>
       </div>
-    </div>
     </Page>
   );
 }

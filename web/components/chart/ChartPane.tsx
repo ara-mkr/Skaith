@@ -18,6 +18,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { X } from "lucide-react";
+import { Button } from "@/components/ui";
 import { fetchBars, type BarItem, type Timeframe } from "@/lib/api";
 import {
   calcBollinger,
@@ -101,6 +102,28 @@ interface HoverBar {
   fills?: string[];
 }
 
+/** Bars asked for first, the bars shown to begin with, and the empty bars after the latest one. */
+const FIRST = 500;
+const YEAR = 252;
+const MARGIN = 2;
+
+/** All of it, with a little room before the first bar, or the first date on the axis is cut in half. */
+const whole = (length: number) => ({ from: -0.03 * length, to: length + MARGIN });
+
+/** Room for the first date on the axis, which is centred under its bar. */
+const LABEL = 24;
+
+/** Where to start so that a month or year beginning near the left edge is not cut in half. */
+function clear(bars: BarItem[], from: number, visible: number, width: number): number {
+  const month = (i: number) => new Date(bars[i].time * 1000).getUTCMonth();
+  const reach = (LABEL * visible) / Math.max(width, 1);
+  for (let i = Math.max(1, Math.floor(from)); i < Math.min(bars.length, from + reach); i++) if (month(i) !== month(i - 1)) return i - reach;
+  return from;
+}
+
+/** Keeps the prices under the figures at the top, which take three lines in a narrow pane, and above the volume. */
+const margins = (width: number, height: number) => ({ top: Math.min(0.25, (width < 560 ? 88 : 56) / Math.max(height, 1)), bottom: 0.16 });
+
 /** The chart draws on a canvas, which cannot read CSS variables, so the tokens are looked up once per chart. */
 function tokens() {
   const css = getComputedStyle(document.documentElement);
@@ -112,7 +135,7 @@ function tokens() {
     ink: read("--ink"),
     soft: read("--soft"),
     muted: read("--muted"),
-    up: read("--brand"),
+    up: read("--up"),
     down: read("--down"),
     warn: read("--warn"),
     series1: read("--series-1"),
@@ -164,6 +187,11 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
   const [hoverBar, setHoverBar] = useState<HoverBar | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  // What is in view, counted in bars from the latest one. It outlives the chart, which is built again when its data changes.
+  const viewRef = useRef({ timeframe, from: YEAR, to: -MARGIN });
+  const wholeRef = useRef(false);
 
   useImperativeHandle(ref, () => ({
     zoom(factor: number) {
@@ -178,40 +206,47 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     applyRange(numBars: number | null) {
       const chart = chartRef.current;
       if (!chart || bars.length === 0) return;
-      if (numBars === null || numBars >= bars.length) {
-        chart.timeScale().setVisibleLogicalRange({ from: -0.03 * bars.length, to: bars.length + 2 });
-        return;
-      }
-      chart.timeScale().setVisibleLogicalRange({
-        from: Math.max(0, bars.length - numBars),
-        to: bars.length + 2,
-      });
+      wholeRef.current = numBars === null;
+      const from = Math.max(-0.03 * bars.length, bars.length - (numBars ?? 0));
+      chart
+        .timeScale()
+        .setVisibleLogicalRange(numBars === null ? whole(bars.length) : { from: clear(bars, from, numBars + MARGIN, chart.timeScale().width()), to: bars.length + MARGIN });
     },
     getBars() {
       return bars;
     },
   }));
 
+  // The recent bars come first, so that there is something to look at, and the rest of the history follows.
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetchBars(symbol, count, timeframe)
+    fetchBars(symbol, FIRST, timeframe)
       .then((res) => {
         if (cancelled) return;
         setBars(res.bars);
+        setLoading(false);
+        if (res.bars.length < FIRST || count <= FIRST) return;
+        fetchBars(symbol, count, timeframe)
+          .then((all) => {
+            if (!cancelled && all.bars.length > res.bars.length) setBars(all.bars);
+          })
+          .catch(() => {
+            // The recent bars are on show, and asking for the symbol again tries once more.
+          });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Failed to load bar series");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        // Never leave another symbol's prices under this one's name.
+        setBars([]);
+        setLoading(false);
+        setError(err instanceof Error ? err.message : "Could not load the prices");
       });
     return () => {
       cancelled = true;
     };
-  }, [symbol, count, timeframe]);
+  }, [symbol, count, timeframe, attempt]);
 
   useEffect(() => {
     if (!compareSymbol || compareSymbol === symbol) {
@@ -264,8 +299,6 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       timeframe === "15m" ||
       timeframe === "1h" ||
       timeframe === "4h";
-    const hasOsc = indicators.rsi || indicators.macd;
-
     const c = tokens();
     const UP = c.up;
     const DOWN = c.down;
@@ -277,6 +310,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         textColor: c.soft,
         fontFamily: "Archivo, system-ui, sans-serif",
         fontSize: 11,
+        panes: { separatorColor: c.line, separatorHoverColor: c.lineStrong },
       },
       grid: {
         vertLines: { visible: false },
@@ -304,7 +338,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       rightPriceScale: {
         borderColor: c.line,
         mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
-        scaleMargins: hasOsc ? { top: 0.08, bottom: 0.28 } : { top: 0.08, bottom: 0.16 },
+        scaleMargins: margins(el.clientWidth, el.clientHeight),
       },
       timeScale: {
         borderColor: c.line,
@@ -327,6 +361,9 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         borderDownColor: DOWN,
         wickUpColor: UP,
         wickDownColor: DOWN,
+        // The library colours its price tag like the candle, which is hollow on the way up. Ours is drawn below.
+        lastValueVisible: false,
+        priceLineVisible: false,
       });
       candles.setData(
         bars.map((b) => ({
@@ -337,6 +374,16 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
           close: b.close,
         }))
       );
+      const latest = bars[bars.length - 1];
+      candles.createPriceLine({
+        price: latest.close,
+        color: latest.close >= latest.open ? UP : DOWN,
+        lineWidth: 1,
+        lineStyle: LineStyle.Dotted,
+        axisLabelVisible: true,
+        axisLabelTextColor: c.ground,
+        title: "",
+      });
       mainSeries = candles;
     } else if (chartStyle === "line") {
       const line = chart.addSeries(LineSeries, { color: c.ink, lineWidth: 2 });
@@ -362,7 +409,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       priceLineVisible: false,
     });
     chart.priceScale("vol").applyOptions({
-      scaleMargins: hasOsc ? { top: 0.72, bottom: 0.2 } : { top: 0.84, bottom: 0 },
+      scaleMargins: { top: 0.84, bottom: 0 },
       borderVisible: false,
     });
     volume.setData(
@@ -418,23 +465,18 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         .setData(compareData);
     }
 
+    // RSI and MACD get a pane and a scale of their own, so that their values are not read as prices.
     if (indicators.rsi && rsiData.length) {
-      const rsiSeries = chart.addSeries(LineSeries, {
-        color: c.series1,
-        lineWidth: 1,
-        priceScaleId: "osc",
-        priceLineVisible: false,
-      });
-      chart.priceScale("osc").applyOptions({ scaleMargins: { top: 0.82, bottom: 0.02 }, borderVisible: false });
+      const rsiSeries = chart.addSeries(LineSeries, { color: c.series1, lineWidth: 1, priceLineVisible: false, priceFormat: { type: "price", precision: 1, minMove: 0.1 } }, 1);
       rsiSeries.setData(rsiData);
-      rsiSeries.createPriceLine({ price: 70, color: faded(DOWN, "59"), lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
-      rsiSeries.createPriceLine({ price: 30, color: faded(UP, "59"), lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
+      rsiSeries.createPriceLine({ price: 70, color: c.muted, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
+      rsiSeries.createPriceLine({ price: 30, color: c.muted, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
     } else if (indicators.macd && macdObj && macdObj.hist.length) {
-      chart.priceScale("osc").applyOptions({ scaleMargins: { top: 0.82, bottom: 0.02 }, borderVisible: false });
-      chart.addSeries(HistogramSeries, { priceScaleId: "osc", priceLineVisible: false }).setData(macdObj.hist);
-      chart.addSeries(LineSeries, { color: c.series1, lineWidth: 1, priceScaleId: "osc", priceLineVisible: false }).setData(macdObj.macd);
-      chart.addSeries(LineSeries, { color: c.warn, lineWidth: 1, priceScaleId: "osc", priceLineVisible: false }).setData(macdObj.signal);
+      chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, 1).setData(macdObj.hist.map((d) => ({ ...d, color: faded(d.value >= 0 ? UP : DOWN, "80") })));
+      chart.addSeries(LineSeries, { color: c.series1, lineWidth: 1, priceLineVisible: false }, 1).setData(macdObj.macd);
+      chart.addSeries(LineSeries, { color: c.warn, lineWidth: 1, priceLineVisible: false }, 1).setData(macdObj.signal);
     }
+    chart.panes()[1]?.setHeight(Math.round(el.clientHeight * 0.22));
 
     // Real fills only: every arrow is a trade one of the user's spaces actually made.
     const first = bars[0].time;
@@ -513,25 +555,44 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       onAddLevelRef.current(rounded);
     });
 
-    // A little room before the first bar, or the first date on the axis is cut in half.
-    chart.timeScale().setVisibleLogicalRange({ from: -0.03 * bars.length, to: bars.length + 2 });
+    if (viewRef.current.timeframe !== timeframe) {
+      viewRef.current = { timeframe, from: YEAR, to: -MARGIN };
+      wholeRef.current = false;
+    }
+    const view = viewRef.current;
+    const wanted = Math.max(-0.03 * bars.length, bars.length - view.from);
+    const start = clear(bars, wanted, bars.length - view.to - wanted, chart.timeScale().width() || el.clientWidth - 60);
+    chart.timeScale().setVisibleLogicalRange(wholeRef.current || start >= bars.length - view.to ? whole(bars.length) : { from: start, to: bars.length - view.to });
 
     const ro = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
       if (rect && rect.width > 0 && rect.height > 0) {
-        chart.applyOptions({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+        chart.applyOptions({ width: Math.floor(rect.width), height: Math.floor(rect.height), rightPriceScale: { scaleMargins: margins(rect.width, rect.height) } });
       }
     });
     ro.observe(el);
 
     return () => {
       ro.disconnect();
+      const range = chart.timeScale().getVisibleLogicalRange();
+      if (range) {
+        viewRef.current = { timeframe, from: bars.length - range.from, to: bars.length - range.to };
+        // Moving away from the start means it is no longer the whole history that is wanted.
+        if (range.from > 0) wholeRef.current = false;
+      }
       chartRef.current = null;
       primarySeriesRef.current = null;
       chart.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, compareBars, compareSymbol, chartStyle, indicators, logScale, magnet, timeframe, fills]);
+  }, [bars, compareBars, compareSymbol, chartStyle, indicators, timeframe, fills]);
+
+  useEffect(() => {
+    chartRef.current?.applyOptions({ crosshair: { mode: magnet ? CrosshairMode.Magnet : CrosshairMode.Normal } });
+  }, [magnet]);
+  useEffect(() => {
+    chartRef.current?.priceScale("right").applyOptions({ mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal });
+  }, [logScale]);
 
   useEffect(() => {
     const series = primarySeriesRef.current;
@@ -571,18 +632,23 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     <div
       onMouseDown={onActivate}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-1 flex-col bg-ground",
-        showActiveRing && active && "ring-1 ring-inset ring-ink/70"
+        "relative flex min-h-0 min-w-0 flex-1 flex-col bg-ground"
       )}
     >
+      {/* Over the canvas, which would otherwise hide it. */}
+      {showActiveRing && active && <span aria-hidden className="pointer-events-none absolute inset-0 z-20 ring-1 ring-muted ring-inset" />}
+
       {error && (
-        <div className="absolute left-3 top-14 z-30 rounded border border-down/50 bg-overlay px-3 py-2 text-body text-down">
-          {error}
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-ground px-6 text-center" role="alert">
+          <p>{error}</p>
+          <Button small onClick={() => setAttempt(attempt + 1)}>
+            Try again
+          </Button>
         </div>
       )}
 
       {/* Floating OHLCV Legend */}
-      <div className="pointer-events-none absolute left-3 top-2 z-10 flex max-w-[calc(100%-86px)] flex-col gap-0.5">
+      <div className={cn("pointer-events-none absolute top-2 z-10 flex flex-col gap-0.5", compareBars.length ? "left-20 max-w-[calc(100%-154px)]" : "left-3 max-w-[calc(100%-86px)]")}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="text-section font-semibold text-ink">{symbol}</span>
           <span className="text-meta text-muted">{timeframe}</span>
@@ -684,19 +750,21 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       )}
 
       {loading && (
-        <div className="skeleton-in pointer-events-none absolute inset-0 z-10 flex items-end gap-1 bg-ground px-6 pt-16 pb-10" role="status">
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col bg-ground pt-16 pr-14 pb-7" role="status">
           <span className="sr-only">
             Loading {symbol} {timeframe}
           </span>
-          {Array.from({ length: 48 }, (_, i) => (
-            <span key={i} aria-hidden className="flex-1 rounded-sm bg-raised" style={{ height: `${35 + 25 * Math.sin(i / 6) + (i % 5) * 4}%` }} />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <span key={i} aria-hidden className="relative flex-1 border-t border-line">
+              <span className="skeleton-in absolute -top-1.5 -right-12 h-3 w-9 rounded bg-raised" />
+            </span>
           ))}
         </div>
       )}
 
       <div
         ref={containerRef}
-        className={cn("h-full w-full", toolMode === "hline" && "cursor-crosshair")}
+        className={cn("h-full w-full cursor-crosshair", toolMode !== "hline" && "active:cursor-grabbing")}
       />
     </div>
   );
