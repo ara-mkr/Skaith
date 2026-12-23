@@ -1,38 +1,12 @@
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from fastapi import HTTPException, Request
 
 from helix.api.routes.common import router, services
 from helix.api.routes.mission_views import _mission_detail, _mission_row
-from helix.api.routes.passcode import require_passcode
-from helix.api.services import Services
-from helix.execution.live_gate import LiveTradingLockedError
-from helix.missions.models import STYLES, MarketId, NewMission, Team
-from helix.missions.real import RealMoney, assess_account, open_real
-
-
-class OpenMission(NewMission):
-    """The last three are only read, and only needed, when `venue` is the real account."""
-
-    accepts_risk: bool = False
-    phrase: str = Field(default="", max_length=100)
-    passcode: str = Field(default="", max_length=200)
-
-
-class ResumeMission(BaseModel):
-    passcode: str = Field(default="", max_length=200)
-
-
-def _real_money(svc: Services, markets: list[MarketId]) -> RealMoney:
-    return assess_account(
-        svc.desk,
-        helix_mode=svc.settings.helix_mode,
-        passcode_set=svc.passcode.is_set,
-        markets=markets,
-    )
+from helix.missions.models import STYLES, NewMission, Team
 
 
 def _mission_call(request: Request, action: str, mission_id: str, *args: Any) -> dict[str, Any]:
@@ -55,35 +29,16 @@ def list_missions(request: Request) -> dict[str, Any]:
 
 
 @router.post("/missions", status_code=201, tags=["ai spaces"])
-def create_mission(body: OpenMission, request: Request) -> dict[str, Any]:
-    """Give a model, or a pair, money to grow: simulated, or real with the user's consent."""
+def create_mission(body: NewMission, request: Request) -> dict[str, Any]:
+    """Give a model, or a pair, a pot of simulated money to grow."""
     svc = services(request)
     if svc.is_spectator:
         raise HTTPException(status_code=409, detail="Another window is doing the trading")
     try:
-        plain = NewMission.model_validate(body.model_dump(include=set(NewMission.model_fields)))
-        if plain.venue == "broker_live":
-            require_passcode(svc, body.passcode)
-            made = open_real(
-                svc.missions,
-                plain,
-                phrase=body.phrase,
-                accepts_risk=body.accepts_risk,
-                ready=_real_money(svc, plain.markets),
-            )
-        else:
-            made = svc.missions.create(plain)
-    except LiveTradingLockedError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        made = svc.missions.create(body)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return _mission_detail(svc, made)
-
-
-@router.get("/missions/real-money", response_model=RealMoney, tags=["ai spaces"])
-def real_money(request: Request, markets: Annotated[list[MarketId], Query()]) -> RealMoney:
-    """What is still missing before an AI space may use the user's real account."""
-    return _real_money(services(request), markets)
 
 
 @router.get("/missions/{mission_id}", tags=["ai spaces"])
@@ -102,13 +57,7 @@ def pause_mission(mission_id: str, request: Request) -> dict[str, Any]:
 
 
 @router.post("/missions/{mission_id}/resume", tags=["ai spaces"])
-def resume_mission(
-    mission_id: str, request: Request, body: ResumeMission | None = None
-) -> dict[str, Any]:
-    """Run again. With real money this needs the passcode, like starting it did."""
-    svc = services(request)
-    if _mission_call(request, "get", mission_id)["venue"] == "broker_live":
-        require_passcode(svc, body.passcode if body else "")
+def resume_mission(mission_id: str, request: Request) -> dict[str, Any]:
     return _mission_call(request, "resume", mission_id)
 
 
