@@ -35,7 +35,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
     router.push(href);
   };
   return (
-    <Dialog title="Go anywhere, or ask" onClose={onClose}>
+    <Dialog title="Search" onClose={onClose}>
       <input
         data-autofocus
         autoComplete="off"

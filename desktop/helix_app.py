@@ -477,7 +477,7 @@ def look_at_window(window: Any) -> str:
         for _ in range(60):
             time.sleep(0.5)
             window.run_js(ask)
-            if any("Give an AI" in text for text in SEEN):
+            if any("AI space" in text for text in SEEN):
                 said = "ok"
                 break
     except Exception as exc:

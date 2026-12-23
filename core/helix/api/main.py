@@ -7,9 +7,9 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -359,10 +359,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def list_audit(
         request: Request,
         category: AuditCategory | None = None,
+        limit: Annotated[int, Query(ge=1, le=5000)] = 200,
     ) -> dict[str, Any]:
         cfg: Settings = request.app.state.settings
         events = _audit(cfg).read_all(category=category)
-        return {"events": [ev.model_dump(mode="json") for ev in reversed(events[-200:])]}
+        return {
+            "events": [ev.model_dump(mode="json") for ev in reversed(events[-limit:])],
+            "total": len(events),
+        }
 
     @app.get("/api/v1/settings", tags=["settings"])
     def get_dashboard_settings(request: Request) -> dict[str, Any]:

@@ -78,6 +78,9 @@ export function ago(iso: string): string {
   return day(iso);
 }
 
+/** Green or red for a share of money, and neither when it would read as 0.00%. */
+export const toneOfPct = (value: number) => tone(Number((value * 100).toFixed(2)));
+
 export function tone(value: number): string {
   return value > 0 ? "text-up" : value < 0 ? "text-down" : "text-soft";
 }

@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { Composer } from "@/components/copilot/Composer";
+import { Evidence } from "@/components/copilot/Evidence";
+import { Message } from "@/components/copilot/Message";
+import { starters } from "@/components/copilot/starters";
 import { Button, Divider, ErrorNote, Loading, Page, Select } from "@/components/ui";
-import { api, post, type AIStatus, type Conversation } from "@/lib/api";
+import { api, post, type AIStatus, type Ask, type Conversation, type Overview } from "@/lib/api";
 import { ago, cn } from "@/lib/format";
-import { useCommand } from "@/lib/commands";
+import { run as command, useCommand } from "@/lib/commands";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
-import { IDEAS } from "@/components/copilot/ideas";
-import { Message } from "@/components/copilot/Message";
 
 function Inner() {
   const params = useSearchParams();
@@ -21,6 +22,9 @@ function Inner() {
   const [convo, setConvo] = useState<Conversation | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState("");
+  const desk = useApi<Overview>(id ? null : "/overview");
   const end = useRef<HTMLDivElement | null>(null);
   const box = useRef<HTMLTextAreaElement | null>(null);
   const roomy = useWide(1100);
@@ -60,37 +64,61 @@ function Inner() {
       if (!question.trim()) return;
       setError("");
       try {
-        const next = await post<Conversation>("/copilot/ask", { text: question, conversation_id: id });
+        const body: Ask = { text: question, conversation_id: id, replace: editing };
+        const next = await post<Conversation>("/copilot/ask", body);
         setConvo(next);
         setText("");
+        setEditing(false);
         if (!id) router.replace(`/copilot?id=${next.id}`);
         void reloadHome();
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not send that");
       }
     },
-    [id, router, reloadHome],
+    [id, router, reloadHome, editing],
   );
 
+  async function stop() {
+    if (!convo) return;
+    try {
+      setConvo(await post<Conversation>(`/copilot/${convo.id}/stop`));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not stop it");
+    }
+    box.current?.focus();
+  }
+  function edit() {
+    const asked = convo?.messages.findLast((m) => m.role === "user");
+    if (!asked) return;
+    setText(asked.text);
+    setEditing(true);
+  }
+
+  // The newest result is open beside the conversation unless another was chosen in it.
+  const runs = convo?.messages.flatMap((m) => m.run_ids) ?? [];
+  const run = runs.includes(picked) ? picked : (runs[runs.length - 1] ?? "");
+
   const ask = params.get("ask");
-  const run = params.get("run");
+  const about = params.get("run");
   useEffect(() => {
     if (asked.current || id) return;
     if (ask) {
       asked.current = true;
       void send(ask);
-    } else if (run) {
+    } else if (about) {
       asked.current = true;
-      setText(`About report ${run}: what is its biggest weakness?`);
+      setText(`About report ${about}: what is its biggest weakness?`);
       box.current?.focus();
     }
-  }, [ask, run, id, send]);
+  }, [ask, about, id, send]);
 
   const ai = home.data?.ai;
   const builtin = ai?.active.provider === "builtin";
   const talks = home.data?.conversations ?? [];
   const fresh = useCallback(() => {
     router.push("/copilot");
+    setText("");
+    setEditing(false);
     box.current?.focus();
   }, [router]);
   useCommand("new-conversation", fresh);
@@ -112,8 +140,10 @@ function Inner() {
           />
         )
       }
+      inspector={run && <Evidence key={run} id={run} />}
+      inspectorLabel="Evidence"
       actions={
-        <Button small onClick={fresh}>
+        <Button small onClick={fresh} title="New conversation">
           New conversation
         </Button>
       }
@@ -136,71 +166,68 @@ function Inner() {
             <Divider before label="Resize the conversation list" axis="x" size={side} min={160} max={400} onSize={setSide} onReset={() => setSide(220)} />
           </>
         )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-3xl space-y-8 px-6 py-8">
-            {!convo ? (
-              <div>
-                <h2 className="text-muted">Things to ask</h2>
-                <ul className="mt-2 border-t border-line">
-                  {IDEAS.map((q) => (
-                    <li key={q} className="border-b border-line">
-                      <button type="button" onClick={() => void send(q)} className="w-full py-3 text-left text-soft hover:text-ink">
-                        {q}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+        <div className="flex min-w-0 flex-1 flex-col">
+          {convo ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto max-w-3xl space-y-8 px-6 py-6">
+                {convo.messages.map((m) => (
+                  <Message
+                    key={m.id}
+                    m={m}
+                    run={run}
+                    onRun={(next) => {
+                      setPicked(next);
+                      command("show-inspector");
+                    }}
+                  />
+                ))}
+                <div ref={end} />
               </div>
-            ) : (
-              convo.messages.map((m) => <Message key={m.id} m={m} />)
-            )}
-            <div ref={end} />
-          </div>
-        </div>
-        <form
-          className="mx-auto w-full max-w-3xl px-6 pb-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(text);
-          }}
-        >
-          <ErrorNote>{error}</ErrorNote>
-          <div className="mt-2 flex items-end gap-2 rounded-lg border border-line-strong bg-panel p-2 focus-within:border-ink">
-            <textarea
-              ref={box}
-              value={text}
-              rows={Math.min(6, Math.max(1, text.split("\n").length))}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  if (!working) void send(text);
-                }
-              }}
-              placeholder="Describe a strategy, or ask about one"
-              aria-label="Message"
-              className="min-h-8 flex-1 resize-none bg-transparent px-2 py-1.5 placeholder:text-muted focus:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Send"
-              disabled={working || !text.trim()}
-              className="flex size-9 shrink-0 items-center justify-center rounded-md bg-ink text-ground transition-colors hover:bg-white disabled:bg-line-strong disabled:text-muted"
-            >
-              <ArrowUp className="size-5" />
-            </button>
-          </div>
-          {ai && (
-            <p className="mt-2 text-body text-muted">
-              Research only: it cannot place orders or move money. {builtin ? "No AI model is connected, so this is the simpler built-in assistant. " : `Using ${ai.active.model}. `}
-              <Link href="/settings" className="underline underline-offset-2 hover:text-ink">
-                {builtin ? "Connect a model" : "Change"}
-              </Link>
-            </p>
+            </div>
+          ) : id ? (
+            <div className="mx-auto w-full max-w-3xl flex-1 px-6">
+              <Loading label="Opening the conversation" />
+            </div>
+          ) : null}
+          {(convo || !id) && (
+            <div className={cn("mx-auto w-full max-w-3xl px-6", convo ? "pt-2 pb-4" : "my-auto")}>
+              <ErrorNote>{error}</ErrorNote>
+              {editing && (
+                <p className="mb-1 flex gap-3 text-muted">
+                  Editing the last question. Its answer will be replaced.
+                  <button
+                    type="button"
+                    className="underline underline-offset-2 hover:text-ink"
+                    onClick={() => {
+                      setEditing(false);
+                      setText("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </p>
+              )}
+              <Composer box={box} text={text} onText={setText} working={working} onSend={() => void send(text)} onStop={() => void stop()} onEdit={convo ? edit : undefined} />
+              {!convo && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {starters(desk.data).map((q) => (
+                    <button key={q} type="button" onClick={() => void send(q)} className="min-h-7 rounded-md border border-line-strong px-2 text-left text-soft hover:bg-raised hover:text-ink">
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {ai && (
+                <p className="mt-3 text-meta text-muted">
+                  Research only. It cannot place orders or move money. {builtin ? "No model is connected, so built-in rules answer. " : `Using ${ai.active.model}. `}
+                  <Link href="/settings?pane=models" className="underline underline-offset-2 hover:text-ink">
+                    {builtin ? "Connect a model" : "Change"}
+                  </Link>
+                </p>
+              )}
+            </div>
           )}
-        </form>
-      </div>
+        </div>
       </div>
     </Page>
   );

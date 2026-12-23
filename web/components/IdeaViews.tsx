@@ -334,7 +334,7 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
           ))}
           {!sorted && (
             <span className="inline-flex items-center gap-2">
-              <span aria-hidden className="size-2.5 rounded-full border border-ink" /> Won its market
+              <span aria-hidden className="size-2.5 rounded-full border border-ink" /> Selected for its market
             </span>
           )}
         </span>

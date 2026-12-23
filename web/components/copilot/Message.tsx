@@ -6,7 +6,7 @@ import { Prose } from "@/components/Prose";
 import { type ChatMessage } from "@/lib/api";
 import { ReportCard } from "./ReportCard";
 
-export function Message({ m }: { m: ChatMessage }) {
+export function Message({ m, run, onRun }: { m: ChatMessage; run: string; onRun: (id: string) => void }) {
   if (m.role === "user") return <p className="ml-auto w-fit max-w-[80%] rounded-lg bg-raised px-4 py-2.5 whitespace-pre-wrap">{m.text}</p>;
   return (
     <div className="max-w-[68ch] space-y-3">
@@ -29,11 +29,11 @@ export function Message({ m }: { m: ChatMessage }) {
         </p>
       )}
       {m.run_ids.map((id) => (
-        <ReportCard key={id} id={id} />
+        <ReportCard key={id} id={id} open={run === id} onOpen={() => onRun(id)} />
       ))}
       {m.search_ids.map((id) => (
         <Link key={id} href={`/search?id=${id}`} className="block text-body font-medium hover:underline">
-          See every idea it tried
+          Open the search
         </Link>
       ))}
     </div>

@@ -234,5 +234,5 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
 
 /** The strip at the top of a pane, for its tabs or its title. */
 export function PaneBar({ children }: { children: ReactNode }) {
-  return <div className="flex h-9 shrink-0 items-center gap-3 border-b border-line bg-panel px-6 select-none">{children}</div>;
+  return <div className="flex min-h-9 shrink-0 items-center gap-3 border-b py-1 border-line bg-panel px-6 select-none">{children}</div>;
 }

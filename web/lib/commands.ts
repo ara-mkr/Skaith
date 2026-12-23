@@ -41,6 +41,9 @@ export function run(name: string, otherwise?: () => void) {
   }
 }
 
+/** Whether something on show answers to this name now. */
+export const can = (name: string) => handlers.has(name);
+
 /** The desktop window's menu bar sends the name of a command as this event. */
 export const MENU_EVENT = "skaith:command";
 export const REFRESH_EVENT = "skaith:refresh";
