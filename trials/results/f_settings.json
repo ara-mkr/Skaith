@@ -1,0 +1,98 @@
+[
+ {
+  "area": "Settings",
+  "what": "short passcode refused",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Settings",
+  "what": "passcode set",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Settings",
+  "what": "locks after repeated wrong passcodes",
+  "ok": true,
+  "seen": "(403, {'detail': 'Too many wrong tries. Try again in 15 minutes'})"
+ },
+ {
+  "area": "Settings",
+  "what": "the lock survives a restart",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Settings",
+  "what": "settings show no secrets",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Settings",
+  "what": "mode is paper",
+  "ok": true,
+  "seen": "{\"mode\": \"paper\", \"features\": {\"alpaca\": false, \"alpaca_live\": false, \"ccxt\": false, \"anthropic\": false, \"openai\": false, \"gemini\": false, \"openrouter\": false, \"ollama\": true, \"fred\": false, \"sec_edga"
+ },
+ {
+  "area": "Settings",
+  "what": "overview loads empty",
+  "ok": true,
+  "seen": "200"
+ },
+ {
+  "area": "Settings",
+  "what": "notification choices are kept",
+  "ok": true,
+  "seen": "{'moves': True, 'move_step': 0.05, 'trades': True, 'daily': False}"
+ },
+ {
+  "area": "Settings",
+  "what": "silly notification step refused",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Charts",
+  "what": "watchlist loads",
+  "ok": true,
+  "seen": "200"
+ },
+ {
+  "area": "Charts",
+  "what": "BTC 1m bars are real",
+  "ok": true,
+  "seen": "{'symbol': 'BTC/USD', 'timeframe': '1m', 'count': 200, 'source': 'kraken_public'}"
+ },
+ {
+  "area": "Charts",
+  "what": "BTC 1h bars are real",
+  "ok": true,
+  "seen": "{'symbol': 'BTC/USD', 'timeframe': '1h', 'count': 200, 'source': 'kraken_public'}"
+ },
+ {
+  "area": "Charts",
+  "what": "BTC 1D bars are real",
+  "ok": true,
+  "seen": "{'symbol': 'BTC/USD', 'timeframe': '1D', 'count': 200, 'source': 'kraken_public'}"
+ },
+ {
+  "area": "Charts",
+  "what": "BTC 1W bars are real",
+  "ok": true,
+  "seen": "{'symbol': 'BTC/USD', 'timeframe': '1W', 'count': 200, 'source': 'kraken_public'}"
+ },
+ {
+  "area": "Charts",
+  "what": "an unknown symbol gets no made-up prices",
+  "ok": true,
+  "seen": "{'detail': 'No prices available for ZZZZQQ right now'}"
+ },
+ {
+  "area": "Activity log",
+  "what": "loads",
+  "ok": true,
+  "seen": "200"
+ }
+]

@@ -1,0 +1,52 @@
+{
+ "random": {
+  "growth": 0.03772897928199448,
+  "worst_fall": -0.14769180000000026,
+  "in_cash": 0.6429930693069306,
+  "funded": 3.0,
+  "never_funded": 0,
+  "beat_spy": 4,
+  "made_money": 24
+ },
+ "app on random dates": {
+  "growth": 0.031923561054305605,
+  "worst_fall": -0.2049181662216888,
+  "in_cash": 0.791578282060349,
+  "funded": 1.0,
+  "never_funded": 3,
+  "beat_spy": 4,
+  "made_money": 22
+ },
+ "random minus app": {
+  "median": 0.0260407639864208,
+  "without_best_3": 0.0029501598816743936,
+  "mean": 0.010889331764903261,
+  "lowest": -0.1482649933945639,
+  "highest": 0.09064800578052501
+ },
+ "no_checks": {
+  "growth": 0.04371592599974139,
+  "worst_fall": -0.12650425038176139,
+  "in_cash": 0.6720014326737984,
+  "funded": 3.0,
+  "never_funded": 0,
+  "beat_spy": 7,
+  "made_money": 28
+ },
+ "app on no_checks dates": {
+  "growth": 0.031923561054305605,
+  "worst_fall": -0.2049181662216888,
+  "in_cash": 0.791578282060349,
+  "funded": 1.0,
+  "never_funded": 3,
+  "beat_spy": 4,
+  "made_money": 22
+ },
+ "no_checks minus app": {
+  "median": 0.015564832424589059,
+  "without_best_3": 0.0030475855686669887,
+  "mean": 0.011806557206727294,
+  "lowest": -0.16018273831037444,
+  "highest": 0.11817991032861319
+ }
+}

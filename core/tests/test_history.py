@@ -15,6 +15,7 @@ from helix.data.history import (
     last_closed_session,
     market_is_open,
     normalize_symbol,
+    parse_actions,
 )
 
 
@@ -114,3 +115,17 @@ def test_session_calendar_helpers() -> None:
     assert market_is_open("SPY", datetime(2026, 3, 9, 15, 0, tzinfo=UTC)) is True
     assert market_is_open("SPY", datetime(2026, 3, 8, 15, 0, tzinfo=UTC)) is False
     assert market_is_open("BTC/USD", datetime(2026, 3, 8, 15, 0, tzinfo=UTC)) is True
+
+
+def test_splits_and_dividends_are_read_in_the_units_of_their_day() -> None:
+    result = {
+        "events": {
+            "dividends": {"1": {"date": 1764340200, "amount": 0.25}},
+            "splits": {"2": {"date": 1764945000, "numerator": 2.0, "denominator": 1.0}},
+        }
+    }
+    dividend, split = parse_actions("XLK", result)
+    assert (split.kind, split.value) == ("split", 2.0)
+    # The vendor restates old dividends after a split. Holders were paid 0.50 on the old shares.
+    assert (dividend.kind, dividend.value) == ("dividend", 0.5)
+    assert parse_actions("XLK", {}) == []

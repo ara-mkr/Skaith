@@ -8,6 +8,7 @@ import { ToolbarContext } from "@/components/shell/context";
 import { useCommand } from "@/lib/commands";
 import { cn } from "@/lib/format";
 import { useLayout, useWide } from "@/lib/layout";
+import { useMod } from "@/lib/shortcuts";
 import { Divider } from "./divider";
 import { popupClass, usePopup } from "./popup";
 
@@ -71,6 +72,7 @@ export function Page({
   children: ReactNode;
 }) {
   const toolbar = useContext(ToolbarContext);
+  const mod = useMod();
   const roomy = useWide(1100);
   const [docked, setDocked] = useLayout<boolean>("inspector", true);
   const [drawer, setDrawer] = useState(false);
@@ -79,6 +81,8 @@ export function Page({
   const shown = !!inspector && (roomy ? docked : drawer);
   const toggle = () => (roomy ? setDocked(!docked) : setDrawer(!drawer));
   useCommand("inspector", inspector ? toggle : null);
+  // A narrow window has no room to dock it, so a click on a row brings it out.
+  useCommand("show-inspector", inspector && !roomy ? () => setDrawer(true) : null);
 
   useEffect(() => {
     document.title = `${title} | Skaith`;
@@ -119,7 +123,7 @@ export function Page({
                   onClick={toggle}
                   aria-pressed={shown}
                   aria-label={`${shown ? "Hide" : "Show"} ${inspectorLabel.toLowerCase()}`}
-                  title={`${shown ? "Hide" : "Show"} ${inspectorLabel.toLowerCase()}  ⌘I`}
+                  title={`${shown ? "Hide" : "Show"} ${inspectorLabel.toLowerCase()}  ${mod}I`}
                   className={cn("flex size-7 items-center justify-center rounded-md hover:bg-raised hover:text-ink", shown ? "text-ink" : "text-muted")}
                 >
                   <PanelRight className="size-4" aria-hidden />

@@ -12,23 +12,25 @@ import type { Overview } from "@/lib/api";
 import { run } from "@/lib/commands";
 import { cn, pctChange, tone } from "@/lib/format";
 import { clean, Glyph, isAt, MAIN, SETTINGS, SPACES, type Place } from "./places";
+import { useMod } from "@/lib/shortcuts";
 
 const row = "group flex h-7 items-center gap-2 rounded-md px-2";
 const active = (on: boolean) => (on ? "bg-raised text-ink" : "text-soft hover:bg-panel hover:text-ink");
 
 function NavItem({ place, small }: { place: Place; small: boolean }) {
   const on = isAt(usePathname(), place);
+  const mod = useMod();
   return (
     <li>
       <Link
         href={place.href}
-        title={small ? `${place.label}${place.key ? `  ⌘${place.key}` : ""}` : undefined}
+        title={small ? `${place.label}${place.key ? `  ${mod}${place.key}` : ""}` : undefined}
         aria-label={place.label}
         aria-current={on ? "page" : undefined}
         className={cn(row, "cursor-default font-medium", small && "justify-center", active(on))}
       >
         {small ? <Glyph of={place.href} /> : place.label}
-        {!small && place.key && <kbd className="ml-auto hidden font-sans text-meta text-muted group-hover:inline">⌘{place.key}</kbd>}
+        {!small && place.key && <kbd className="ml-auto hidden font-sans text-meta text-muted group-hover:inline">{mod}{place.key}</kbd>}
       </Link>
     </li>
   );

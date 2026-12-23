@@ -25,7 +25,7 @@ def _derive_fernet(secret_key: str) -> Fernet:
 
 
 class EncryptedSettingsStore:
-    """Persists API keys encrypted with Fernet and exposes only boolean status flags."""
+    """Persists API keys encrypted with Fernet. Shows whether a key is saved and how it ends."""
 
     def __init__(self, data_dir: Path, secret_key: str) -> None:
         self.data_dir = Path(data_dir)
@@ -61,6 +61,14 @@ class EncryptedSettingsStore:
         """Return only non-secret booleans indicating whether each key is stored."""
         data = self._load_raw()
         return {name.upper(): name.upper() in data for name in names}
+
+    def endings(self, names: list[str]) -> dict[str, str]:
+        """The last four characters of each saved key, to tell one key from another.
+
+        Left out for secrets, and for anything so short that four characters would give it away.
+        """
+        shown = [n for n in names if "SECRET" not in n.upper()]
+        return {k: v[-4:] for k, v in self.load_secrets(shown).items() if len(v) >= 16}
 
     def load_secrets(self, names: list[str]) -> dict[str, str]:
         """Decrypt stored keys for server-side use only. Unreadable entries are skipped."""

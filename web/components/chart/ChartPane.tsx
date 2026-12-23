@@ -18,8 +18,9 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { X } from "lucide-react";
+import { ShapeLayer, type PlanLine } from "@/components/chart/shapes";
 import { Button } from "@/components/ui";
-import { fetchBars, type BarItem, type Timeframe } from "@/lib/api";
+import { fetchBars, type BarItem, type Drawing, type Timeframe } from "@/lib/api";
 import {
   calcBollinger,
   calcEma,
@@ -82,7 +83,19 @@ interface ChartPaneProps {
   onAddLevel: (price: number) => void;
   onToggleIndicator: (key: keyof IndicatorState) => void;
   onClearCompare: () => void;
+  drawings?: Drawing[];
+  plan?: PlanLine[];
+  /** Newest price, painted onto the last bar. */
+  livePrice?: number;
+  /** Ask for newer bars this often. The view stays where it is. */
+  refreshMs?: number;
+  /** How many bars to show first. All of them when left out. */
+  firstBars?: number;
+  pickHint?: string;
 }
+
+const NO_DRAWINGS: Drawing[] = [];
+const NO_PLAN: PlanLine[] = [];
 
 interface HoverBar {
   time: number;
@@ -106,6 +119,9 @@ interface HoverBar {
 const FIRST = 500;
 const YEAR = 252;
 const MARGIN = 2;
+
+/** What to show to begin with. A caller that asks for its own number of bars also gets more room after the latest one. */
+const opening = (timeframe: Timeframe, bars?: number) => ({ timeframe, from: bars ?? YEAR, to: bars ? -bars * 0.12 : -MARGIN });
 
 /** All of it, with a little room before the first bar, or the first date on the axis is cut in half. */
 const whole = (length: number) => ({ from: -0.03 * length, to: length + MARGIN });
@@ -167,6 +183,12 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     onAddLevel,
     onToggleIndicator,
     onClearCompare,
+    drawings = NO_DRAWINGS,
+    plan = NO_PLAN,
+    livePrice,
+    refreshMs = 0,
+    firstBars,
+    pickHint = "Click the chart to place a price line",
   },
   ref
 ) {
@@ -176,11 +198,15 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     ISeriesApi<"Candlestick"> | ISeriesApi<"Line"> | ISeriesApi<"Area"> | null
   >(null);
   const priceLinesRef = useRef<Map<string, IPriceLine>>(new Map());
+  const layerRef = useRef<ShapeLayer | null>(null);
+  const lastLineRef = useRef<IPriceLine | null>(null);
+  const shapesRef = useRef({ drawings, plan });
   const toolModeRef = useRef<ToolMode>(toolMode);
   const onAddLevelRef = useRef(onAddLevel);
 
   toolModeRef.current = toolMode;
   onAddLevelRef.current = onAddLevel;
+  shapesRef.current = { drawings, plan };
 
   const [bars, setBars] = useState<BarItem[]>([]);
   const [compareBars, setCompareBars] = useState<BarItem[]>([]);
@@ -190,7 +216,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
   const [attempt, setAttempt] = useState(0);
 
   // What is in view, counted in bars from the latest one. It outlives the chart, which is built again when its data changes.
-  const viewRef = useRef({ timeframe, from: YEAR, to: -MARGIN });
+  const viewRef = useRef(opening(timeframe, firstBars));
   const wholeRef = useRef(false);
 
   useImperativeHandle(ref, () => ({
@@ -222,7 +248,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetchBars(symbol, FIRST, timeframe)
+    fetchBars(symbol, Math.min(FIRST, count), timeframe)
       .then((res) => {
         if (cancelled) return;
         setBars(res.bars);
@@ -247,6 +273,26 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       cancelled = true;
     };
   }, [symbol, count, timeframe, attempt]);
+
+  useEffect(() => {
+    if (!refreshMs) return;
+    let live = true;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      fetchBars(symbol, count, timeframe)
+        .then((res) => {
+          const next = res.bars[res.bars.length - 1];
+          if (live && next) setError(null);
+          // A new bar redraws the chart. Changes inside the newest bar come through livePrice.
+          if (live && next) setBars((old) => (old.length && old[old.length - 1].time === next.time ? old : res.bars));
+        })
+        .catch(() => {});
+    }, refreshMs);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [symbol, count, timeframe, refreshMs]);
 
   useEffect(() => {
     if (!compareSymbol || compareSymbol === symbol) {
@@ -375,7 +421,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         }))
       );
       const latest = bars[bars.length - 1];
-      candles.createPriceLine({
+      lastLineRef.current = candles.createPriceLine({
         price: latest.close,
         color: latest.close >= latest.open ? UP : DOWN,
         lineWidth: 1,
@@ -400,6 +446,10 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       mainSeries = area;
     }
     primarySeriesRef.current = mainSeries;
+    const layer = new ShapeLayer(bars);
+    mainSeries.attachPrimitive(layer);
+    layer.show(shapesRef.current.drawings, shapesRef.current.plan);
+    layerRef.current = layer;
 
     const volume = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
@@ -555,8 +605,9 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       onAddLevelRef.current(rounded);
     });
 
+    // Counted from the latest bar, so neither older bars arriving nor a new one closing moves what is on show.
     if (viewRef.current.timeframe !== timeframe) {
-      viewRef.current = { timeframe, from: YEAR, to: -MARGIN };
+      viewRef.current = opening(timeframe, firstBars);
       wholeRef.current = false;
     }
     const view = viewRef.current;
@@ -580,6 +631,8 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         // Moving away from the start means it is no longer the whole history that is wanted.
         if (range.from > 0) wholeRef.current = false;
       }
+      layerRef.current = null;
+      lastLineRef.current = null;
       chartRef.current = null;
       primarySeriesRef.current = null;
       chart.remove();
@@ -619,6 +672,28 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       }
     }
   }, [levels]);
+
+  useEffect(() => {
+    layerRef.current?.show(drawings, plan);
+  }, [drawings, plan]);
+
+  useEffect(() => {
+    const series = primarySeriesRef.current;
+    const last = bars[bars.length - 1];
+    if (!series || !last || !livePrice || Math.abs(livePrice / last.close - 1) > 0.5) return;
+    const time = last.time as UTCTimestamp;
+    if (chartStyle === "candles") {
+      const c = tokens();
+      lastLineRef.current?.applyOptions({ price: livePrice, color: livePrice >= last.open ? c.up : c.down });
+      (series as ISeriesApi<"Candlestick">).update({
+        time,
+        open: last.open,
+        high: Math.max(last.high, livePrice),
+        low: Math.min(last.low, livePrice),
+        close: livePrice,
+      });
+    } else (series as ISeriesApi<"Line">).update({ time, value: livePrice });
+  }, [livePrice, bars, chartStyle, indicators]);
 
   const activeBar = hoverBar ?? lastSnapshot;
   const intraday =
@@ -745,7 +820,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
 
       {toolMode === "hline" && active && (
         <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded border border-ink/60 bg-overlay px-2.5 py-1 text-meta text-ink">
-          Click the chart to place a price line
+          {pickHint}
         </div>
       )}
 

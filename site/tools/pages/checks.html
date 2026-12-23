@@ -1,0 +1,33 @@
+title: Checks
+about: The thirteen checks Skaith runs to look for signs that a trading strategy is just luck, and how well they have worked.
+class: deep
+scripts: data.js checks.js
+
+<section class="top"><div class="wrap"><h1>The thirteen checks</h1><p class="lede">A test on past prices is easy to win by accident. So the app checks every winner and keeps the failures in view. Passing is not proof.</p></div></section>
+
+<section class="tight"><div class="wrap split"><div class="say"><h2>Results for all eleven strategies</h2><p class="lede">All eleven had enough data and beat holding for their risk. Then most fell. Nine could be explained by having tried many ideas, and nine could drop further than most people would bear.</p></div>{{CHECKS}}</div></section>
+<section id="eleven"><div class="wrap"><div class="intro"><h2>Results by strategy</h2><p class="lede">Pick a strategy to see what it survived and what broke it.</p></div>
+      <noscript><p class="note">This list needs JavaScript. The chart above has the same results added up.</p></noscript>
+      <div class="checks">
+        <ul class="rows"></ul>
+        <div class="detail" aria-live="polite"></div>
+      </div>
+</div></section>
+<section class="asked"><div class="wrap"><header>{{SKETCH_ENOUGH}}<div><h2>Is there enough data?</h2><p class="lede">A coin that lands heads three times proves nothing.</p></div></header><ul><li><h3>Enough history</h3><p>Short histories cover too few kinds of market.</p><em>At least 4 years</em></li><li><h3>Enough trades</h3><p>A handful of trades can look brilliant by accident.</p><em>At least 30</em></li></ul></div></section>
+<section class="asked"><div class="wrap"><header>{{SKETCH_BETTER}}<div><h2>Is it better than holding?</h2><p class="lede">Holding the market is free and easy. A strategy has to earn its place.</p></div></header><ul><li><h3>Return for the risk</h3><p>Yearly return divided by yearly swings, after costs. This is the Sharpe ratio.</p><em>At least 0.50</em></li><li><h3>Better than holding</h3><p>The same measure, against just holding the market.</p><em>Higher</em></li><li><h3>A clear edge</h3><p>What is left after removing the market&rsquo;s own moves, in units of its own uncertainty.</p><em>2.0 or higher</em></li></ul></div></section>
+<section class="asked"><div class="wrap"><header>{{SKETCH_LUCK}}<div><h2>Is it luck?</h2><p class="lede">Try enough ideas and one will look like genius. The green bar is that one.</p></div></header><ul><li><h3>The later period</h3><p>Lucky edges fade as soon as the dates change.</p><em>Keeps at least half</em></li><li><h3>Many tries</h3><p>The chance the edge is real, given how many versions were tried. This is the deflated Sharpe ratio.</p><em>At least 95%</em></li><li><h3>Timing</h3><p>The same positions moved to random dates. How often do they do as well?</p><em>5% or less</em></li><li><h3>Picking the winner</h3><p>How often the best in one half of history was below average in the other half.</p><em>30% or less</em></li></ul></div></section>
+<section class="asked"><div class="wrap"><header>{{SKETCH_LIFE}}<div><h2>Would it work in real trading?</h2><p class="lede">Real trading is messier than a test. The grey lines are the same idea with things going wrong.</p></div></header><ul><li><h3>Small changes</h3><p>A real effect does not vanish when a setting moves by 20%.</p><em>Middle case keeps 70%, none below 0</em></li><li><h3>Double costs</h3><p>Real prices are often worse than modelled ones.</p><em>Keeps at least 70%</em></li><li><h3>One day late</h3><p>Orders get missed. The idea should not need perfect timing.</p><em>Keeps at least half</em></li><li><h3>Worst case</h3><p>The fall seen in the worst 1 in 20 reshuffled histories.</p><em>No worse than 35%</em></li></ul></div></section>
+<section><div class="wrap"><div class="intro"><h2>Grades</h2><p class="lede">Only the top two may get money, and neither is a promise. The trial below shows why.</p></div>
+<table class="grid"><thead><tr><th scope="col">Grade</th><th scope="col">What it takes</th><th scope="col">May get money</th></tr></thead><tbody><tr><th scope="row">Strong</th><td>Passes every check</td><td>Yes</td></tr><tr><th scope="row">Promising</th><td>Core checks hold, at most two open questions</td><td>Yes</td></tr><tr><th scope="row">Weak</th><td>Up to four failures, at most one of them serious</td><td>No</td></tr><tr><th scope="row">Does not hold up</th><td>Anything worse</td><td>No</td></tr></tbody></table></div></section>
+<section><div class="wrap split flip"><div class="say"><h2>Do the checks work?</h2><p class="lede">Not well enough yet. In our trial, strategies that passed did about the same the next year as those that failed.</p><a class="btn line" href="results.html#trial">See the trial</a></div>{{PASSED}}</div></section>
+  <section class="sealed" id="sealed">
+    <div class="film"><canvas aria-hidden="true"></canvas><img src="art/sealed.webp" width="2400" height="1350" loading="lazy" alt="A row of green candlesticks. The newest ones are locked inside a block of clear glass.">
+    <div class="wrap"><div>
+      <h2>The newest years stay sealed</h2>
+      <p class="lede">A strategy never sees the last fifth of history while it competes. You can open it once, at the end.</p>
+      <p class="note">These are real quarters of Bitcoin since 2019, on a log scale. The newest six are in the glass.</p>
+    </div></div></div>
+  </section>
+
+<section><div class="wrap split"><div class="say"><h2>Why the seal matters</h2><p class="lede">Test ideas on the same years long enough and you start fitting those years. So the newest fifth is locked the first time you study a market. No report, search or AI answer can read it. You open it once for each strategy.</p></div>{{SEALED}}</div></section>
+<section class="next"><div class="wrap"><a href="results.html"><span>Next</span><b>Results</b><em>Holding the market has done better so far</em></a></div></section>

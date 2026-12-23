@@ -15,6 +15,7 @@ export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const wanted = useRef(path);
+  const waiting = useRef(false);
   useEffect(() => {
     wanted.current = path;
   }, [path]);
@@ -35,9 +36,17 @@ export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
     setData(null);
     setError("");
     void reload();
+  }, [reload]);
+
+  useEffect(() => {
     if (!ms) return;
+    waiting.current = false;
     const timer = setInterval(() => {
-      if (!document.hidden) void reload();
+      if (document.hidden || waiting.current) return; // a slow answer must not pile up requests
+      waiting.current = true;
+      void reload().finally(() => {
+        waiting.current = false;
+      });
     }, ms);
     return () => clearInterval(timer);
   }, [reload, ms]);

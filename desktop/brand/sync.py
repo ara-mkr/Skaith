@@ -1,4 +1,7 @@
-"""Copy the brand SVGs into the app: `python3 desktop/brand/sync.py` after changing one."""
+"""Copy the brand SVGs into the app: `python3 desktop/brand/sync.py` after changing one.
+
+To redraw the app icons too: `uv run --no-project --with pillow desktop/brand/sync.py --png`.
+"""
 
 import re
 import subprocess
@@ -43,9 +46,15 @@ art = art.replace(FILLS, AIRY)
     f'<g transform="translate(100 100) scale(8.24)">{art}</g></svg>\n'
 )
 if "--png" in sys.argv:
+    from PIL import Image
+
     subprocess.run(
         [CHROME, "--headless=new", "--disable-gpu", "--default-background-color=00000000",
          "--window-size=1024,1024", f"--screenshot={BRAND / 'app-icon.png'}",
          (BRAND / "app-icon.svg").as_uri()],
         check=True, capture_output=True, timeout=90,
     )
+    # Windows icons fill their square, so theirs is the same tile without the margin.
+    sizes = [(n, n) for n in (16, 20, 24, 32, 40, 48, 64, 128, 256)]
+    tile = Image.open(BRAND / "app-icon.png").crop((100, 100, 924, 924))
+    tile.save(BRAND / "app-icon.ico", sizes=sizes, bitmap_format="bmp")

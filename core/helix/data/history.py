@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -78,6 +78,16 @@ class Quote:
     price: float
     as_of: datetime
     source: str
+
+
+@dataclass(frozen=True, slots=True)
+class CorporateAction:
+    """A split (new shares per old share) or a dividend (dollars per share, as paid that day)."""
+
+    symbol: str
+    ex_at: datetime  # the opening bell of the first day without the right to it
+    kind: Literal["split", "dividend"]
+    value: float
 
 
 def normalize_symbol(symbol: str) -> str:
@@ -159,6 +169,49 @@ def fetch_quote(symbol: str) -> Quote:
     if price <= 0.0:
         raise DataUnavailableError(f"No quote for {sym}")
     return Quote(symbol=sym, price=price, as_of=as_of, source="yahoo")
+
+
+def parse_actions(symbol: str, result: dict[str, Any]) -> list[CorporateAction]:
+    """Read the vendor's events, oldest first."""
+    events = result.get("events") or {}
+    splits = [
+        CorporateAction(
+            symbol,
+            datetime.fromtimestamp(int(e["date"]), tz=UTC),
+            "split",
+            float(e["numerator"]) / float(e["denominator"]),
+        )
+        for e in (events.get("splits") or {}).values()
+    ]
+    out = list(splits)
+    for e in (events.get("dividends") or {}).values():
+        at, amount = datetime.fromtimestamp(int(e["date"]), tz=UTC), float(e["amount"])
+        for split in splits:  # the vendor restates old dividends in today's shares
+            if split.ex_at > at:
+                amount *= split.value
+        out.append(CorporateAction(symbol, at, "dividend", amount))
+    return sorted((a for a in out if a.value > 0), key=lambda a: a.ex_at)
+
+
+def fetch_actions(symbol: str) -> list[CorporateAction]:
+    """Splits and dividends of the past year."""
+    sym = normalize_symbol(symbol)
+    if is_crypto(sym):
+        return []
+    if not free_feeds_enabled():
+        raise DataUnavailableError("Market data feeds are turned off")
+    try:
+        with httpx.Client(timeout=10.0, follow_redirects=True, headers=_HEADERS) as client:
+            resp = client.get(
+                _CHART_URL.format(symbol=_vendor_symbol(sym)),
+                params={"range": "1y", "interval": "1d", "events": "div,splits"},
+            )
+            resp.raise_for_status()
+            return parse_actions(sym, resp.json()["chart"]["result"][0])
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        raise DataUnavailableError(
+            f"No split or dividend list for {sym}: {type(exc).__name__}"
+        ) from exc
 
 
 def _session_date(symbol: str, epoch: int) -> datetime:

@@ -26,6 +26,10 @@ jobs:
         include:
           - { name: "Mac (Apple silicon)", os: macos-latest }
           - { name: "Linux (x64)", os: ubuntu-22.04 }
+          - { name: "Windows (x64)", os: windows-2025 }
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -52,6 +56,9 @@ jobs:
         run: |
           (cd web && npm ci)
           (cd core && uv sync --frozen --group desktop)
+      - name: Installer tool
+        if: runner.os == 'Windows'
+        run: ls "/c/Program Files"*/"Inno Setup "*/ISCC.exe || choco install innosetup -y --no-progress
       - name: Build and self-test
         run: ./desktop/build.sh
       - name: Install the package and open the window
@@ -69,13 +76,29 @@ jobs:
             exit 1
           fi
           desktop-file-validate /usr/share/applications/skaith.desktop || true
-      - uses: actions/upload-artifact@v4
+      - name: Install, open, close and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./desktop/windows/test.ps1
+      - name: The engine's tests on Windows
+        if: runner.os == 'Windows' && !cancelled()
+        working-directory: core
+        run: uv run --frozen --dev --group desktop pytest -n auto -q
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows' && always()
+        with:
+          name: windows-test
+          path: desktop/build/windows-test/window.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
         with:
           name: app-${{ runner.os }}
           path: |
             desktop/dist/Skaith-*.dmg
             desktop/dist/Skaith-*.deb
             desktop/dist/Skaith-*.tar.gz
+            desktop/dist/Skaith-*-setup.exe
           if-no-files-found: error
           retention-days: 7
 
@@ -87,7 +110,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: apps
           merge-multiple: true

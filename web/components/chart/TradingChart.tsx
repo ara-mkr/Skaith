@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Columns2, Download, Trash2 } from "lucide-react";
@@ -13,7 +14,7 @@ import {
 } from "@/components/chart/ChartPane";
 import { SymbolSearch } from "@/components/chart/SymbolSearch";
 import { Watchlist } from "@/components/chart/Watchlist";
-import { Button, Menu, Page, Tabs } from "@/components/ui";
+import { Button, Menu, Page, Tabs, buttonClass } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { run } from "@/lib/commands";
@@ -177,7 +178,17 @@ export function TradingChart() {
   const two = panes.length > 1;
 
   return (
-    <Page title={`${pane.symbol} chart`} flush inspector={<Watchlist watch={watch} current={pane.symbol} onPick={show} />} inspectorLabel="Watchlist">
+    <Page
+      title={`${pane.symbol} chart`}
+      flush
+      actions={
+        <Link href={`/trade?symbol=${encodeURIComponent(pane.symbol)}`} className={buttonClass("plain", true)}>
+          Trade it by hand
+        </Link>
+      }
+      inspector={<Watchlist watch={watch} current={pane.symbol} onPick={show} />}
+      inspectorLabel="Watchlist"
+    >
       <div className="flex h-full flex-col">
         <div role="toolbar" aria-label="Chart" className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2">
           <SymbolSearch symbol={pane.symbol} known={watch.data?.items ?? []} onPick={show} />

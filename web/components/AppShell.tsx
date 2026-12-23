@@ -18,7 +18,8 @@ import { MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
 import { cn, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
-import { moveRow, shortcut } from "@/lib/shortcuts";
+import { useApplyLook } from "@/lib/look";
+import { moveRow, shortcut, useMod } from "@/lib/shortcuts";
 
 type Open = "" | "palette" | "stop" | "notices" | "new-space";
 
@@ -34,11 +35,13 @@ const tool = "flex size-7 shrink-0 items-center justify-center rounded-md text-m
 function Frame({ children }: { children: React.ReactNode }) {
   const path = clean(usePathname());
   const router = useRouter();
+  const mod = useMod();
   const { data, error, reload } = useApi<Overview>("/overview", 15_000);
   const [open, setOpen] = useState<Open>("");
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(""), []);
   useLiveNotices(data?.unread);
+  useApplyLook();
 
   // A narrow window starts with the rail. Opening the sidebar there is for now, not for next time.
   const roomy = useWide(1000);
@@ -100,28 +103,28 @@ function Frame({ children }: { children: React.ReactNode }) {
           <Sidebar data={data} small={small} onBar={onBar} />
           <div className="flex min-w-0 flex-1 flex-col">
             <header onMouseDown={onBar} className={cn("flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
-              <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ⌘\\`} className={tool}>
+              <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ${mod}\\`} className={tool}>
                 <PanelLeft className="size-4" aria-hidden />
               </button>
               <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-4" />
               <div className="flex shrink-0 items-center gap-2 border-l border-line pl-3">
-                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold min-[1000px]:inline">{money(data.equity)}</span>}
+                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold min-[1200px]:inline">{money(data.equity)}</span>}
                 <span className={cn("rounded-full px-2 text-meta leading-5 font-medium", live ? "bg-warn/15 text-warn" : "bg-raised text-soft")}>{live ? "Real money" : "Paper"}</span>
                 <button
                   type="button"
                   onClick={() => run("palette")}
                   aria-label="Search or ask"
-                  title="Search or ask  ⌘K"
+                  title={`Search or ask  ${mod}K`}
                   className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted hover:bg-raised hover:text-ink"
                 >
                   <SearchIcon className="size-4" aria-hidden />
-                  <kbd className="font-sans text-meta">⌘K</kbd>
+                  <kbd className="font-sans text-meta">{mod}K</kbd>
                 </button>
                 <button type="button" onClick={() => run("notices")} className={cn(tool, "relative")} aria-label={data?.unread ? `Notifications, ${data.unread} new` : "Notifications"} title="Notifications">
                   <Bell className="size-4" aria-hidden />
                   {!!data?.unread && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warn" />}
                 </button>
-                <Button small look={data?.halted ? "destroy" : "danger"} onClick={() => run("stop")} title="Stop all trading…  ⇧⌘.">
+                <Button small look={data?.halted ? "destroy" : "danger"} onClick={() => run("stop")} title={`Stop all trading…  ⇧${mod}.`}>
                   <OctagonX className="size-4" aria-hidden />
                   {data?.halted ? "Stopped" : "Stop"}
                   {!data?.halted && <span className="-ml-1 hidden min-[1200px]:inline">trading</span>}

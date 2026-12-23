@@ -1,0 +1,14 @@
+{
+ "buy and hold SPY": {
+  "passed": true,
+  "engine_multiple": 30.0168,
+  "by_hand": 30.0173,
+  "fills": 1
+ },
+ "buy and hold BTC/USD": {
+  "passed": true,
+  "engine_multiple": 117.2581,
+  "by_hand": 117.2584,
+  "fills": 1
+ }
+}

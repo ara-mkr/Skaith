@@ -12,6 +12,7 @@ export interface Place {
 export const DESK: Place = { href: "/", label: "Desk", key: "1" };
 export const MAIN: Place[] = [
   DESK,
+  { href: "/trade", label: "Trade" },
   { href: "/copilot", label: "Copilot", key: "2" },
   { href: "/research", label: "Research", key: "3", also: /^\/(report|search)$/ },
   { href: "/chart", label: "Chart", key: "4" },
@@ -27,6 +28,7 @@ export const isAt = (path: string, place: Place) => clean(path) === place.href |
 /** Drawn for this app on a 16px grid with square ends, and shown only where the sidebar has no room for words. */
 const SHAPES: Record<string, ReactNode> = {
   "/": <path d="M2.5 2.5h11v11h-11zM2.5 9.5h11M9.5 9.5v4" />,
+  "/trade": <path d="M2 5.5h11M10.5 3 13 5.5 10.5 8M14 10.5H3M5.5 8 3 10.5 5.5 13" />,
   "/copilot": <path d="M2.5 3h11v8H7l-3 2.5V11H2.5z" />,
   "/research": <path d="M3 14v-3M6.33 14V8.5M9.67 14V5.5M13 14V2" />,
   "/chart": <path d="M5 1.5v3M5 11v3.5M3 4.5h4V11H3zM11 1.5v5M11 11.5v3M9 6.5h4v5H9z" />,
