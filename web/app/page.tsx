@@ -93,8 +93,8 @@ function FirstRun({ data }: { data: Overview }) {
     <>
       <h2 className="type-wide max-w-[24ch] text-figure font-medium">Set up your first AI space</h2>
       <p className="mt-3 max-w-[60ch] text-soft">
-        An AI space writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks. It has a loss limit, and
-        closes when that is reached. AI spaces use simulated money.
+        An AI space writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks. It closes when its value
+        falls to a floor you set. Start with simulated money, or use your own broker account at your own risk.
       </p>
       <Button look="primary" className="mt-6 mb-10" onClick={() => run("new-space")}>
         New AI space…

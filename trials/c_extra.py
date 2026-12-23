@@ -41,7 +41,7 @@ def explain() -> None:
     days, r = average_space(runs)
     _, r2 = average_space(paid)
     b, rf = np.nan_to_num(daily("SPY")[days]), bills()[days]
-    share = float((r.std() / b.std()))
+    share = float(r.std() / b.std())
     calm = share * b + (1 - share) * rf  # SPY and T-bills, mixed to the same daily risk
     both = np.column_stack([r2, b, rf])
     kinds: Counter[str] = Counter()

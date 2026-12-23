@@ -65,6 +65,7 @@ _ASK_AGAIN = timedelta(minutes=1)
 _JUMP_PATIENCE = timedelta(minutes=30)  # how long a move that looks like a split waits for the list
 _POINT_EVERY = timedelta(minutes=5)
 SOLD_BY_USER = "Sold to cash by you"
+_BROKER_ROOM = 0.995  # a market order can cost a little more than the last price
 _MAX_FILLS = 1000
 _MAX_EVENTS = 300
 _RETRYABLE = {"stale_data", "order_rate_limit_exceeded", "max_daily_loss_exceeded"}
@@ -82,7 +83,7 @@ class SpaceLimits(BaseModel):
 
 class CreateSpace(BaseModel):
     name: str = Field(min_length=1, max_length=60)
-    capital: float = Field(default=10_000.0, ge=10.0, le=10_000_000.0)
+    capital: float = Field(default=10_000.0, ge=1.0, le=10_000_000.0)
     limits: SpaceLimits = Field(default_factory=SpaceLimits)
     venue: Literal["simulated", "broker_paper"] = "simulated"
 
@@ -239,6 +240,7 @@ class PaperDesk:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.ledgers: Callable[[], list[Ledger]] = list
+        self.promised: Callable[[VenueId], float] = lambda _v: 0.0  # idle cash of the AI spaces
         self.after_tick: list[Callable[[datetime], None]] = []
         self.last_tick: datetime | None = None
         self.last_error = ""
@@ -285,9 +287,9 @@ class PaperDesk:
         if where != "simulated":
             if spec.crypto:
                 raise ValueError("Only stock and ETF strategies can use the broker account for now")
-            free = self._venue(where).account().cash - self._reserved(where)
-            if body.capital > free:
-                raise ValueError(f"The broker account has ${max(free, 0):,.0f} free")
+            free = self.free_cash(where)
+            if body.capital > free + 0.005:
+                raise ValueError(f"The broker account has ${max(free, 0):,.2f} free")
         space = Space(
             id=f"sp-{uuid.uuid4().hex[:10]}",
             name=body.name.strip(),
@@ -317,15 +319,33 @@ class PaperDesk:
         self._record("space_created", space, {"capital": body.capital})
         return space.model_copy(deep=True)
 
+    def broker(self, where: VenueId) -> Venue:
+        """The connected account, for checks before any money moves."""
+        return self._venue(where)
+
+    def free_cash(self, where: VenueId) -> float:
+        """Cash in the broker account that no space holds or was promised."""
+        return self._venue(where).account().cash - self.reserved(where)
+
+    def positions_at(self, where: VenueId) -> dict[str, float]:
+        """Shares the spaces hold in one broker account."""
+        book: dict[str, float] = {}
+        for s in self.list_spaces():
+            if s.venue == where:
+                for symbol, h in s.holdings.items():
+                    book[symbol] = book.get(symbol, 0.0) + h.quantity
+        return book
+
     def _venue(self, where: VenueId) -> Venue:
         if self._venues is None:
             raise ValueError("No broker account is connected")
         return self._venues(where)
 
-    def _reserved(self, where: VenueId) -> float:
+    def reserved(self, where: VenueId) -> float:
         """Broker cash already promised to other spaces."""
         with self._lock:
-            return sum(s.cash for s in self._spaces.values() if s.venue == where)
+            held = sum(s.cash for s in self._spaces.values() if s.venue == where)
+        return held + self.promised(where)  # outside the lock: the AI spaces have their own
 
     def pause(self, space_id: str) -> Space:
         """Stop making decisions. Holdings stay, and waiting orders are cancelled."""
@@ -829,7 +849,8 @@ class PaperDesk:
             else:
                 # An overnight gap can make the planned size unaffordable; trim before judging it.
                 # The hair less keeps rounding from pushing it over the largest order.
-                affordable = max(space.cash, 0.0) / quote.price * (1 - 1e-12)
+                room = 1 - 1e-12 if space.venue == "simulated" else _BROKER_ROOM
+                affordable = max(space.cash, 0.0) / quote.price * room
                 order.quantity = min(order.quantity, affordable)
                 if order.quantity * quote.price < 1.0:
                     space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")

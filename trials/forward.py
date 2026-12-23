@@ -32,6 +32,7 @@ from helix.research import search
 from helix.research.spec import StrategySpec
 from helix.spaces.desk import CreateSpace, SpaceLimits
 from trials.arms import RandomPick, remember_ideas
+from trials.more_models import CHATGPT, CLAUDE, FREE, key
 
 GPT = ModelRef(provider="chatgpt_plan")
 QWEN = ModelRef(provider="ollama", model="qwen3.5:4b")
@@ -49,6 +50,18 @@ SPACES: dict[str, tuple[str, str, ModelRef | None, ModelRef | None]] = {
     "random-bold": ("random", "bold", None, None),
 }
 HOLDERS = {"hold-spy": "SPY", "hold-btc": "BTC/USD"}
+if os.environ.get("FORWARD_SET") == "more":  # its own folder, start day and controls
+    SPACES = {
+        f"{name}-balanced": ("app", "balanced", ModelRef(provider=where, model=model), None)
+        for where, group in (
+            ("chatgpt_plan", CHATGPT),
+            ("claude_plan", CLAUDE),
+            ("openrouter", FREE),
+        )
+        for name, model in group.items()
+    }  # type: ignore[misc]
+    SPACES["no-ai-balanced"] = ("app", "balanced", None, None)
+    HOLDERS = {"hold-spy": "SPY"}
 CAPITAL = 1000.0
 TICK_SECONDS = 60.0
 log = logging.getLogger("trial.forward")
@@ -78,7 +91,13 @@ class SharedQuotes:
 def boot(home: Path, name: str, history: HistoryStore, quotes: SharedQuotes) -> Services:
     arm = SPACES[name][0] if name in SPACES else "app"
     services_module.MissionKeeper = {"app": MissionKeeper, "random": RandomPick}[arm]
-    svc = Services(Settings(_env_file=None, helix_data_dir=home / name, helix_mode="paper"))
+    needs_key = name in SPACES and SPACES[name][2] and SPACES[name][2].provider == "openrouter"
+    extra: dict[str, Any] = {}
+    if needs_key:
+        extra = {"openrouter_api_key": key(), "llm_daily_budget_usd": 1.0}
+    svc = Services(
+        Settings(_env_file=None, helix_data_dir=home / name, helix_mode="paper", **extra)
+    )
     assert svc.settings.helix_mode == "paper" and not svc.settings.alpaca_live_enabled
     svc.history = svc.lab.history = svc.desk.history = history
     svc.desk._quote = quotes

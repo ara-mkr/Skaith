@@ -13,7 +13,7 @@ import { StatusBar } from "@/components/shell/StatusBar";
 import { StopDialog } from "@/components/shell/StopDialog";
 import { ToastProvider } from "@/components/ToastProvider";
 import { Button } from "@/components/ui";
-import { type Overview } from "@/lib/api";
+import { usesRealMoney, type Overview } from "@/lib/api";
 import { MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
 import { cn, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -95,7 +95,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     };
   }, [router]);
 
-  const live = data?.space_rows.some((s) => s.venue === "broker_live");
+  const live = usesRealMoney(data);
   return (
     <ToolbarContext.Provider value={toolbar}>
       <div className="flex h-dvh flex-col">

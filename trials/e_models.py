@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from helix.ai.providers.adapters import OllamaProvider
-from helix.ai.providers.subscription import ChatGPTPlanProvider
+from helix.ai.providers.subscription import ChatGPTPlanProvider, ClaudePlanProvider
 from helix.missions import keeper as keeper_module
 from helix.missions.models import NewMission
 from helix.research.spec import StrategySpec
@@ -23,15 +23,19 @@ from trials.b_calibration import ideas, judge
 from trials.blind import Blind
 from trials.data import MARKETS, frame
 from trials.log import RESULTS, record, save
+from trials.more_models import CHATGPT, CLAUDE, FREE, router
 from trials.pool import each
 from trials.replay import Panels, Plan, Replay, _install
 
 ANSWERS = RESULTS / "e_answers.jsonl"
-MODELS = {
+MODELS: dict[str, tuple[Any, str]] = {
     "chatgpt-strong": (ChatGPTPlanProvider, "gpt-6.3-astra"),
     "chatgpt-cheap": (ChatGPTPlanProvider, "gpt-6-luna"),
     "qwen-4b": (OllamaProvider, "qwen3.5:4b"),
     "qwen-2b": (OllamaProvider, "qwen3.5:2b"),
+    **{name: (ChatGPTPlanProvider, model) for name, model in CHATGPT.items()},
+    **{name: (ClaudePlanProvider, model) for name, model in CLAUDE.items()},
+    **{name: (router, model) for name, model in FREE.items()},
 }
 YEARS = [2012, 2016, 2019, 2022]  # asked on 31 December, followed for up to three years
 BLIND_REPEATS, OPEN_REPEATS = 5, 2
@@ -43,9 +47,15 @@ def kept() -> list[dict[str, Any]]:
     return [json.loads(line) for line in ANSWERS.read_text().splitlines()]
 
 
+def answered(row: dict[str, Any]) -> bool:
+    """An unreadable reply is an answer, and a bad one. No reply at all is not."""
+    return not row["problem"] or row["problem"] == "Its reply could not be read"
+
+
 def ask(name: str) -> None:
     kind, model = MODELS[name]
-    done = {(r["model"], r["year"], r["mode"], r["repeat"]) for r in kept() if not r["problem"]}
+    done = {(r["model"], r["year"], r["mode"], r["repeat"]) for r in kept() if answered(r)}
+    missed = 0
     plan = [
         (y, mode, k) for k in range(BLIND_REPEATS) for y in YEARS for mode in ("blind", "open")
         if mode == "blind" or k < OPEN_REPEATS
@@ -53,6 +63,8 @@ def ask(name: str) -> None:
     for year, mode, k in plan:
         if (name, year, mode, k) in done:
             continue
+        if any(r.get("dollars") for r in kept()):
+            sys.exit("Stopped: an answer cost money, and only free ones are allowed")
         inner = kind(timeout_seconds=600.0)
         provider = Blind(inner, seed=year * 10 + k) if mode == "blind" else inner
         world = Replay(Plan(start=date(year, 12, 31)), team=[(provider, model)])
@@ -81,6 +93,7 @@ def ask(name: str) -> None:
             "seconds": round(time.perf_counter() - t0, 1), "calls": len(usage),
             "tokens_in": sum(u.input_tokens for u in usage),
             "tokens_out": sum(u.output_tokens for u in usage),
+            "dollars": sum(u.cost_usd or 0.0 for u in usage),
             "view": w.view, "problem": w.problem,
             "specs": [[mk, s.model_dump(mode="json")] for mk, s in w.specs],
             "refused": w.refused,
@@ -97,6 +110,9 @@ def ask(name: str) -> None:
         print(
             name, year, mode, k, row["seconds"], "s", len(w.specs), "valid", w.problem, flush=True
         )
+        missed = 0 if answered(row) else missed + 1
+        if missed == 3:
+            sys.exit("Three questions in a row got no reply. Run it again later to go on.")
 
 
 def whole(raw: dict[str, Any]) -> StrategySpec | None:
