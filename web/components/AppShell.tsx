@@ -15,7 +15,7 @@ import { ToastProvider } from "@/components/ToastProvider";
 import { Button } from "@/components/ui";
 import { type Overview } from "@/lib/api";
 import { MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
-import { cn, money } from "@/lib/format";
+import { cn, moment, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
 import { useApplyLook } from "@/lib/look";
@@ -131,6 +131,17 @@ function Frame({ children }: { children: React.ReactNode }) {
                 </Button>
               </div>
             </header>
+            {/* The last good figures stay on show, marked as old. */}
+            {error && data && (
+              <div role="alert" className="flex min-h-9 shrink-0 items-center gap-4 border-b border-down/40 bg-down/8 px-6 py-1">
+                <span className="flex-1">
+                  {error} These figures are from {data.desk.last_update ? moment(data.desk.last_update) : "earlier"}.
+                </span>
+                <Button small onClick={() => void reload()}>
+                  Try again
+                </Button>
+              </div>
+            )}
             <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden outline-none">
               {children}
             </main>

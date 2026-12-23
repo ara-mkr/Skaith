@@ -111,6 +111,11 @@ view. RSI and MACD have a pane and a scale of their own. `/trade` uses the same 
 
 - Price levels are still forgotten when the symbol changes.
 
+### Phase 3, Desk and first run
+The total follows the crosshair, the lines are named at their ends, and a range switch sits in the toolbar. The table sorts and shows
+how much of its loss limit each space has used. An empty desk shows three steps that tick themselves off. When the engine stops
+answering, a bar says so on every screen and the last figures stay, with their time.
+
 ### Phase 3, Settings
 `ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the
 status bar opens the setting it talks about. Every model and the broker is a row with its state. A key field is only there while a
