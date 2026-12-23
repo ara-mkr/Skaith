@@ -49,7 +49,7 @@ def funnel():
         f'<rect class="track" x="0" y="{k * 58 + 26}" width="100%" height="12" rx="4"/><rect class="{"g" if k == 3 else "w"}" x="0" y="{k * 58 + 26}" width="{max(v / n * 100, 0.8):.2f}%" height="12" rx="4"/>'
         for k, (name, v) in enumerate(steps)
     )
-    return figure("From 118 ideas to two", svg(220, rows, ", ".join(f"{a}: {b}" for a, b in steps)))
+    return figure("From 118 strategies to two", svg(220, rows, ", ".join(f"{a}: {b}" for a, b in steps)))
 
 
 def checks_passed(limit=None):
@@ -121,7 +121,7 @@ def hindsight():
         rows += f'<circle class="g" cx="{a:.1f}%" cy="{y + 38}" r="6"/><circle class="w" cx="{b:.1f}%" cy="{y + 38}" r="6"/>'
         rows += f'<text class="v" x="100%" y="{y + 16}" text-anchor="end">{pct(picked, 1)} against {pct(held, 1)}</text>'
     label = ". ".join(f"{n}: picking {pct(p, 1)}, holding {pct(h, 1)}" for n, p, h in HINDSIGHT)
-    return figure("Picking winners lost to just holding", svg(250, rows, label), "Growth a year on past prices, from 0 to 60%. A winner was chosen every quarter using only what was known then. Simulated: nobody earned this.", f"<span>{dot('g')}Picking a winner each quarter</span> <span>{dot('w')}Just holding the market</span>")
+    return figure("Choosing winners did worse than holding", svg(250, rows, label), "Growth a year on past prices, from 0 to 60%. A winner was chosen every quarter using only what was known then. Simulated: nobody earned this.", f"<span>{dot('g')}Picking a winner each quarter</span> <span>{dot('w')}Just holding the market</span>")
 
 
 def authors():
@@ -137,7 +137,7 @@ def authors():
         rows += "".join(f'<circle class="{cls} thin" cx="{x(v):.1f}%" cy="{y + 48 + ((i * 7) % 5 - 2) * 4.5:.1f}" r="4"/>' for i, v in enumerate(vals))
         rows += f'<line class="mid" x1="{x(m):.1f}%" x2="{x(m):.1f}%" y1="{y + 30}" y2="{y + 66}"/>'
     rows += "".join(f'<text class="s" x="{x(v):.1f}%" y="268" text-anchor="middle">{str(v).replace("-", chr(8722))}</text>' for v in (0, 1, 2) if x(v) < 97)
-    return figure("Were the AI&rsquo;s ideas any better?", svg(276, rows, ". ".join(label)), "Each dot is one strategy. Further right is more return for the risk (Sharpe ratio). The tall line is the middle one.")
+    return figure("AI, published and random strategies", svg(276, rows, ". ".join(label)), "Each dot is one strategy. Further right is more return for the risk (Sharpe ratio). The tall line is the middle one.")
 
 
 def fan():
@@ -169,7 +169,7 @@ def styles():
 
 def sealed():
     body = '<rect class="w" x="0" y="0" width="79.6%" height="44" rx="6"/><rect class="g" x="80.4%" y="0" width="19.6%" height="44" rx="6"/><text class="s" x="0" y="66">1993</text><text class="s" x="100%" y="66" text-anchor="end">Sealed, to today</text>'
-    return figure("Four fifths to learn from, one fifth it has never seen", svg(74, body, "The oldest 80% of history is open, the newest 20% is sealed"))
+    return figure("Four fifths open, one fifth sealed", svg(74, body, "The oldest 80% of history is open, the newest 20% is sealed"))
 
 
 # Small drawings for the four questions. They show an idea, not data, and say so to screen readers.
