@@ -98,7 +98,7 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
             {shown.map((i, k) => (
               <tr key={`${i.fingerprint}${k}`} className={table.row}>
                 <td className="max-w-80 truncate">
-                  <button type="button" className="text-left font-medium hover:underline" onClick={() => setOpen(i)}>
+                  <button type="button" className="block w-full truncate text-left font-medium hover:underline" title={i.name} onClick={() => setOpen(i)}>
                     {i.name}
                   </button>
                 </td>
