@@ -727,7 +727,7 @@ green is rare (section 3.1), the neutrals do the work, and the layout is specifi
 One branch and pull request each.
 
 - [x] Desk
-- [ ] Space
+- [x] Space
 - [ ] AI space
 - [x] Research
 - [x] Report

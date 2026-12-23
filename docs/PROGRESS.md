@@ -116,6 +116,11 @@ The total follows the crosshair, the lines are named at their ends, and a range 
 how much of its loss limit each space has used. An empty desk shows three steps that tick themselves off. When the engine stops
 answering, a bar says so on every screen and the last figures stay, with their time.
 
+### Phase 3, Space
+Holdings show the gain in money and percent with a total pinned below, and sort. The chart has the same ranges as the desk
+(`components/useCurve.tsx`) and its figure follows the crosshair. The loss review is a tab, and a stopped space opens on it. Selling
+everything asks with the number of holdings and what they are worth.
+
 ### Phase 3, Settings
 `ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the
 status bar opens the setting it talks about. Every model and the broker is a row with its state. A key field is only there while a

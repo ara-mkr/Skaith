@@ -1,24 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { TimeChart } from "@/components/charts";
 import { FirstRun } from "@/components/desk/FirstRun";
 import { Recent } from "@/components/desk/Recent";
 import { SpaceTable } from "@/components/SpaceTable";
-import { Block, ErrorNote, Loading, Page, Tabs } from "@/components/ui";
+import { useCurve } from "@/components/useCurve";
+import { Block, ErrorNote, Loading, Page } from "@/components/ui";
 import type { Overview } from "@/lib/api";
 import { moment, money, moneyChange, pct, pctChange, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
-import { useLayout } from "@/lib/layout";
-
-const DAY = 86_400_000;
-const RANGES = [
-  { id: "1D", label: "1D", days: 1 },
-  { id: "1W", label: "1W", days: 7 },
-  { id: "1M", label: "1M", days: 31 },
-  { id: "all", label: "All", days: Infinity },
-];
 
 function Allocation({ data }: { data: Overview }) {
   const rows = [
@@ -49,15 +41,7 @@ function Allocation({ data }: { data: Overview }) {
 
 export default function DeskPage() {
   const { data, error, reload } = useApi<Overview>("/overview", 15_000);
-  const [saved, setRange] = useLayout<string>("desk.range", "all");
-  const range = RANGES.find((r) => r.id === saved) ?? RANGES[3];
-  const [at, setAt] = useState<number | null>(null);
-  const points = useMemo(() => {
-    const all = data?.curve ?? [];
-    const from = Date.now() - range.days * DAY;
-    const some = all.filter((p) => Date.parse(p.at) >= from);
-    return some.length > 2 ? some : all;
-  }, [data, range]);
+  const { points, cursor, then, ranges } = useCurve(data?.curve, "desk");
   const series = useMemo(
     () => [
       { key: "e", label: "Your spaces", color: "var(--strategy)", values: points.map((p) => p.equity) },
@@ -80,15 +64,13 @@ export default function DeskPage() {
       </Page>
     );
   const start = data.equity - data.day_pnl;
-  // Pointing at the chart turns the figure into that moment's.
-  const then = at === null ? null : points[at];
 
   return (
     <Page
       title="Desk"
       name="desk"
       fill
-      views={<Tabs label="Time shown" value={range.id} onChange={setRange} options={RANGES} />}
+      views={ranges}
       lower={
         <div className="@container min-h-0 flex-1 overflow-auto">
           <SpaceTable rows={data.space_rows} aiRows={data.ai_spaces} />
@@ -108,6 +90,7 @@ export default function DeskPage() {
     >
       {halted}
       <div className="shrink-0">
+        {/* Pointing at the chart turns the figure into that moment's. */}
         <p className="type-wide text-hero font-medium tracking-[-0.03em]">{money(then ? then.equity : data.equity)}</p>
         <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
           {then ? (
@@ -127,7 +110,7 @@ export default function DeskPage() {
       </div>
       {points.length > 2 && (
         <div className="mt-4 flex min-h-32 flex-1 flex-col">
-          <TimeChart title="Value of all spaces" height="fill" names cursor={[at, setAt]} times={points.map((p) => p.at)} format={(v) => money(v, 0)} timeLabel={moment} series={series} />
+          <TimeChart title="Value of all spaces" height="fill" names cursor={cursor} times={points.map((p) => p.at)} format={(v) => money(v, 0)} timeLabel={moment} series={series} />
         </div>
       )}
     </Page>
