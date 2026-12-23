@@ -36,7 +36,7 @@ export function usePopup(align: "start" | "end" = "start") {
     const left = align === "end" ? r.right - el.offsetWidth : r.left;
     el.style.left = `${Math.max(8, Math.min(left, window.innerWidth - el.offsetWidth - 8))}px`;
     el.style.opacity = "1";
-    const first = el.querySelector<HTMLElement>('[aria-selected="true"]') ?? el.querySelector<HTMLElement>("[data-item]");
+    const first = el.querySelector<HTMLElement>('[data-item][aria-selected="true"]') ?? el.querySelector<HTMLElement>("[data-item]");
     first?.focus({ preventScroll: true });
     if (first) el.scrollTop = first.offsetTop - el.clientHeight / 2;
   }

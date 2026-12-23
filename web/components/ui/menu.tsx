@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreHorizontal } from "lucide-react";
+import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
 import { Fragment, useRef } from "react";
 import { cn } from "@/lib/format";
 import { moveFocus, popupClass, usePopup } from "./popup";
@@ -10,13 +10,19 @@ export interface MenuItem {
   onSelect: () => void;
   /** Destructive items go last, after a divider, and still ask before they act. */
   destructive?: boolean;
+  /** For a choice that is on or off. */
+  checked?: boolean;
+  /** Leave the menu open, for choices made several at a time. */
+  stay?: boolean;
 }
 
-export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
-  const { id, trigger, popup, open, close, onToggle } = usePopup("end");
+/** Opens from a ⋯ button, or from a word when `text` is given. */
+export function Menu({ label, items, text }: { label: string; items: MenuItem[]; text?: string }) {
+  const { id, trigger, popup, open, close, onToggle } = usePopup(text ? "start" : "end");
   const typed = useRef({ text: "", at: 0 });
   if (!items.length) return null;
   const firstDestructive = items.findIndex((i) => i.destructive);
+  const ticks = items.some((i) => i.checked !== undefined);
 
   return (
     <>
@@ -26,11 +32,22 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         popoverTarget={id}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={label}
+        aria-label={text ? undefined : label}
         title={label}
-        className="flex size-7 items-center justify-center rounded-md border border-line-strong text-soft hover:bg-raised hover:text-ink"
+        className={cn(
+          "flex h-7 shrink-0 items-center justify-center rounded-md text-soft hover:bg-raised hover:text-ink",
+          text ? "gap-1 px-2 font-medium" : "w-7 border border-line-strong",
+          open && "bg-raised text-ink",
+        )}
       >
-        <MoreHorizontal className="size-4" aria-hidden />
+        {text ? (
+          <>
+            {text}
+            <ChevronDown className="size-3 text-muted" aria-hidden />
+          </>
+        ) : (
+          <MoreHorizontal className="size-4" aria-hidden />
+        )}
       </button>
       <div
         ref={popup}
@@ -54,16 +71,18 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
             {i === firstDestructive && i > 0 && <div role="separator" className="my-1 border-t border-line-strong" />}
             <button
               type="button"
-              role="menuitem"
+              role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+              aria-checked={item.checked}
               data-item
               tabIndex={-1}
               onClick={() => {
-                close();
+                if (!item.stay) close();
                 item.onSelect();
               }}
               onPointerMove={(e) => e.currentTarget.focus({ preventScroll: true })}
-              className={cn("flex min-h-7 w-full items-center rounded px-2 text-left focus:bg-line-strong", item.destructive && "text-down")}
+              className={cn("flex min-h-7 w-full items-center gap-2 rounded px-2 text-left whitespace-nowrap focus:bg-line-strong", item.destructive && "text-down")}
             >
+              {ticks && <Check className={cn("size-3.5 shrink-0", !item.checked && "invisible")} aria-hidden />}
               {item.label}
             </button>
           </Fragment>
