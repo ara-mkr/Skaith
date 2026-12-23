@@ -38,3 +38,33 @@ Also required for either: a higher Sharpe than holding in at least 12 of the 17 
 same crises as the US, so they are fresh but not independent. A pass here allows building the core. It does not allow real money.
 
 Whatever comes out is added below, good or bad.
+
+## Results (22 December 2026, one run each)
+**Practice**, SPY, November 1993 to December 2018:
+
+| Rule | Growth a year | Worst fall | Sharpe | Qualifies |
+|---|---|---|---|---|
+| `hold` | 8.9% | 55.2% | 0.43 | |
+| `sixty_forty` | 7.6% | 32.2% | 0.53 | yes |
+| `vol_sized` | 8.5% | 39.0% | 0.49 | no |
+| `trend` | 10.3% | 20.9% | 0.65 | yes |
+| **`trend_bond`** | **11.6%** | **20.0%** | **0.72** | **yes, chosen** |
+| `trend_vol` | 9.4% | 18.6% | 0.63 | yes |
+
+**Fresh**, 17 countries, January 1997 to December 2018, `trend_bond` only:
+
+| | `trend_bond` | `hold` | 95% range of the difference |
+|---|---|---|---|
+| Growth a year | 8.4% | 6.4% | -5.1 to +9.3 points |
+| Worst fall | 23.1% | 61.9% | 6.5 to 54.7 points smaller |
+| Sharpe | 0.55 | 0.30 | -0.10 to +0.61 |
+| Growth at double costs | 8.2% | 6.4% | |
+
+Higher Sharpe in 16 of 17 countries (not EWW, Mexico).
+
+**Verdict: Protects.** Growth was not behind, the worst fall was much more than a third smaller, and that range is above 0. It is **not** "Works":
+the ranges for growth and Sharpe include 0, so the extra return may be luck.
+
+**Known weaknesses.** Bonds rose for most of these years as interest rates fell, which will not repeat. On practice data the same rule with
+T-bills instead of bonds still grew 10.3%. Trend rules lag in long calm rises and lose a little every time a break turns out to be false.
+The sealed years from 2019 have not been opened.
