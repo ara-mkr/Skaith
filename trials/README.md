@@ -56,6 +56,16 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
     one covers 22 December 2025 to 21 December 2026 with nothing hidden. Each has a twin without AI on the same dates and seed. Five pairs
     can only show a very large effect, so they describe and cannot change the verdict. If ChatGPT stops answering, the run stops
     too, rather than going on without AI.
+17. **More models (phase E), fixed on 23 December 2026 before any of them was asked.** The user wants many models tested, and only
+    free ones or those their own plans cover: Claude Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2 on the Claude plan; GPT-6.2 Sol and GPT-6.1
+    Terra on the ChatGPT plan; and Nemotron 3 Ultra, Nemotron 3.5 Super VL and GLM 5.3, free on OpenRouter. OpenRouter had no free
+    DeepSeek, so DeepSeek is not tested. They get the same
+    questions, repeats and judge. Rule 13 is applied unchanged. Beside it, because rule 13 turned out to reward holding more, a new model
+    "picks better" only if what is left after allowing for the market's own move (`alpha` in `e_why.py`) is also above the generator's with an
+    interval above 0. Every model is asked once through and reported, whatever comes out. Nobody is asked again for a better
+    score. With this many models, one or two may look good by luck, so the report says how many were tried.
+18. **New live spaces** for those models start on their own day in their own folder, each next to a no-AI space and an SPY holder that
+    start the same day. They are compared only with those. The live test of 22 December is not touched.
 
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
@@ -74,3 +84,15 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
 - `e_why.json` (how invested each AI idea was, and what is left after allowing for it) was added after the AI scores were seen. By
   rule 13, the cheaper ChatGPT model and qwen-4b "add something". This shows that the rule rewards holding more in four rising years,
   not picking better: qwen-4b only ever wrote "hold everything". Both readings go in the report.
+- **22 Dec 2026, live test:** the two qwen models were deleted from the Mac around 17:20 New York time, not by this trial. The spaces
+  `qwen4b-balanced`, `qwen2b-balanced` and `pair-balanced` keep trading what they hold. Their second round is due on 29 December
+  between 04:55 and 05:44 UTC. If the models are still missing then, the first two go on without AI and the pair with ChatGPT only, and
+  must be read that way from then on. Their first round, on 22 December, had the models, except that one qwen3.5:4b question timed out.
+
+## Sign-ins the added models need
+
+- **Claude:** the user signs in with `claude auth login`.
+- **OpenRouter:** a key from an account without credit. The user types it into the Mac's Keychain, so it is never in a file, a command
+  or a log: `security add-generic-password -U -a trial -s skaith-trial-openrouter -w`
+
+`trials/batch.sh trials.e_models ask claude-haiku` then asks one model. If any answer reports a cost, asking stops.

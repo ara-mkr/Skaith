@@ -12,7 +12,7 @@ Every space has a loss limit, and stops when it is reached.
 
 [Does it work?](#does-it-work) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
 
-Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, simulated money &nbsp;·&nbsp; No account needed
+Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, practice or real money &nbsp;·&nbsp; No account needed
 
 <img src="docs/images/report.jpg" width="900" alt="A strategy report: it passes every check, is compared with holding the market, and the newest data is still sealed">
 
@@ -99,7 +99,8 @@ inside a loss limit you choose.
 **3. Connect an AI.** In **Settings**, add a model: Claude, OpenAI, Gemini or OpenRouter with a key, a Claude or ChatGPT
 subscription through the company's own app, or a free local model through Ollama.
 
-**4. Start an AI space.** Give it $50 to $250,000 of simulated money, pick who runs it, and watch what it does with it.
+**4. Start an AI space.** Give it $2 to $250,000, pick who runs it, and watch what it does with it. Start with practice money. Real
+money is possible too, at your own risk.
 
 Spaces trade only while the app is open. For round-the-clock running, use the [server setup](docs/RUNBOOK.md).
 
@@ -150,15 +151,18 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 
 ## Real money
 
-Off by default, and never for an AI space as a whole. To open a real-money space, all of this must be true, checked from
-recorded facts:
+Off by default. It always needs `HELIX_MODE=live`, separate real-money keys, a passcode and a typed sentence.
+
+**An AI space** can trade your own money at your own risk. You accept that risk each time you start one. It can only use the
+amount you give it, and at its floor it sells everything and is shut down for good. A sudden fall can take it below that floor
+before it can sell. It is not proven to make money: see the trial above.
+
+**A single strategy** has to prove itself first. All of this must be true, checked from recorded facts:
 
 - The strategy passed on the sealed data with a Sharpe of at least 1.0, and is not explained by luck or by trying many ideas.
 - It ran for 30 trading days on paper, inside the range its backtest predicted, without hitting its loss limit.
-- `HELIX_MODE=live` is set, separate real-money keys are saved and a passcode is set.
-- You type the confirmation sentence and the passcode.
 
-It starts with at most a tenth of the account, never uses leverage, never restarts itself, and supports only stocks and ETFs.
+It starts with at most a tenth of the account. Neither kind borrows, restarts itself or trades anything but stocks and ETFs.
 Your money stays at the broker. Create keys that can trade but cannot withdraw.
 
 > [!WARNING]

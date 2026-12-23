@@ -21,6 +21,7 @@ def _mission_row(svc: Services, m: Mission) -> dict[str, Any]:
         "id": m.id,
         "name": m.name,
         "status": m.status,
+        "venue": m.venue,
         "stage": thinking[0] if thinking else "",
         "capital": m.capital,
         "value": m.value,

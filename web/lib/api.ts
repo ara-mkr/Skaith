@@ -371,6 +371,7 @@ export interface AiSpaceRow {
   id: string;
   name: string;
   status: "alive" | "paused" | "cashed_out" | "dead";
+  venue: Venue;
   stage: string;
   capital: number;
   value: number;
@@ -470,6 +471,19 @@ export interface AiSpace extends AiSpaceRow {
   curve: MoneyPoint[];
   live: Cycle | null;
 }
+/** What still stands between an AI space and the user's real account. */
+export interface AiSpaceMoney {
+  checks: LiveReadiness["checks"];
+  ready: boolean;
+  free: number;
+  least: number;
+  phrase: string;
+}
+/** Whether anything that is still going uses the real account. */
+export const usesRealMoney = (d: Overview | null): boolean =>
+  !!d &&
+  (d.space_rows.some((s) => s.venue === "broker_live") ||
+    d.ai_spaces.some((s) => s.venue === "broker_live" && (s.status === "alive" || s.status === "paused" || s.invested > 0)));
 export interface LiveReadiness {
   checks: { id: string; label: string; passed: boolean; detail: string }[];
   ready: boolean;
