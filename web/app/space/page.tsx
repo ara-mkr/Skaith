@@ -9,7 +9,7 @@ import { STATUS, VENUES } from "@/components/SpaceTable";
 import { useToast } from "@/components/ToastProvider";
 import { Ago, Block, CopyNumber, Button, Dialog, ErrorNote, Facts, GradeMark, Loading, Menu, Page, PaneBar, Tabs, buttonClass, table } from "@/components/ui";
 import { ApiError, del, post, type SpaceDetail } from "@/lib/api";
-import { cn, moment, money, moneyChange, pctChange, price, quantity, tone, toneOfPct, veiled } from "@/lib/format";
+import { cn, held, moment, money, moneyChange, pctChange, price, quantity, tone, toneOfPct, veiled } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { ReviewPanel } from "@/components/space/ReviewPanel";
 import { LimitBar } from "@/components/space/LimitBar";
@@ -61,7 +61,7 @@ function Trades({ s }: { s: SpaceDetail }) {
                     <td className="font-semibold">
                       {f.side === "buy" ? "Bought" : "Sold"} {f.symbol}
                     </td>
-                    <td className="text-right">{quantity(f.quantity)}</td>
+                    <td className="text-right">{held(quantity(f.quantity))}</td>
                     <td className="text-right text-soft">{price(f.decision_price)}</td>
                     <td className="text-right">{price(f.price)}</td>
                     <td className="text-right text-soft">{money(f.cost, 2)}</td>

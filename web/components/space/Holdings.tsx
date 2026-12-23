@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { Flash, SortHead, showMenu, table, useSort, type Column } from "@/components/ui";
 import type { Holding, SpaceDetail } from "@/lib/api";
-import { cn, money, moneyChange, pct, pctChange, price, tone, toneOfPct } from "@/lib/format";
+import { cn, held, money, moneyChange, pct, pctChange, price, tone, toneOfPct } from "@/lib/format";
 
 const wide = "hidden @3xl:table-cell";
 const gain = (h: Holding) => (h.average_price ? h.price / h.average_price - 1 : 0);
@@ -33,7 +33,7 @@ export function Holdings({ s, onTrades }: { s: SpaceDetail; onTrades: () => void
   if (!s.holdings.length) return <p className="px-6 py-4 text-soft">All {money(s.cash)} is in cash.</p>;
   // Coins are held in small fractions, funds are not. One choice for the whole column.
   const digits = s.holdings.some((h) => h.symbol.includes("/")) ? 5 : 2;
-  const amount = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const amount = (n: number) => held(n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
   return (
     <table className={table.root}>
       <thead className={table.head}>

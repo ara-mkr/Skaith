@@ -14,6 +14,9 @@ const HIDDEN = "$••••";
 /** The person's own money: $1,234.56, or dots while balances are hidden. */
 export const money = (value: number, digits?: number) => (hidden ? HIDDEN : dollars(value, digits));
 
+/** How much of something is held. With a price beside it this gives the money away, so it is hidden too. */
+export const held = (text: string) => (hidden ? "••••" : text);
+
 /** The same for words that came with amounts in them, such as a log line. */
 export const veiled = (text: string) => (hidden ? text.replace(/[+\u2212-]?\$[\d,]+(\.\d+)?/g, HIDDEN) : text);
 

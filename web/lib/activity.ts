@@ -1,5 +1,5 @@
 import type { AuditEvent } from "@/lib/api";
-import { money, pct, price as formatPrice, veiled } from "@/lib/format";
+import { held, money, pct, price as formatPrice, veiled } from "@/lib/format";
 
 /** One line of the activity log in words. The raw record stays available beside it. */
 export interface Entry {
@@ -29,7 +29,7 @@ function describe(e: AuditEvent): Entry {
     event: sentence(e.action),
     space: text(p.name),
     symbol: text(p.symbol),
-    quantity: qty === undefined ? "" : fixed(qty, text(p.symbol).includes("/") ? 5 : 2),
+    quantity: qty === undefined ? "" : held(fixed(qty, text(p.symbol).includes("/") ? 5 : 2)),
     price: at === undefined ? "" : formatPrice(at),
     why: veiled(sentence(text(p.reason))),
     mark: "",

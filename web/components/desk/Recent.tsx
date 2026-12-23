@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { Fill, Overview } from "@/lib/api";
 import { Ago } from "@/components/ui";
-import { price, veiled } from "@/lib/format";
+import { held, price, veiled } from "@/lib/format";
 
 /** Trades made by one space on one day belong together. */
 function groups(fills: Fill[]) {
@@ -39,7 +39,7 @@ export function Recent({ data }: { data: Overview }) {
                   {f.side === "buy" ? "Bought" : "Sold"} <span className="font-semibold">{f.symbol}</span>
                 </span>
                 <span className="text-soft">
-                  {f.quantity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} at {price(f.price)}
+                  {held(f.quantity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} at {price(f.price)}
                 </span>
               </li>
             ))}

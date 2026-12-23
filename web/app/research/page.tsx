@@ -8,7 +8,7 @@ import { SearchDialog } from "@/components/research/SearchDialog";
 import { SearchesTable } from "@/components/research/SearchesTable";
 import { StrategyDetails } from "@/components/research/StrategyDetails";
 import { StrategyTable } from "@/components/research/StrategyTable";
-import { Button, Empty, ErrorNote, Find, JobBar, Loading, Page, Tabs } from "@/components/ui";
+import { Button, Empty, ErrorNote, Find, JobBar, Loading, Page, PaneBar, Tabs } from "@/components/ui";
 import { api, post, type CatalogItem, type Job, type Report, type RunRow, type SearchRow, type Spec } from "@/lib/api";
 import { run, useCommand } from "@/lib/commands";
 import { useApi, useJob } from "@/lib/hooks";
@@ -104,7 +104,6 @@ export default function ResearchPage() {
       flush
       actions={
         <>
-          {view === "reports" && <Find label="Filter the reports" value={query} onChange={setQuery} />}
           {search(<Label verb="Search" rest="for a strategy" />)}
           <Button small look="primary" disabled={!build} onClick={() => build?.()} aria-label="Build a strategy" title="Build a strategy…  ⌘N">
             <Label verb="Build" rest="a strategy" />
@@ -143,6 +142,15 @@ export default function ResearchPage() {
         />
       ) : view === "reports" ? (
         runs.data?.runs.length ? (
+          <>
+          <PaneBar>
+            <Find label="Filter the reports" value={query} onChange={setQuery} />
+            {wanted && (
+              <span className="text-muted">
+                {found.length} of {runs.data.runs.length}
+              </span>
+            )}
+          </PaneBar>
           <RunsTable
             runs={found}
             onCopy={(id) =>
@@ -151,6 +159,7 @@ export default function ResearchPage() {
                 .catch((e: Error) => setError(e.message))
             }
           />
+          </>
         ) : (
           <div className="px-6">
             <Empty title="No reports yet" action={<Button onClick={() => setView("strategies")}>Choose a strategy to test</Button>}>
