@@ -1,0 +1,4 @@
+Contact: https://github.com/ara-mkr/Skaith/security/advisories/new
+Policy: https://github.com/ara-mkr/Skaith/blob/main/docs/SECURITY.md
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en

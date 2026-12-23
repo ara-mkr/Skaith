@@ -1,5 +1,5 @@
 {
-  "name": "quAIntitative",
+  "name": "Skaith",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
     "ghcr.io/devcontainers/features/python:1": {
@@ -16,11 +16,11 @@
   "forwardPorts": [3000, 8000, 5432],
   "portsAttributes": {
     "3000": {
-      "label": "quAIntitative dashboard",
+      "label": "Skaith dashboard",
       "onAutoForward": "openPreview"
     },
     "8000": {
-      "label": "quAIntitative API",
+      "label": "Skaith API",
       "onAutoForward": "notify"
     },
     "5432": {

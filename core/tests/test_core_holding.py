@@ -154,6 +154,17 @@ def test_pause_cash_out_and_a_restart_leave_nothing_behind(pot: Pot) -> None:
     assert m.sleeves == [] and m.cash == pytest.approx(m.value) and m.value > 990
 
 
+@pytest.mark.parametrize("venue", ["broker_paper", "broker_live"])
+def test_broker_money_is_never_put_into_the_core(pot: Pot, venue: str) -> None:
+    mid = idle(pot)
+    m = pot.keeper._own(mid)
+    assert core.wanted(m)
+    m.venue = venue  # type: ignore[assignment]
+    assert not core.wanted(m)
+    pot.keeper._park(m, pot.world.now)
+    assert m.sleeves == [] and m.cash == 1000.0
+
+
 def test_spaces_from_before_keep_their_cash() -> None:
     old = {
         "id": "ms-1", "name": "Old", "capital": 100, "cash": 100, "floor": 0.1, "style": "bold",

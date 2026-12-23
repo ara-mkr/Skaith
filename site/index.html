@@ -2,245 +2,132 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>quAIntitative</title>
-<meta name="description" content="Give an AI $100 and one job: grow it. A free, open-source app that writes, tests and runs trading strategies on your own computer.">
-<meta name="theme-color" content="#0d1519">
-<link rel="icon" href="mark.svg" type="image/svg+xml">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skaith</title>
+<meta name="description" content="AI writes trading strategies. Skaith tests them on real prices and runs the ones that pass its checks. Free, open source, on your own computer.">
+<meta name="theme-color" content="#040706">
+<meta property="og:title" content="Skaith">
+<meta property="og:description" content="AI writes trading strategies. Skaith tests them on real prices and runs the ones that pass its checks. Free, open source, on your own computer.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="days.bin.gz" as="fetch" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="boot.js"></script>
 </head>
-<body>
+<body class="home">
 <a class="sr" href="#main">Skip to content</a>
-
 <header class="nav" id="nav">
-  <div class="wrap">
-    <div class="bar">
-      <a class="logo" href="#top"><img src="wordmark.svg" alt="quAIntitative"></a>
-      <nav class="links" aria-label="Main">
-        <span class="glide" aria-hidden="true"></span>
-        <button type="button" aria-expanded="false" aria-controls="sheet">Product</button>
-        <a href="#checks">How it decides</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#questions">Questions</a>
-        <a href="https://github.com/ara-mkr/quAIntitative">GitHub</a>
-      </nav>
-      <div class="actions">
-        <a class="btn fill small get" href="https://github.com/ara-mkr/quAIntitative/releases/latest">Download</a>
-        <button type="button" class="burger" aria-expanded="false" aria-controls="sheet" aria-label="Menu">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8.5h16"/><path d="M4 15.5h16"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="sheet" id="sheet"><div>
-      <div class="menu">
-        <ul>
-          <li><a href="#top" data-shot="round">AI spaces<span>A pot of money and an AI to grow it</span></a></li>
-          <li><a href="#product" data-shot="copilot" data-tab="copilot">Copilot<span>Ask in plain words, get a tested answer</span></a></li>
-          <li><a href="#product" data-shot="report" data-tab="report">Reports<span>Every reason a strategy might be luck</span></a></li>
-          <li><a href="#product" data-shot="chart" data-tab="chart">Charts<span>Stocks, funds and crypto, side by side</span></a></li>
-          <li><a href="#models" data-shot="space">Any AI<span>Yours, theirs, or two at once</span></a></li>
-          <li class="only-small"><a href="#pricing">Pricing</a></li>
-          <li class="only-small"><a href="#questions">Questions</a></li>
-          <li class="only-small"><a href="https://github.com/ara-mkr/quAIntitative">GitHub</a></li>
-        </ul>
-        <div class="preview" aria-hidden="true"></div>
-      </div>
-    </div></div>
+  <div class="pill">
+    <a class="logo" href="index.html" aria-label="Skaith, front page"><img class="eye" src="mark.svg" width="100" height="100" alt=""><img src="wordmark.svg" width="2824" height="1086" alt=""></a>
+    <nav class="links" aria-label="Main"><span class="glide" aria-hidden="true"></span><a href="product.html">Product</a><a href="how-it-works.html">How it works</a><a href="checks.html">Checks</a><a href="results.html">Results</a><a href="pricing.html">Pricing</a></nav>
   </div>
+  <div class="pill side">
+    <a class="enter" href="sign-in.html">Sign in</a>
+    <a class="btn fill small get" href="https://github.com/ara-mkr/Skaith/releases/latest">Download</a>
+    <button type="button" class="burger" aria-expanded="false" aria-controls="sheet" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8.5h16"/><path d="M4 15.5h16"/></svg></button>
+  </div>
+  <nav class="sheet" id="sheet" aria-label="Menu"><a href="product.html">Product</a><a href="how-it-works.html">How it works</a><a href="checks.html">Checks</a><a href="results.html">Results</a><a href="pricing.html">Pricing</a><a href="questions.html">Questions</a><a href="sign-in.html">Sign in</a><a href="https://github.com/ara-mkr/Skaith">GitHub</a></nav>
 </header>
-
 <main id="main">
-  <section class="story" id="top" aria-label="What it does">
-    <div class="stage">
+<section class="story" id="top" aria-label="What it does">
+        <div class="stage">
       <canvas aria-hidden="true"></canvas>
-      <div class="tag" role="status"></div>
-      <div class="wrap" style="position:relative;height:100%"><p class="key" aria-hidden="true"><span><i style="background:#6cb0f7"></i>Written by AI</span><span><i style="background:#eef3f5"></i>Published</span><span><i style="background:#5f747e"></i>Random</span></p></div>
-    </div>
-    <div class="scenes wrap">
-      <div class="scene"><div>
-        <h1>Give an AI $100 and one job: grow it.</h1>
-        <p>It writes trading strategies, tests them on real prices and runs the ones that hold up. If it loses the money, it is shut down.</p>
+      <div class="marks" aria-hidden="true"></div>
+      <div class="tag" aria-hidden="true"></div>
+      <div class="scene on"><div class="wrap">
+        <h1>AI trading strategies, tested on real prices</h1>
+        <p>You choose an amount, in practice money or your own. AI writes trading strategies, and the app tests them and runs the ones that pass its checks. If the money falls to a tenth of the start, the AI is shut down.</p>
         <div class="buttons">
-          <a class="btn fill get" href="https://github.com/ara-mkr/quAIntitative/releases/latest">Download</a>
-          <a class="btn line" href="https://github.com/ara-mkr/quAIntitative">Read the source</a>
+          <a class="btn fill get" href="https://github.com/ara-mkr/Skaith/releases/latest">Download</a>
+          <a class="btn line source" href="https://github.com/ara-mkr/Skaith">Read the source</a>
+          <button type="button" class="btn line send" hidden>Send to my computer</button>
         </div>
-        <small>Free and open source, for Mac and Linux. The money is simulated.</small>
+        <small>Free and open source, for Mac and Linux. Real money is at your own risk.</small>
       </div></div>
-      <div class="scene"><div>
-        <h2>It starts with ideas</h2>
-        <p>These dots are the 118 strategies from our first two rounds. AI models wrote 17 of them. The rest are published or random, so the AI has something to beat.</p>
-      </div></div>
-      <div class="scene"><div>
-        <h2>Every idea meets real prices</h2>
-        <p>Higher means more growth a year. Further left means a smaller worst fall. Fees are taken off, and the newest years stay sealed.</p>
-      </div></div>
-      <div class="scene"><div>
-        <h2>Eleven earn a full check</h2>
-        <p>The others are beaten. These go through up to 13 tests that try to prove the result was luck, a mistake or too fragile to trade.</p>
-      </div></div>
-      <div class="scene"><div>
-        <h2>Two get the money</h2>
-        <p>Three passed, and ChatGPT vetoed one. Both survivors are published strategies. None of the AI&rsquo;s own ideas made it this time, and the app says so.</p>
-      </div></div>
-    </div>
-  </section>
-
-  <section id="checks">
-    <div class="wrap">
-      <div class="intro">
-        <h2>Most ideas are luck, so it checks</h2>
-        <p class="lede">The eleven that got a full check. Pick one to see what it survived and what broke it.</p>
-      </div>
-      <div class="checks">
-        <ul class="rows"></ul>
-        <div class="detail" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="raised" id="product">
-    <div class="wrap">
-      <div class="intro">
-        <h2>A full research desk, on your own computer</h2>
-      </div>
-      <div class="tour">
-        <div class="tabs" role="tablist" aria-label="Screens" aria-orientation="vertical"></div>
-        <div class="screen" role="tabpanel" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="odds">
-    <div class="wrap odds">
-      <div class="controls">
-        <h2>See the odds before it starts</h2>
-        <p class="lede">4,000 simulated years, with half of the past gain taken off because history flatters. It is not a forecast.</p>
-        <div class="seg" data-at="1" role="group" aria-label="How hard it pushes">
-          <button type="button" aria-pressed="false">Balanced</button><button type="button" aria-pressed="true">Bold</button>
+      <div class="scene"><div class="wrap">
+        <h2>136,843 days of real prices</h2>
+        <p>Each speck is one day in one of 22 markets, going back to 1993. Green days rose. Pale days fell.</p>
+      </div><img class="poster" data-src="art/still-days.webp" alt="Twenty-two ridges of fine points, one for each market"></div>
+      <div class="scene"><div class="wrap">
+        <h2>118 trading strategies tested</h2>
+        <p>A strategy is a set of rules for when to buy and sell. AI models wrote 17 of these, in green. The rest are published or random, so the AI has something to beat.</p>
+      </div><img class="poster" data-src="art/still-ideas.webp" alt="118 balls of points, 17 of them green"></div>
+      <div class="scene"><div class="wrap">
+        <h2>Eleven selected for a full check</h2>
+        <p>The others are beaten. These go through up to 13 tests that look for signs of luck.</p>
+      </div><img class="poster" data-src="art/still-eleven.webp" alt="Eleven bright balls of points above 107 dim ones"></div>
+      <div class="scene"><div class="wrap">
+        <h2>Two strategies funded</h2>
+        <p>Three passed, and ChatGPT vetoed one. Both survivors are published strategies. None of the AI&rsquo;s own ideas made it this time.</p>
+      </div><img class="poster" data-src="art/still-two.webp" alt="Two large balls of points and a small amber one"></div>
+      <div class="scene explore"><div class="wrap">
+        <h2>Compare the strategies</h2>
+        <div class="picks" role="group" aria-label="How to show the 118 strategies">
+          <button type="button" data-view="map" aria-pressed="true">Risk and growth</button><button type="button" data-view="rank" aria-pressed="false">Ranking</button><button type="button" data-view="market" aria-pressed="false">By market</button><button type="button" data-view="author" aria-pressed="false">By author</button><button type="button" data-view="result" aria-pressed="false">By result</button><button type="button" data-view="space" aria-pressed="false">3D</button><button type="button" data-view="numbers" aria-pressed="false">Numbers</button>
         </div>
-        <label class="field"><span>Starting money</span><output>$100</output>
-          <input type="range" min="0" max="100" value="13" aria-label="Starting money"></label>
-      </div>
-      <figure><svg class="fan" viewBox="0 0 760 470" role="img"></svg><figcaption class="outcome"></figcaption></figure>
+        <div class="how">
+          <p class="said" aria-live="polite"></p>
+          <div class="sorts" role="group" aria-label="Sort by" hidden><button type="button" data-by="growth" aria-pressed="true">Growth a year</button><button type="button" data-by="fall" aria-pressed="false">Worst fall</button><button type="button" data-by="sharpe" aria-pressed="false">Return for risk</button></div>
+          <label class="turner" hidden>Turn it <input type="range" min="-180" max="180" value="-32"></label>
+        </div>
+      </div><img class="poster" data-src="art/still-map.webp" alt="The 118 strategies by growth and worst fall"></div>
+      <nav class="chapters" aria-label="Story">
+        <button type="button"><span>Overview</span></button><button type="button"><span>The data</span></button><button type="button"><span>118 tested</span></button><button type="button"><span>Eleven checked</span></button><button type="button"><span>Two funded</span></button><button type="button"><span>Compare</span></button><a href="#how">Skip</a>
+      </nav>
     </div>
   </section>
 
-  <section id="models" style="padding-top:0">
-    <div class="wrap split">
-      <div class="intro">
-        <h2>One AI, or two that disagree</h2>
-        <p class="lede">Connect a second model and each writes its own strategies. Either can veto what the other likes. Works with Claude, ChatGPT, Gemini, hundreds more through OpenRouter, or a free one on your computer.</p>
-        <div class="seg" data-at="1" role="group" aria-label="Number of models">
-          <button type="button" aria-pressed="false">One</button><button type="button" aria-pressed="true">Two</button>
+  <section class="forms" id="how" aria-labelledby="how-title">
+    <div class="pin">
+      <canvas aria-hidden="true"></canvas>
+      <div class="wrap">
+        <div class="spot"><img src="mark.svg" width="100" height="100" loading="lazy" alt="The Skaith mark: an eye with a candlestick for a pupil"></div>
+        <div class="said-how">
+          <h2 id="how-title">How it works</h2>
+          <ol>
+            <li><b>Choose an amount</b><span>From $2 up. Practice money costs you nothing. With real money you can lose all of it.</span></li>
+            <li><b>Strategies are tested</b><span>Each one runs on real prices. Then the app looks for signs that the winners were luck.</span></li>
+            <li><b>Shutdown at a 90% loss</b><span>If the money falls to a tenth of what you gave it, the AI is shut down for good.</span></li>
+          </ol>
+          <div class="buttons"><a class="btn fill get" href="https://github.com/ara-mkr/Skaith/releases/latest">Download</a><a class="btn line" href="how-it-works.html">See a full round</a></div>
         </div>
       </div>
-      <svg class="diagram wide" viewBox="0 0 720 400" role="img" aria-label="Two models each write strategies. The checks decide which pass. Either model can veto. What is left gets money.">
-        <g class="one fade off"><path class="wire" d="M190 200H250"/><path class="flow" d="M190 200H250"/></g>
-        <g class="two fade"><path class="wire" d="M190 110C225 110 215 200 250 200M190 290C225 290 215 200 250 200"/><path class="flow" d="M190 110C225 110 215 200 250 200"/><path class="flow" style="animation-delay:-1.6s" d="M190 290C225 290 215 200 250 200"/></g>
-        <path class="wire" d="M410 200H470M630 200H700"/><path class="flow" style="animation-delay:-.5s" d="M410 200H470"/><path class="flow" style="animation-delay:-1s" d="M630 200H700"/>
-        <g class="first" style="transition:transform .6s var(--ease)"><rect class="box" x="10" y="70" width="180" height="80" rx="12"/><text x="30" y="106">Your first AI</text><text class="sub" x="30" y="129">Writes 8 strategies</text></g>
-        <g class="two fade"><rect class="box" x="10" y="250" width="180" height="80" rx="12"/><text x="30" y="286">Your second AI</text><text class="sub" x="30" y="309">Writes 8 others</text></g>
-        <rect class="box" x="250" y="160" width="160" height="80" rx="12"/><text x="270" y="196">The checks</text><text class="sub" x="270" y="219">Fixed rules decide</text>
-        <rect class="box" x="470" y="160" width="160" height="80" rx="12"/><text x="490" y="196">The veto</text><text class="sub two fade" x="490" y="219">Either AI can say no</text><text class="sub one fade off" x="490" y="219">Your AI can say no</text>
-        <circle cx="706" cy="200" r="7" fill="var(--blue)"/>
-      </svg>
-      <svg class="diagram tall" viewBox="0 0 400 470" aria-hidden="true">
-        <g class="one fade off"><path class="wire" d="M200 84V150"/><path class="flow" d="M200 84V150"/></g>
-        <g class="two fade"><path class="wire" d="M97 84C97 120 200 110 200 150M303 84C303 120 200 110 200 150"/><path class="flow" d="M97 84C97 120 200 110 200 150"/><path class="flow" style="animation-delay:-1.6s" d="M303 84C303 120 200 110 200 150"/></g>
-        <path class="wire" d="M200 234V280M200 364V430"/><path class="flow" style="animation-delay:-1s" d="M200 364V430"/>
-        <g class="first" style="transition:transform .6s var(--ease)"><rect class="box" x="4" y="4" width="186" height="80" rx="12"/><text x="22" y="40">Your first AI</text><text class="sub" x="22" y="63">Writes 8 strategies</text></g>
-        <g class="two fade"><rect class="box" x="210" y="4" width="186" height="80" rx="12"/><text x="228" y="40">Your second AI</text><text class="sub" x="228" y="63">Writes 8 others</text></g>
-        <rect class="box" x="107" y="154" width="186" height="80" rx="12"/><text x="125" y="190">The checks</text><text class="sub" x="125" y="213">Fixed rules decide</text>
-        <rect class="box" x="107" y="284" width="186" height="80" rx="12"/><text x="125" y="320">The veto</text><text class="sub two fade" x="125" y="343">Either AI can say no</text><text class="sub one fade off" x="125" y="343">Your AI can say no</text>
-        <circle cx="200" cy="438" r="7" fill="var(--blue)"/><text class="sub" x="216" y="443">Money</text>
-      </svg>
     </div>
   </section>
 
-  <section class="places" id="where">
-    <div class="wrap split">
-      <div class="intro">
-        <h2>It all lives on your computer</h2>
-        <p class="lede said" aria-live="polite"></p>
-      </div>
-      <svg class="diagram wide" viewBox="0 0 720 440" role="group" aria-label="What runs where. Choose a part to read about it.">
-        <rect x="10" y="20" width="360" height="400" rx="18" fill="none" stroke="var(--ink)" stroke-width="1.5"/><text x="36" y="60">Your computer</text>
-        <path class="wire" d="M340 128H480M340 224H480M340 320H480"/>
-        <path class="flow" d="M480 128H340"/><path class="flow" style="animation-delay:-1.1s" d="M340 224H480"/><path class="flow" style="animation-delay:-2.1s" d="M340 320H480"/>
-        <g class="node" tabindex="0" role="button" data-say="engine"><rect class="box" x="36" y="88" width="304" height="80" rx="12"/><text x="58" y="124">The engine</text><text class="sub" x="58" y="147">Tests, decides, trades and stops</text></g>
-        <g class="node" tabindex="0" role="button" data-say="records"><rect class="box" x="36" y="184" width="304" height="80" rx="12"/><text x="58" y="220">Your records</text><text class="sub" x="58" y="243">Every idea, trade and mistake</text></g>
-        <g class="node" tabindex="0" role="button" data-say="keys"><rect class="box" x="36" y="280" width="304" height="80" rx="12"/><text x="58" y="316">Your keys</text><text class="sub" x="58" y="339">Encrypted, never shown again</text></g>
-        <g class="node" tabindex="0" role="button" data-say="prices"><rect class="box" x="480" y="88" width="230" height="80" rx="12"/><text x="502" y="124">Market prices</text><text class="sub" x="502" y="147">Coming in</text></g>
-        <g class="node" tabindex="0" role="button" data-say="ai"><rect class="box" x="480" y="184" width="230" height="80" rx="12"/><text x="502" y="220">The AI you chose</text><text class="sub" x="502" y="243">Or one on your computer</text></g>
-        <g class="node" tabindex="0" role="button" data-say="broker"><rect class="box" x="480" y="280" width="230" height="80" rx="12"/><text x="502" y="316">Your broker</text><text class="sub" x="502" y="339">Only if you connect one</text></g>
-      </svg>
-      <svg class="diagram tall" viewBox="0 0 400 640" role="group" aria-label="What runs where. Choose a part to read about it.">
-        <rect x="4" y="4" width="392" height="332" rx="18" fill="none" stroke="var(--ink)" stroke-width="1.5"/><text x="28" y="40">Your computer</text>
-        <path class="wire" d="M200 336V372"/>
-        <g class="node" tabindex="0" role="button" data-say="engine"><rect class="box" x="26" y="58" width="348" height="78" rx="12"/><text x="46" y="93">The engine</text><text class="sub" x="46" y="116">Tests, decides, trades and stops</text></g>
-        <g class="node" tabindex="0" role="button" data-say="records"><rect class="box" x="26" y="148" width="348" height="78" rx="12"/><text x="46" y="183">Your records</text><text class="sub" x="46" y="206">Every idea, trade and mistake</text></g>
-        <g class="node" tabindex="0" role="button" data-say="keys"><rect class="box" x="26" y="238" width="348" height="78" rx="12"/><text x="46" y="273">Your keys</text><text class="sub" x="46" y="296">Encrypted, never shown again</text></g>
-        <g class="node" tabindex="0" role="button" data-say="prices"><rect class="box" x="26" y="372" width="348" height="78" rx="12"/><text x="46" y="407">Market prices</text><text class="sub" x="46" y="430">Coming in</text></g>
-        <g class="node" tabindex="0" role="button" data-say="ai"><rect class="box" x="26" y="462" width="348" height="78" rx="12"/><text x="46" y="497">The AI you chose</text><text class="sub" x="46" y="520">Or one on your computer</text></g>
-        <g class="node" tabindex="0" role="button" data-say="broker"><rect class="box" x="26" y="552" width="348" height="78" rx="12"/><text x="46" y="587">Your broker</text><text class="sub" x="46" y="610">Only if you connect one</text></g>
-      </svg>
-    </div>
+
+  <section class="shown">
+    <div class="wrap center"><h2>Runs on your own computer</h2><p class="lede">The app tests and trades on your machine, and your records and keys stay there. The AI can run there too, or be one you connect.</p><a class="btn line" href="product.html">Tour the product</a></div>
+    <figure class="photo"><img src="art/laptop.webp" width="2400" height="1350" loading="lazy" alt="A dark laptop with an AI space open, showing a round of ideas ranked by return for risk"></figure>
   </section>
 
-  <section class="end" id="end">
-    <div class="wrap">
-      <h2>It can lose it all.<br>It can never owe.</h2>
-      <p class="money" aria-hidden="true">$100</p>
-      <input type="range" min="0" max="1000" value="523" aria-label="Drag its money up or down">
-      <p class="status" aria-live="polite"></p>
-    </div>
-  </section>
+  <section class="brief"><div class="wrap split">
+    <div class="say"><h2>Passing the checks did not predict returns</h2><p class="lede">Up to 13 tests look for signs of luck. In our trial on 21 years of prices, strategies that passed did no better the next year than ones that failed.</p><a class="btn line" href="checks.html">See every check</a></div>
+    <figure class="chart "><figcaption><h3>Which checks the eleven passed</h3><p class="key"><span><i class="k w"></i>Passed</span> <span><i class="k a"></i>Failed</span></p></figcaption><svg width="100%" height="276" role="img" aria-label="Survives double trading costs: 11 of 11. The edge is statistically clear: 8 of 11. Timing beats luck: 6 of 11. Still works in the later period: 5 of 11. Not explained by trying many ideas: 2 of 11. Bearable worst case: 2 of 11"><text class="t" x="0" y="15">Survives double trading costs</text><text class="v" x="100%" y="15" text-anchor="end">11 of 11</text><rect class="w" x="0.00%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="9.09%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="18.18%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="27.27%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="36.36%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="45.45%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="54.55%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="63.64%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="72.73%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="81.82%" y="24" width="8.5%" height="8" rx="3"/><rect class="w" x="90.91%" y="24" width="8.5%" height="8" rx="3"/><text class="t" x="0" y="61">The edge is statistically clear</text><text class="v" x="100%" y="61" text-anchor="end">8 of 11</text><rect class="w" x="0.00%" y="70" width="8.5%" height="8" rx="3"/><rect class="w" x="9.09%" y="70" width="8.5%" height="8" rx="3"/><rect class="w" x="18.18%" y="70" width="8.5%" height="8" rx="3"/><rect class="w" x="27.27%" y="70" width="8.5%" height="8" rx="3"/><rect class="w" x="36.36%" y="70" width="8.5%" height="8" rx="3"/><rect class="w" x="45.45%" y="70" width="8.5%" height="8" rx="3"/><rect class="w" x="54.55%" y="70" width="8.5%" height="8" rx="3"/><rect class="w" x="63.64%" y="70" width="8.5%" height="8" rx="3"/><rect class="a" x="72.73%" y="70" width="8.5%" height="8" rx="3"/><rect class="a" x="81.82%" y="70" width="8.5%" height="8" rx="3"/><rect class="a" x="90.91%" y="70" width="8.5%" height="8" rx="3"/><text class="t" x="0" y="107">Timing beats luck</text><text class="v" x="100%" y="107" text-anchor="end">6 of 11</text><rect class="w" x="0.00%" y="116" width="8.5%" height="8" rx="3"/><rect class="w" x="9.09%" y="116" width="8.5%" height="8" rx="3"/><rect class="w" x="18.18%" y="116" width="8.5%" height="8" rx="3"/><rect class="w" x="27.27%" y="116" width="8.5%" height="8" rx="3"/><rect class="w" x="36.36%" y="116" width="8.5%" height="8" rx="3"/><rect class="w" x="45.45%" y="116" width="8.5%" height="8" rx="3"/><rect class="a" x="54.55%" y="116" width="8.5%" height="8" rx="3"/><rect class="a" x="63.64%" y="116" width="8.5%" height="8" rx="3"/><rect class="a" x="72.73%" y="116" width="8.5%" height="8" rx="3"/><rect class="a" x="81.82%" y="116" width="8.5%" height="8" rx="3"/><rect class="a" x="90.91%" y="116" width="8.5%" height="8" rx="3"/><text class="t" x="0" y="153">Still works in the later period</text><text class="v" x="100%" y="153" text-anchor="end">5 of 11</text><rect class="w" x="0.00%" y="162" width="8.5%" height="8" rx="3"/><rect class="w" x="9.09%" y="162" width="8.5%" height="8" rx="3"/><rect class="w" x="18.18%" y="162" width="8.5%" height="8" rx="3"/><rect class="w" x="27.27%" y="162" width="8.5%" height="8" rx="3"/><rect class="w" x="36.36%" y="162" width="8.5%" height="8" rx="3"/><rect class="a" x="45.45%" y="162" width="8.5%" height="8" rx="3"/><rect class="a" x="54.55%" y="162" width="8.5%" height="8" rx="3"/><rect class="a" x="63.64%" y="162" width="8.5%" height="8" rx="3"/><rect class="a" x="72.73%" y="162" width="8.5%" height="8" rx="3"/><rect class="a" x="81.82%" y="162" width="8.5%" height="8" rx="3"/><rect class="a" x="90.91%" y="162" width="8.5%" height="8" rx="3"/><text class="t" x="0" y="199">Not explained by trying many ideas</text><text class="v" x="100%" y="199" text-anchor="end">2 of 11</text><rect class="w" x="0.00%" y="208" width="8.5%" height="8" rx="3"/><rect class="w" x="9.09%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="18.18%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="27.27%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="36.36%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="45.45%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="54.55%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="63.64%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="72.73%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="81.82%" y="208" width="8.5%" height="8" rx="3"/><rect class="a" x="90.91%" y="208" width="8.5%" height="8" rx="3"/><text class="t" x="0" y="245">Bearable worst case</text><text class="v" x="100%" y="245" text-anchor="end">2 of 11</text><rect class="w" x="0.00%" y="254" width="8.5%" height="8" rx="3"/><rect class="w" x="9.09%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="18.18%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="27.27%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="36.36%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="45.45%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="54.55%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="63.64%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="72.73%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="81.82%" y="254" width="8.5%" height="8" rx="3"/><rect class="a" x="90.91%" y="254" width="8.5%" height="8" rx="3"/></svg><p class="note">One block for each strategy that took the check.</p></figure>
+  </div></section>
 
-  <section id="pricing" style="padding-top:clamp(5rem,11vw,10rem)">
-    <div class="wrap">
-      <div class="intro">
-        <h2>Free to run. Pay if we run it.</h2>
-        <p class="lede">Spaces only trade while the app is open. The planned cloud keeps them going when your laptop is shut. Nothing will be removed from the free app.</p>
-      </div>
-      <div class="plans">
-        <div class="plan"><h3>Free</h3><p class="price">$0</p>
-          <ul><li>The whole app, with nothing held back</li><li>Your own AI keys, subscriptions or local models</li><li>As many spaces as your computer can run</li><li>Around the clock on your own server</li></ul>
-          <a class="btn fill get" style="justify-self:start" href="https://github.com/ara-mkr/quAIntitative/releases/latest">Download</a></div>
-        <div class="plan"><h3>Plus</h3><p class="price">$20 <small>a month</small></p>
-          <ul><li>3 spaces in our cloud, day and night</li><li>AI included</li><li>Alerts by phone and email</li></ul><p class="state">Planned. Not on sale yet.</p></div>
-        <div class="plan"><h3>Pro</h3><p class="price">$50 <small>a month</small></p>
-          <ul><li>15 spaces in our cloud</li><li>A larger AI allowance</li><li>First in line for help</li></ul><p class="state">Planned. Not on sale yet.</p></div>
-      </div>
-      <p>Planned prices can change. No plan will ever take a share of profits.</p>
-    </div>
-  </section>
+  <section class="brief"><div class="wrap split flip">
+    <div class="say"><h2>Holding the market did better</h2><p class="lede">In a trial of 60 spaces without AI, just holding the US market grew almost three times as fast.</p><a class="btn line" href="results.html">Read the results</a></div>
+    <figure class="chart "><figcaption><h3>60 spaces without AI, against a US stock fund</h3></figcaption><div><h4>Growth a year</h4><svg width="100%" height="100" role="img" aria-label="Growth a year: Skaith 3.6%, just holding 10.3%"><text class="t" x="0" y="16">Skaith</text><text class="v" x="100%" y="16" text-anchor="end">3.6%</text><rect class="track" x="0" y="26" width="100%" height="12" rx="4"/><rect class="g" x="0" y="26" width="30.17%" height="12" rx="4"/><text class="t" x="0" y="74">Just holding</text><text class="v" x="100%" y="74" text-anchor="end">10.3%</text><rect class="track" x="0" y="84" width="100%" height="12" rx="4"/><rect class="w" x="0" y="84" width="85.92%" height="12" rx="4"/></svg></div><div><h4>Worst fall on the way</h4><svg width="100%" height="100" role="img" aria-label="Worst fall: Skaith −16%, just holding −55%"><text class="t" x="0" y="16">Skaith</text><text class="v" x="100%" y="16" text-anchor="end">−16%</text><rect class="track" x="0" y="26" width="100%" height="12" rx="4"/><rect class="g" x="0" y="26" width="26.00%" height="12" rx="4"/><text class="t" x="0" y="74">Just holding</text><text class="v" x="100%" y="74" text-anchor="end">−55%</text><rect class="track" x="0" y="84" width="100%" height="12" rx="4"/><rect class="w" x="0" y="84" width="92.00%" height="12" rx="4"/></svg></div><p class="note">The average of all 60 spaces, against holding SPY with dividends. The worst single space fell 20%. The smaller fall is mostly because about 78% of the money typically sat in cash. Simulated: nobody earned this.</p></figure>
+  </div></section>
 
-  <section id="questions" style="padding-top:0">
-    <div class="wrap asks">
-      <h2>Fair questions</h2>
-      <div>
-        <details open><summary>Will it make me money?</summary><p>Nobody can promise that. In our own tests, picking winners without hindsight did worse than just holding. What the app does well is tell you when an idea is bad, which is most of the time.</p></details>
-        <details><summary>Can it trade real money?</summary><p>An AI space cannot. A single stock or fund strategy can, through your own Alpaca account, once it has passed every check, 30 days of paper trading and a passcode. You can lose that money.</p></details>
-        <details><summary>What does the AI get to see?</summary><p>Your question, market prices, strategy rules and test results. It never sees your broker keys, and it never places an order. Fixed rules do that.</p></details>
-        <details><summary>Why does my Mac stop it from opening?</summary><p>The app is not signed with a paid Apple certificate yet. Try to open it once, then go to System Settings, Privacy &amp; Security, and press Open Anyway. You can also read the source and build it yourself.</p></details>
-        <details><summary>Which Linux does it need?</summary><p>Ubuntu 22.04 or newer, or anything of the same age, on a 64-bit Intel or AMD processor. There is a package for Ubuntu and Debian and a plain archive for the rest.</p></details>
-      </div>
-    </div>
-  </section>
+  <section class="brief last"><div class="wrap center"><h2>Free on your own computer</h2><p class="lede">The whole app is free and open source. Cloud plans that keep it going when your laptop is shut are planned.</p>
+    <div class="buttons"><a class="btn fill get" href="https://github.com/ara-mkr/Skaith/releases/latest">Download</a><a class="btn line" href="pricing.html">Compare plans</a><button type="button" class="btn line send" hidden>Send to my computer</button></div></div></section>
 </main>
-
 <footer>
+  <canvas aria-hidden="true"></canvas>
   <div class="wrap">
-    <div class="foot">
-      <nav aria-label="Footer"><a href="https://github.com/ara-mkr/quAIntitative">GitHub</a><a href="https://github.com/ara-mkr/quAIntitative/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/ara-mkr/quAIntitative/blob/main/docs/SECURITY.md">Security</a><a href="https://github.com/ara-mkr/quAIntitative/blob/main/LICENSE">MIT license</a></nav>
-      <a class="btn fill get" href="https://github.com/ara-mkr/quAIntitative/releases/latest">Download</a>
-    </div>
-    <img class="word" src="wordmark.svg" alt="" loading="lazy">
-    <p class="legal">Research software, not financial advice, and its authors are not investment advisers. Figures on this page come from tests on past prices. Nobody earned them. Not affiliated with the brokers, data sources or AI companies it connects to.</p>
+    <div class="columns"><nav aria-label="Explore"><h2>Explore</h2><a href="product.html">Product</a><a href="how-it-works.html">How it works</a><a href="checks.html">Checks</a><a href="results.html">Results</a><a href="pricing.html">Pricing</a><a href="questions.html">Questions</a></nav><nav aria-label="Project"><h2>Project</h2><a href="https://github.com/ara-mkr/Skaith">GitHub</a><a href="https://github.com/ara-mkr/Skaith/releases/latest">Download</a><a href="https://github.com/ara-mkr/Skaith/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/ara-mkr/Skaith/blob/main/docs/SECURITY.md">Security</a><a href="https://github.com/ara-mkr/Skaith/blob/main/LICENSE">MIT license</a></nav><nav aria-label="Legal"><h2>Legal</h2><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="risk.html">Risk notice</a><a href="accessibility.html">Accessibility</a><a href="credits.html">Credits</a><a href="privacy.html#contact">Contact</a></nav></div>
+    <a class="sign" href="index.html" aria-label="Skaith, front page"><img src="mark.svg" width="100" height="100" loading="lazy" alt=""><img src="wordmark.svg" width="2824" height="1086" loading="lazy" alt=""></a>
+    <p class="legal">Research software, not financial advice, and its authors are not investment advisers. Figures come from tests on past prices. Nobody earned them. Not affiliated with the brokers, data sources or AI companies it connects to. This site sets no cookies and runs no trackers.</p>
   </div>
 </footer>
+<script type="module" src="site.js"></script>
 <script src="data.js"></script>
-<script src="main.js"></script>
+<script type="module" src="story.js"></script>
+<script type="module" src="logo.js"></script>
 </body>
 </html>

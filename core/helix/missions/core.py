@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from helix.missions.models import Mission, StyleId
+from helix.missions.models import SMALLEST_ORDER, Mission, StyleId
 from helix.research.spec import Sizing, StrategySpec, TrendSwitch
 from helix.spaces.desk import SpaceLimits
 
@@ -16,7 +16,7 @@ STOCKS, BONDS = "SPY", "IEF"
 # Only for a disaster. In the study its worst fall was 20% on US stocks and 23% abroad.
 LIMITS = SpaceLimits(max_drawdown=0.40, max_daily_loss=0.15, auto_restart=False)
 REST = timedelta(days=90)  # after such a disaster
-SMALLEST = 10.0
+SMALLEST = 2 * SMALLEST_ORDER
 WORTH_MOVING = 0.10  # idle share of the space at which the core is bought again at its new size
 
 
@@ -36,5 +36,10 @@ def spec(style: StyleId) -> StrategySpec:
 
 
 def wanted(m: Mission) -> bool:
-    """A space that was told to trade coins only is not given stocks."""
-    return m.idle_money == "core" and any(k != "crypto" for k in m.markets)
+    """Only simulated money, until the rule has passed on data it was not chosen with.
+
+    A space that was told to trade coins only is not given stocks.
+    """
+    return (
+        m.idle_money == "core" and m.venue == "simulated" and any(k != "crypto" for k in m.markets)
+    )

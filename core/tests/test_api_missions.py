@@ -22,12 +22,12 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 
 def wait(client: TestClient, mission_id: str) -> dict[str, Any]:
-    deadline = time.monotonic() + 180
+    deadline = time.monotonic() + 180  # a busy computer is not a failure
     while time.monotonic() < deadline:
         now: dict[str, Any] = client.get(f"/api/v1/missions/{mission_id}").json()
         if now["live"] is None and now["cycles"]:
             return now
-        time.sleep(0.3)  # the API answers at most 240 requests a minute
+        time.sleep(0.5)  # the API refuses more than 240 requests a minute
     raise AssertionError("the round did not finish")
 
 

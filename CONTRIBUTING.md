@@ -7,8 +7,8 @@ Thanks for looking. Bug reports, strategies, data sources, translations and code
 You need [uv](https://docs.astral.sh/uv/) and Node 22.
 
 ```bash
-git clone https://github.com/ara-mkr/quAIntitative.git
-cd quAIntitative
+git clone https://github.com/ara-mkr/Skaith.git
+cd Skaith
 (cd core && uv sync && uv run pytest -n auto)
 (cd web && npm ci)
 ```

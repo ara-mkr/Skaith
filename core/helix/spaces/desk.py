@@ -37,6 +37,7 @@ from helix.research.strategy import Decision, SpecStrategy, StrategyState
 from helix.risk.engine import RiskEngine
 from helix.risk.kill_switch import KillSwitch
 from helix.risk.limits import RiskLimits, RiskState
+from helix.spaces.booking import book_fill
 from helix.spaces.venue import OrderState, Venue, VenueError, VenueId
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,7 @@ _ASK_AGAIN = timedelta(minutes=1)
 _JUMP_PATIENCE = timedelta(minutes=30)  # how long a move that looks like a split waits for the list
 _POINT_EVERY = timedelta(minutes=5)
 SOLD_BY_USER = "Sold to cash by you"
+_BROKER_ROOM = 0.995  # a market order can cost a little more than the last price
 _MAX_FILLS = 1000
 _MAX_EVENTS = 300
 _RETRYABLE = {"stale_data", "order_rate_limit_exceeded", "max_daily_loss_exceeded"}
@@ -81,7 +83,7 @@ class SpaceLimits(BaseModel):
 
 class CreateSpace(BaseModel):
     name: str = Field(min_length=1, max_length=60)
-    capital: float = Field(default=10_000.0, ge=10.0, le=10_000_000.0)
+    capital: float = Field(default=10_000.0, ge=1.0, le=10_000_000.0)
     limits: SpaceLimits = Field(default_factory=SpaceLimits)
     venue: Literal["simulated", "broker_paper"] = "simulated"
 
@@ -245,6 +247,7 @@ class PaperDesk:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.ledgers: Callable[[], list[Ledger]] = list
+        self.promised: Callable[[VenueId], float] = lambda _v: 0.0  # idle cash of the AI spaces
         self.after_tick: list[Callable[[datetime], None]] = []
         self.last_tick: datetime | None = None
         self.last_error = ""
@@ -256,8 +259,6 @@ class PaperDesk:
                     self._spaces[space.id] = space
                 except (OSError, ValueError):
                     logger.exception("Space file %s could not be read and was left alone", path)
-
-    # Reading -------------------------------------------------------------------------------
 
     def _save(self, space: Space) -> None:
         atomic_write_text(self.dir / f"{space.id}.json", space.model_dump_json())
@@ -275,8 +276,6 @@ class PaperDesk:
         with self._lock:
             rows = sorted(self._spaces.values(), key=lambda s: s.created_at)
             return [s.model_copy(deep=True) for s in rows]
-
-    # User actions --------------------------------------------------------------------------
 
     def create(
         self,
@@ -296,9 +295,9 @@ class PaperDesk:
         if where != "simulated":
             if spec.crypto:
                 raise ValueError("Only stock and ETF strategies can use the broker account for now")
-            free = self._venue(where).account().cash - self._reserved(where)
-            if body.capital > free:
-                raise ValueError(f"The broker account has ${max(free, 0):,.0f} free")
+            free = self.free_cash(where)
+            if body.capital > free + 0.005:
+                raise ValueError(f"The broker account has ${max(free, 0):,.2f} free")
         space = Space(
             id=f"sp-{uuid.uuid4().hex[:10]}",
             name=body.name.strip(),
@@ -329,15 +328,33 @@ class PaperDesk:
         self._record("space_created", space, {"capital": body.capital})
         return space.model_copy(deep=True)
 
+    def broker(self, where: VenueId) -> Venue:
+        """The connected account, for checks before any money moves."""
+        return self._venue(where)
+
+    def free_cash(self, where: VenueId) -> float:
+        """Cash in the broker account that no space holds or was promised."""
+        return self._venue(where).account().cash - self.reserved(where)
+
+    def positions_at(self, where: VenueId) -> dict[str, float]:
+        """Shares the spaces hold in one broker account."""
+        book: dict[str, float] = {}
+        for s in self.list_spaces():
+            if s.venue == where:
+                for symbol, h in s.holdings.items():
+                    book[symbol] = book.get(symbol, 0.0) + h.quantity
+        return book
+
     def _venue(self, where: VenueId) -> Venue:
         if self._venues is None:
             raise ValueError("No broker account is connected")
         return self._venues(where)
 
-    def _reserved(self, where: VenueId) -> float:
+    def reserved(self, where: VenueId) -> float:
         """Broker cash already promised to other spaces."""
         with self._lock:
-            return sum(s.cash for s in self._spaces.values() if s.venue == where)
+            held = sum(s.cash for s in self._spaces.values() if s.venue == where)
+        return held + self.promised(where)  # outside the lock: the AI spaces have their own
 
     def pause(self, space_id: str) -> Space:
         """Stop making decisions. Holdings stay, and waiting orders are cancelled."""
@@ -453,8 +470,6 @@ class PaperDesk:
                 self._save_totals()
         self._record("space_removed", space, {"final_equity": round(space.value(), 2)})
 
-    # The loop ------------------------------------------------------------------------------
-
     def start(self, interval_seconds: float = 30.0) -> None:
         """Run `tick` in the background until `stop`."""
         if self._thread is not None:
@@ -541,9 +556,15 @@ class PaperDesk:
         quote = self._fresh_quote(symbol, self._clock())
         return quote.price if quote else None
 
-    def _fresh_quote(self, symbol: str, now: datetime) -> Quote | None:
+    def recent_quote(self, symbol: str, max_age: timedelta) -> Quote | None:
+        """Newest quote, asking the feed again when the last answer is older than `max_age`."""
+        return self._fresh_quote(symbol, self._clock(), max_age)
+
+    def _fresh_quote(
+        self, symbol: str, now: datetime, max_age: timedelta = _QUOTE_TTL
+    ) -> Quote | None:
         cached = self._quotes.get(symbol)
-        if cached and now - cached[0] < _QUOTE_TTL:
+        if cached and now - cached[0] < max_age:
             return cached[1]
         if cached and not market_is_open(symbol, now) and not market_is_open(symbol, cached[0]):
             return cached[1]  # closed then and closed now: nothing to refetch
@@ -554,8 +575,6 @@ class PaperDesk:
             return None
         self._quotes[symbol] = (now, quote)
         return quote
-
-    # Splits and dividends ------------------------------------------------------------------
 
     def actions_of(
         self, symbol: str, now: datetime, price: float, last: float | None
@@ -646,8 +665,6 @@ class PaperDesk:
                 space.log(now, "warning", f"{symbol}: no split was found, so {move:+.0%} is real")
                 out[symbol] = quote
         return out
-
-    # Marking and breakers ------------------------------------------------------------------
 
     def _mark(self, space: Space, quotes: dict[str, Quote], bars: Any, now: datetime) -> None:
         for symbol in {*space.holdings, space.spec.benchmark}:
@@ -748,8 +765,6 @@ class PaperDesk:
             if not any(o.symbol == s and o.side == "sell" for o in working)
         ]
 
-    # Deciding ------------------------------------------------------------------------------
-
     def _decide(self, space: Space, panel: Any, now: datetime) -> None:
         """Run the strategy over every bar closed since the last look, then queue trades."""
         times: list[datetime] = panel.timestamps
@@ -826,8 +841,6 @@ class PaperDesk:
             },
         )
 
-    # Filling -------------------------------------------------------------------------------
-
     def _fill_orders(self, space: Space, quotes: dict[str, Quote], now: datetime) -> None:
         halted = self.kill_switch.is_halted()
         waiting: list[PendingOrder] = []
@@ -855,7 +868,8 @@ class PaperDesk:
             else:
                 # An overnight gap can make the planned size unaffordable; trim before judging it.
                 # The hair less keeps rounding from pushing it over the largest order.
-                affordable = max(space.cash, 0.0) / quote.price * (1 - 1e-12)
+                room = 1 - 1e-12 if space.venue == "simulated" else _BROKER_ROOM
+                affordable = max(space.cash, 0.0) / quote.price * room
                 order.quantity = min(order.quantity, affordable)
                 if order.quantity * quote.price < 1.0:
                     space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
@@ -866,9 +880,11 @@ class PaperDesk:
                         waiting.append(order)
                     continue
                 if verdict not in _RETRYABLE:
-                    space.log(now, "warning", f"{order.symbol} buy refused: {_words(verdict)}")
+                    space.log(
+                        now, "warning", f"{order.symbol} buy refused: {refusal_words(verdict)}"
+                    )
                     continue
-                order.note = f"Held back: {_words(verdict)}"
+                order.note = f"Held back: {refusal_words(verdict)}"
             waiting.append(order)
         space.orders = waiting
 
@@ -1058,48 +1074,31 @@ class PaperDesk:
         at_broker: bool = False,
     ) -> None:
         """Book a fill. Broker fills already include the spread in their price."""
-        model = cost_model_for(space.spec)
         space.prices[order.symbol] = price
-        side = OrderSide.BUY if order.side == "buy" else OrderSide.SELL
-
-        def cost_of(quantity: float) -> float:
-            if at_broker:
-                return 0.0
-            return model.compute_fill_costs(
-                side=side, quantity=quantity, price=price, is_maker=False
-            ).total
-
         held = space.holdings.get(order.symbol)
-        quantity, realized = order.quantity, None
-        if side is OrderSide.BUY:
-            needed = quantity * price + cost_of(quantity)
-            if needed > space.cash and not at_broker:
-                quantity *= max(space.cash, 0.0) / needed
-            if quantity * price < 1.0:
+        booked = book_fill(
+            OrderSide.BUY if order.side == "buy" else OrderSide.SELL,
+            order.quantity,
+            price,
+            cash=space.cash,
+            held=held.quantity if held else 0.0,
+            average=held.average_price if held else 0.0,
+            costs=None if at_broker else cost_model_for(space.spec),
+        )
+        if booked is None:
+            if order.side == "buy":
                 space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
-                return
-            cost = cost_of(quantity)
-            space.cash -= quantity * price + cost
-            old_q = held.quantity if held else 0.0
-            old_avg = held.average_price if held else 0.0
-            total = old_q + quantity
+            return
+        quantity, cost, realized = booked.quantity, booked.cost, booked.realized
+        space.cash = booked.cash
+        if booked.held > 0:
             space.holdings[order.symbol] = Holding(
-                quantity=total,
-                average_price=(old_q * old_avg + quantity * price) / total,
+                quantity=booked.held,
+                average_price=booked.average,
                 opened_at=held.opened_at if held else now,
             )
         else:
-            if held is None:
-                return
-            quantity = min(quantity, held.quantity)
-            cost = cost_of(quantity)
-            space.cash += quantity * price - cost
-            realized = (price - held.average_price) * quantity - cost
-            left = held.quantity - quantity
-            if left * price < 0.01:
-                del space.holdings[order.symbol]
-            else:
-                space.holdings[order.symbol] = held.model_copy(update={"quantity": left})
+            space.holdings.pop(order.symbol, None)
         fill = SpaceFill(
             id=order.id,
             symbol=order.symbol,
@@ -1140,8 +1139,6 @@ class PaperDesk:
                 "venue": space.venue,
             },
         )
-
-    # Records -------------------------------------------------------------------------------
 
     def _record(self, action: str, space: Space, payload: dict[str, object]) -> None:
         self.audit.append(
@@ -1306,7 +1303,8 @@ def _combine(spaces: list[Ledger]) -> list[dict[str, Any]]:
     return out
 
 
-def _words(code: str) -> str:
+def refusal_words(code: str) -> str:
+    """A risk-engine code in plain words."""
     return {
         "max_daily_loss_exceeded": "the desk has hit its daily loss limit",
         "max_drawdown_exceeded": "the desk has hit its drawdown limit",

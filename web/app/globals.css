@@ -1,38 +1,84 @@
 @import "tailwindcss";
 
-/* Petrol slate surfaces. */
+/* The tokens in docs/UI_UX_PLAN.md section 3. Green means gain or go, red means loss or destroy. */
 :root {
   color-scheme: dark;
-  --ground: #0f181d;
-  --panel: #141f25;
-  --raised: #1b2931;
-  --line: #273740;
-  --line-strong: #3a4d58;
-  --ink: #e9eff1;
-  --soft: #b3c1c7;
-  --muted: #8b9ca4;
-  --strategy: #4a9bf0;
-  --up: #2fae8f;
-  --down: #e96f6b;
+  --sidebar: #080a09;
+  --ground: #0b0e0d;
+  --panel: #111514;
+  --raised: #171c1a;
+  --overlay: #1c2220;
+  --line: #1f2623;
+  --line-strong: #313b37;
+  --ink: #e8ecea;
+  --soft: #aab3ae;
+  --muted: #838d88;
+  --brand: #12b374;
+  --on-brand: #03140d;
+  --down: #f0716c;
+  --warn: #e3a54a;
   --seal: #d9b45b;
-  --warn: #e8a33d;
+  --series-1: #6aa5d8;
+  --series-2: #9887ef;
+  --up: var(--brand);
+  --strategy: var(--ink);
+  /* Height of a table row. */
+  --row: 32px;
+}
+
+/* Choices made in Settings, under Appearance. */
+[data-density="compact"] {
+  --row: 28px;
+}
+[data-density="comfortable"] {
+  --row: 36px;
+}
+[data-colours="blue-orange"] {
+  --up: #4c9ffe;
+  --down: #f59e42;
 }
 
 @theme inline {
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar: var(--sidebar);
   --color-ground: var(--ground);
   --color-panel: var(--panel);
   --color-raised: var(--raised);
+  --color-overlay: var(--overlay);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-strategy: var(--strategy);
   --color-up: var(--up);
   --color-down: var(--down);
   --color-seal: var(--seal);
   --color-warn: var(--warn);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+
+  /* The whole type scale. Tailwind's default sizes are removed so nothing else can creep back in. */
+  --text-*: initial;
+  --text-axis: 11px;
+  --text-axis--line-height: 14px;
+  --text-meta: 12px;
+  --text-meta--line-height: 16px;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-section: 15px;
+  --text-section--line-height: 20px;
+  --text-figure: 24px;
+  --text-figure--line-height: 28px;
+  --text-hero: 40px;
+  --text-hero--line-height: 44px;
+}
+
+::selection {
+  background: #08704c;
+  color: #fff;
 }
 
 html,
@@ -44,8 +90,8 @@ body {
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 20px;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
@@ -60,9 +106,13 @@ body {
   font-stretch: 88%;
 }
 
-:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--ink);
+:is(a, button, input, select, textarea, summary, svg, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+/* Rows in a menu touch, so their ring goes inside. */
+[data-item]:focus-visible {
+  outline-offset: -2px;
 }
 
 * {
@@ -70,9 +120,43 @@ body {
   scrollbar-color: var(--line-strong) transparent;
 }
 
-button:not(:disabled),
+/* A desktop app: the arrow cursor everywhere but links and text, and chrome that cannot be selected. */
+nav,
+header,
+button,
+summary,
+[role="group"],
+[role="menu"],
+[role="listbox"] {
+  user-select: none;
+}
 summary {
-  cursor: pointer;
+  cursor: default;
+}
+
+/* The Mac window's own buttons sit in the top left corner, over the sidebar, or over sidebar and toolbar when it is a rail. */
+[data-window="mac"] .window-brand {
+  display: none;
+}
+[data-window="mac"] .window-toolbar {
+  padding-left: 32px;
+}
+[data-window="mac"] .window-corner-small {
+  margin-right: -1px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* Status is a small dot and a word. Set the dot's colour with [--dot:…]. */
+.dot::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: var(--dot, var(--muted));
+  vertical-align: 0.1em;
 }
 
 /* The seal: data nobody has looked at yet. */
@@ -104,13 +188,20 @@ summary {
 .unseal {
   animation: unseal 900ms cubic-bezier(0.65, 0, 0.2, 1) both;
 }
-@keyframes working {
-  50% {
-    opacity: 0.35;
+/* Nothing for the first 200ms, so a quick load never flashes a skeleton. */
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
   }
 }
-.working {
-  animation: working 1.4s ease-in-out infinite;
+.skeleton-in {
+  animation: skeleton-in 120ms ease-out 200ms both;
+}
+[data-motion="none"] *,
+[data-motion="none"] *::before,
+[data-motion="none"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

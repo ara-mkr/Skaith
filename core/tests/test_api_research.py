@@ -38,7 +38,7 @@ def finish(client: TestClient, job: dict[str, Any]) -> dict[str, Any]:
         if now["status"] in {"done", "failed", "cancelled"}:
             assert now["status"] == "done", now["error"]
             return now
-        time.sleep(0.05)
+        time.sleep(0.5)  # the API refuses more than 240 requests a minute
     raise AssertionError("job did not finish")
 
 

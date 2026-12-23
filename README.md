@@ -1,104 +1,204 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="desktop/brand/wordmark-dark.svg">
-  <img src="desktop/brand/wordmark-light.svg" width="340" alt="quAIntitative">
+  <img src="desktop/brand/wordmark-light.svg" width="300" alt="Skaith">
 </picture>
 
-Give an AI a little money and one job: grow it. It writes trading strategies, tests them on decades of real prices and
-trades the ones that hold up. If it loses the money, it is shut down for good. It runs on your own computer, uses real
-market prices and needs no account to start.
+### Give an AI a little money and one job: grow it.
 
-Most strategies that look good in a backtest are luck. The app spends its effort trying to prove a strategy wrong, and
-says so plainly when it succeeds. An AI that finds nothing good enough keeps its money in cash.
+It writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks.<br>
+If it loses the money, it is shut down for good.
 
-![One round of an AI space: what the model expected, which strategy passed, and every idea it was tested against](docs/images/ai-space.jpg)
+[Does it work?](#does-it-work) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
 
-## Get it
+Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, practice or real money &nbsp;·&nbsp; No account needed
 
-Download the newest version from [Releases](https://github.com/ara-mkr/quAIntitative/releases/latest).
+<img src="docs/images/report.jpg" width="900" alt="A strategy report: it passes every check, is compared with holding the market, and the newest data is still sealed">
 
-**Mac (Apple silicon).** Open the `.dmg` and drag quAIntitative to Applications. The app is not signed with an Apple developer
-certificate, so macOS stops it the first time. Try to open it once, then go to System Settings, Privacy & Security, and press
-Open Anyway.
+</div>
 
-**Ubuntu, Debian and relatives (x64).** Download the `.deb`, then:
+Most strategies that look good in a backtest are luck. Skaith puts each one through up to thirteen checks before it gets any
+money, and shows you which ones it failed. When nothing passes, the money stays in cash.
 
-```bash
-sudo apt install ./quAIntitative-linux-x86_64.deb
-```
+## Does it work?
 
-**Other Linux (x64).** Unpack the `.tar.gz` and start `quAIntitative/quAIntitative`.
+**Not so far.** Without AI it did worse than just holding the market. With AI, the first test shows no clear gain, and a bigger one
+is still running.
 
-Everything it stores is in one folder: `~/Library/Application Support/quAIntitative` on a Mac and `~/.local/share/quAIntitative` on
-Linux. If you used the app when it was called Helix, it keeps using that folder.
+### Without AI
 
-Spaces trade only while the app is open. For round-the-clock running, use the server setup in
-[docs/RUNBOOK.md](docs/RUNBOOK.md). To build the app yourself, run `./desktop/build.sh`.
+We ran 60 simulated $1,000 spaces through the past. They started between 2004 and 2024 and ran for up to two years each. The
+rules for judging them were set before we saw a result.
 
-## What it does
+| | Skaith without AI | Holding a US stock fund (SPY) |
+|---|---|---|
+| Growth a year | 3.6% | 10.3% |
+| Worst fall, all spaces averaged | 16% | 55% |
 
-**AI spaces.** Start one with $50 to $250,000 of simulated money and choose who runs it. Every round works like this:
+- **It rarely won.** 44 of the 60 made money, but only 8 beat the fund.
+- **The smaller falls came mostly from sitting in cash,** typically with 78% of the money. A plain mix of 30% stock fund and 70%
+  US Treasury bills had the same daily risk and grew 4.6% a year. The worst single space fell 20%.
+- **Random picks did as well.** On 30 of those start dates, choosing strategies at random did no worse than the checks did.
+- **Passing the checks predicted little.** Over the next year, 20% of the strategies that passed beat the market, and so did 22% of
+  those that failed.
 
-1. The models read the markets, their own past results and the lessons from earlier losses, and write strategies as
-   exact rules.
-2. In each market those compete with published strategies and generated ones, on the earlier part of history only.
-3. First place gets a full report. If it fails, up to three reasoned runners-up get one too. The models may veto a
-   strategy that passed. They cannot let through one that failed.
-4. Survivors share the money by risk. With none, the money stays in cash. You see the simulated odds of being shut down,
-   losing and doubling, with half of the past gain taken off.
-5. A strategy that hits its loss limit is sold, reviewed and never used in that space again.
+Two flaws in the test itself: it used the app from before the bugs it uncovered were fixed, and in seven of the 60 spaces one part of
+the books went below zero cash, although no space as a whole spent more than it had. Without those seven the answer is the same.
 
-It never borrows, so the worst case is losing the money it was given. At its floor (10% of the start unless you change
-it) everything is sold and it cannot be restarted. Run several with different models to compare them.
+### With AI
 
-**Any model, or two at once.** Claude, OpenAI, Gemini, OpenRouter, a Claude or ChatGPT subscription through the
-company's own app, or a free model on your computer through Ollama. Connect a second one and both answer every question
-separately before the lead merges the answers. In an AI space each writes its own strategies.
+We asked AI models for strategies as if it were the end of 2012, 2016, 2019 and 2022, with names and dates hidden. Then we followed
+each idea for a year.
 
-**Research.** Eight published strategies with textbook settings, an editor for your own, and an automatic search. Every
-test runs on dividend-adjusted daily prices going back as far as 1993, with fees, spread and market impact, and produces
-a report with up to thirteen checks: is it better than just holding the market, does it survive double costs, does it survive
-trading a day late, does it survive small changes to its settings, does the timing beat random timing, and so on.
+| Who wrote the ideas | Ideas | Beat holding the market |
+|---|---|---|
+| The app, without AI | 279 | 7% |
+| ChatGPT, cheaper model | 136 | 18% |
+| ChatGPT, stronger model | 124 | 13% |
+| Qwen 4B, free on your own computer | 22 | 55% |
 
-**The seal.** The newest fifth of history is locked away the first time you study a set of symbols. No report, search or
-AI answer can read it. You can open it once per strategy, which is the closest thing to a fair test of the future.
+- **By the rule we set beforehand, the cheaper ChatGPT and Qwen did better than no AI.** But they also kept more of the money
+  invested, in four years that were all good for shares.
+- **Allowing for that, ChatGPT was no better.** We added this check after seeing the scores. Qwen's ideas were all "hold
+  everything", and none passed the app's checks.
+- **The checks didn't pick the winners here either.** Of the 63 ChatGPT ideas that passed, one beat the market.
 
-**Copilot.** Describe an idea in plain words. It becomes exact rules, gets tested, and you get the answer. A simpler built-in
-assistant takes over when no model is connected. It can only do research. Any figure it states that is not in a test result is flagged.
+Four years is little evidence. Whole spaces run by ChatGPT are being tested now, and that result will be added here, whatever it is.
 
-**Single-strategy spaces.** Give one strategy its own money and a loss limit, and it runs forward on real prices. You are told when it gains or
-loses. When it hits its limit it sells everything and stops. A review then works out what went wrong, whether the loss was
-normal for that strategy, and tests possible fixes. It cannot restart before that review is done.
+## Download
 
-**Your broker.** Single-strategy spaces can trade in your own Alpaca paper account, and with real money after passing every condition below.
+Get the newest version from **[Releases](https://github.com/ara-mkr/Skaith/releases/latest)**.
+
+| System | File | Install |
+|---|---|---|
+| Mac (Apple silicon) | `.dmg` | Open it and drag the app to Applications. |
+| Windows 10 and 11 (x64) | `-setup.exe` | Run it. It installs for you alone and needs no administrator. |
+| Ubuntu, Debian and relatives (x64) | `.deb` | `sudo apt install ./Skaith-linux-x86_64.deb` |
+| Other Linux (x64) | `.tar.gz` | Unpack it and start `Skaith/Skaith`. |
+
+Version 1.1.0 was built before the rename, so its files are still called `quAIntitative`, and it has no Windows file.
+
+**First start on a Mac.** The app is not signed with an Apple developer certificate, so macOS stops it once. Try to open it,
+then go to **System Settings → Privacy & Security** and press **Open Anyway**.
+
+**First start on Windows.** The installer is not signed either, so Windows may say it protected your PC. Press **More info**, then
+**Run anyway**.
+
+Everything it stores is in one folder: `~/Library/Application Support/Skaith` on a Mac, `%LOCALAPPDATA%\Skaith` on Windows and
+`~/.local/share/Skaith` on Linux. Uninstalling leaves that folder in place.
+
+## How to use it
+
+**1. Test a strategy.** Open **Research** and press **Test** on one of the published strategies. No account or API key is
+needed. You get a report that shows which checks it passed, which it failed, and why.
+
+**2. Give it money.** On a report that you like, press **Start a space**. It now trades that simulated money on real prices,
+inside a loss limit you choose.
+
+**3. Connect an AI.** In **Settings**, add a model: Claude, OpenAI, Gemini or OpenRouter with a key, a Claude or ChatGPT
+subscription through the company's own app, or a free local model through Ollama.
+
+**4. Start an AI space.** Give it $2 to $250,000, pick who runs it, and watch what it does with it. Start with practice money. Real
+money is possible too, at your own risk.
+
+Spaces trade only while the app is open. For round-the-clock running, use the [server setup](docs/RUNBOOK.md).
+
+## Features
+
+<img src="docs/images/research.jpg" width="900" alt="The Research screen with eight published strategies, each graded from Strong to Does not hold up">
+
+### AI spaces
+
+- The models read the markets, their own past results and the lessons from earlier losses, then write strategies as exact rules.
+- Their ideas compete against published and generated ones, on the earlier part of history only.
+- A model may veto a strategy that passed. It cannot let through one that failed.
+- Survivors share the money by risk. With none, it stays in cash.
+- You see the simulated odds of being shut down, losing and doubling.
+- It never borrows. At its floor, 10% of the start unless you change it, everything is sold and it cannot be restarted.
+- Connect two models and each writes its own strategies.
+
+### Research
+
+- Eight published strategies with textbook settings, plus an editor for your own.
+- An automatic search that charges itself for every idea it tries.
+- Dividend-adjusted daily prices going back as far as 1993, with fees, spread and market impact.
+- Up to thirteen checks: beating the market, surviving double costs, a day's delay, changed settings, random timing and more.
+- **The seal.** The newest fifth of history is locked away. You can open it once per strategy.
+
+### Spaces
+
+<img src="docs/images/space.jpg" width="900" alt="A space trading simulated money, with its loss limits, holdings, rules and log">
+
+- One strategy, its own money, its own loss limit.
+- You are told when it gains or loses. At its limit it sells everything and stops.
+- A review then works out what went wrong and tests fixes. It cannot restart before that.
+
+### Trade by hand
+
+- Buy and sell simulated money yourself, at real prices. You are warned before a risky order.
+- You get feedback on each closed trade and on your habits.
+- A coach can answer, draw the important lines on the chart and talk with you. It cannot send an order. See [the coach](docs/COACH.md).
+
+### Also in the app
+
+- **Copilot.** Describe an idea in plain words. It becomes exact rules and gets tested. Figures that are not in a test result are flagged.
+- **Charts** with moving averages, Bollinger bands, VWAP, RSI and MACD.
+- **Activity log** of what happened and why.
+- **Search or ask** from anywhere with ⌘K, or Ctrl K on Windows and Linux.
+- **Stop trading**, one button, always on screen.
+- **Your broker.** Single-strategy spaces can trade in your own Alpaca paper account.
 
 ## Real money
 
-Off by default, and never for an AI space as a whole. A strategy that proved itself inside one can take the same route as
-any other. To open one real-money space, all of this must be true, checked from recorded facts:
+Off by default. It always needs `HELIX_MODE=live`, separate real-money keys, a passcode and a typed sentence.
 
-- It passed on the sealed data with a Sharpe of at least 1.0, and is not explained by luck or by trying many ideas.
-- It ran for 30 trading days on paper, inside the range its backtest predicted, without ever hitting its loss limit.
-- `HELIX_MODE=live` is set in the settings file, separate real-money keys are saved, and a passcode is set.
-- You type the confirmation sentence and the passcode.
+**An AI space** can trade your own money at your own risk. You accept that risk each time you start one. It can only use the
+amount you give it, and at its floor it sells everything and is shut down for good. A sudden fall can take it below that floor
+before it can sell. It is not proven to make money: see the trial above.
 
-It starts with at most a tenth of the account, never uses leverage, never restarts itself, and only stocks and ETFs are
-supported. Your money stays at the broker. Create keys that can trade but cannot withdraw.
+**A single strategy** has to prove itself first. All of this must be true, checked from recorded facts:
 
-**No software can promise profits, and this one does not.** You can lose money, including with a strategy that passes every
-check. None of this is financial advice.
+- The strategy passed on the sealed data with a Sharpe of at least 1.0, and is not explained by luck or by trying many ideas.
+- It ran for 30 trading days on paper, inside the range its backtest predicted, without hitting its loss limit.
 
-## Develop
+It starts with at most a tenth of the account. Neither kind borrows, restarts itself or trades anything but stocks and ETFs.
+Your money stays at the broker. Create keys that can trade but cannot withdraw.
+
+> [!WARNING]
+> No software can promise profits, and this one does not. You can lose money, including with a strategy that passes every
+> check. This is research software, not financial advice, and its authors are not investment advisers.
+
+## Build from source
+
+You need [uv](https://docs.astral.sh/uv/) and Node 22.
 
 ```bash
-cd core && uv sync && uv run pytest -n auto      # engine and API
-cd web && npm ci && npm run dev                  # interface on :3000
-uv run --project core uvicorn helix.api.main:app --app-dir core --port 8000
-docker compose up --build                        # everything, as a server
+git clone https://github.com/ara-mkr/Skaith.git && cd Skaith
+(cd core && uv sync) && (cd web && npm ci)
 ```
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how it fits together, [docs/STRATEGIES.md](docs/STRATEGIES.md) for
-current results, [docs/SECURITY.md](docs/SECURITY.md) for the protections, and [AGENTS.md](AGENTS.md) for the rules every
-change must follow.
+Run the engine and the interface in two terminals, then open `http://localhost:3000`:
+
+```bash
+uv run --project core uvicorn helix.api.main:app --app-dir core --port 8000
+```
+
+```bash
+npm --prefix web run dev
+```
+
+`docker compose up --build` runs everything as a server, and `./desktop/build.sh` builds the desktop app.
+On Windows, run that from Git Bash with [Inno Setup](https://jrsoftware.org/isinfo.php) installed.
+`helix` is the project's first name and still the name of the Python package.
+
+| Folder | What is in it |
+|---|---|
+| `core/` | The engine and API (Python) |
+| `web/` | The interface (Next.js) |
+| `desktop/` | The Mac, Windows and Linux app, and the brand files |
+| `deploy/` | Server setup |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [strategy results](docs/STRATEGIES.md), [security](docs/SECURITY.md) and more |
 
 ## Free, and staying free
 
@@ -106,6 +206,4 @@ The whole app is open source under the [MIT license](LICENSE). A paid cloud vers
 [planned](docs/PRICING.md). It will not take anything away from this one.
 
 Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md). Found a security problem? See [SECURITY.md](SECURITY.md).
-
-This is research software, not financial advice, and its authors are not investment advisers. It is not affiliated with any exchange,
-broker, data source or AI company it connects to.
+Skaith is not affiliated with any exchange, broker, data source or AI company it connects to.

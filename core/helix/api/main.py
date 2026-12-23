@@ -28,6 +28,7 @@ from helix.ai.local_discovery import detect_cli_subscriptions, discover_local_mo
 from helix.ai.providers.base import LLMProvider
 from helix.ai.quant_playbook import serialize_playbook
 from helix.api.auth import create_session_token, verify_password, verify_totp
+from helix.api.hand_routes import router as hand_router
 from helix.api.routes import require_passcode, router
 from helix.api.secrets_store import (
     EncryptedSettingsStore,
@@ -42,6 +43,7 @@ from helix.api.state import (
     build_watchlist,
     is_risk_loosened,
 )
+from helix.api.voice_routes import router as voice_router
 from helix.audit import AuditCategory, AuditLog
 from helix.config import HelixMode, Settings, get_settings
 from helix.data.history import normalize_symbol
@@ -146,7 +148,6 @@ def check_database(database_url: str) -> DatabaseHealth:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """Construct the FastAPI app using provided or environment-loaded settings."""
     base = ensure_secret_key(settings or get_settings())
     resolved = with_stored_secrets(base, MANAGED_SECRET_KEYS)
     svc = Services(resolved)
@@ -155,7 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logging.basicConfig(level=getattr(logging, resolved.helix_log_level, logging.INFO))
         logger.info(
-            "Starting quAIntitative API version=%s mode=%s features=%s",
+            "Starting Skaith API version=%s mode=%s features=%s",
             __version__,
             resolved.helix_mode,
             resolved.feature_flags(),
@@ -165,10 +166,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             svc.stop()
-        logger.info("Shutting down quAIntitative API")
+        logger.info("Shutting down Skaith API")
 
     app = FastAPI(
-        title="quAIntitative API",
+        title="Skaith API",
         version=__version__,
         description=(
             "Self-hosted AI quant trading system. Default mode is paper; "
@@ -189,6 +190,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved
     app.state.services = svc
     app.include_router(router)
+    app.include_router(hand_router)
+    app.include_router(voice_router)
 
     def _audit(cfg: Settings) -> AuditLog:
         return AuditLog(cfg.helix_data_dir)
@@ -230,8 +233,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Halt all new trading. With `flatten`, also queue the sale of every holding."""
         return svc.kill_switch.trigger(
             body.reason,
-            cancel_all_fn=svc.desk.cancel_waiting,
-            flatten_fn=svc.desk.liquidate_all,
+            cancel_all_fn=lambda: svc.desk.cancel_waiting() + svc.hand.cancel_waiting(),
+            flatten_fn=lambda: svc.desk.liquidate_all() + svc.hand.sell_everything(),
             flatten=body.flatten,
         )
 
@@ -369,6 +372,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "mode": cfg.helix_mode,
             "features": cfg.feature_flags(),
             "encrypted_keys": store.configured_flags(MANAGED_SECRET_KEYS),
+            "key_endings": store.endings(MANAGED_SECRET_KEYS),
             "ai": svc.ai_status(),
             "notify": svc.preferences.current.notify.model_dump(),
             "passcode_set": svc.passcode.is_set,

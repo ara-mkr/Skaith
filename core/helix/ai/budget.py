@@ -26,8 +26,6 @@ class BudgetExceededError(RuntimeError):
 
 
 class CostRecord(BaseModel):
-    """Single logged LLM spend record."""
-
     timestamp: datetime
     provider: str
     model: str
@@ -57,8 +55,6 @@ def response_cost(resp: LLMResponse) -> float:
 
 
 class BudgetTracker:
-    """Enforces daily USD cap and reports spend breakdown per provider."""
-
     def __init__(self, daily_budget_usd: float = 5.0) -> None:
         self.daily_budget_usd = max(0.0, daily_budget_usd)
         self._records: list[CostRecord] = []

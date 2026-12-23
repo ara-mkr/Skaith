@@ -1,0 +1,89 @@
+title: Skaith
+about: AI writes trading strategies. Skaith tests them on real prices and runs the ones that pass its checks. Free, open source, on your own computer.
+class: home
+scripts: data.js story.js logo.js
+
+<section class="story" id="top" aria-label="What it does">
+        <div class="stage">
+      <canvas aria-hidden="true"></canvas>
+      <div class="marks" aria-hidden="true"></div>
+      <div class="tag" aria-hidden="true"></div>
+      <div class="scene on"><div class="wrap">
+        <h1>AI trading strategies, tested on real prices</h1>
+        <p>You choose an amount, in practice money or your own. AI writes trading strategies, and the app tests them and runs the ones that pass its checks. If the money falls to a tenth of the start, the AI is shut down.</p>
+        <div class="buttons">
+          <a class="btn fill get" href="https://github.com/ara-mkr/Skaith/releases/latest">Download</a>
+          <a class="btn line source" href="https://github.com/ara-mkr/Skaith">Read the source</a>
+          <button type="button" class="btn line send" hidden>Send to my computer</button>
+        </div>
+        <small>Free and open source, for Mac and Linux. Real money is at your own risk.</small>
+      </div></div>
+      <div class="scene"><div class="wrap">
+        <h2>136,843 days of real prices</h2>
+        <p>Each speck is one day in one of 22 markets, going back to 1993. Green days rose. Pale days fell.</p>
+      </div><img class="poster" data-src="art/still-days.webp" alt="Twenty-two ridges of fine points, one for each market"></div>
+      <div class="scene"><div class="wrap">
+        <h2>118 trading strategies tested</h2>
+        <p>A strategy is a set of rules for when to buy and sell. AI models wrote 17 of these, in green. The rest are published or random, so the AI has something to beat.</p>
+      </div><img class="poster" data-src="art/still-ideas.webp" alt="118 balls of points, 17 of them green"></div>
+      <div class="scene"><div class="wrap">
+        <h2>Eleven selected for a full check</h2>
+        <p>The others are beaten. These go through up to 13 tests that look for signs of luck.</p>
+      </div><img class="poster" data-src="art/still-eleven.webp" alt="Eleven bright balls of points above 107 dim ones"></div>
+      <div class="scene"><div class="wrap">
+        <h2>Two strategies funded</h2>
+        <p>Three passed, and ChatGPT vetoed one. Both survivors are published strategies. None of the AI&rsquo;s own ideas made it this time.</p>
+      </div><img class="poster" data-src="art/still-two.webp" alt="Two large balls of points and a small amber one"></div>
+      <div class="scene explore"><div class="wrap">
+        <h2>Compare the strategies</h2>
+        <div class="picks" role="group" aria-label="How to show the 118 strategies">
+          <button type="button" data-view="map" aria-pressed="true">Risk and growth</button><button type="button" data-view="rank" aria-pressed="false">Ranking</button><button type="button" data-view="market" aria-pressed="false">By market</button><button type="button" data-view="author" aria-pressed="false">By author</button><button type="button" data-view="result" aria-pressed="false">By result</button><button type="button" data-view="space" aria-pressed="false">3D</button><button type="button" data-view="numbers" aria-pressed="false">Numbers</button>
+        </div>
+        <div class="how">
+          <p class="said" aria-live="polite"></p>
+          <div class="sorts" role="group" aria-label="Sort by" hidden><button type="button" data-by="growth" aria-pressed="true">Growth a year</button><button type="button" data-by="fall" aria-pressed="false">Worst fall</button><button type="button" data-by="sharpe" aria-pressed="false">Return for risk</button></div>
+          <label class="turner" hidden>Turn it <input type="range" min="-180" max="180" value="-32"></label>
+        </div>
+      </div><img class="poster" data-src="art/still-map.webp" alt="The 118 strategies by growth and worst fall"></div>
+      <nav class="chapters" aria-label="Story">
+        <button type="button"><span>Overview</span></button><button type="button"><span>The data</span></button><button type="button"><span>118 tested</span></button><button type="button"><span>Eleven checked</span></button><button type="button"><span>Two funded</span></button><button type="button"><span>Compare</span></button><a href="#how">Skip</a>
+      </nav>
+    </div>
+  </section>
+
+  <section class="forms" id="how" aria-labelledby="how-title">
+    <div class="pin">
+      <canvas aria-hidden="true"></canvas>
+      <div class="wrap">
+        <div class="spot"><img src="mark.svg" width="100" height="100" loading="lazy" alt="The Skaith mark: an eye with a candlestick for a pupil"></div>
+        <div class="said-how">
+          <h2 id="how-title">How it works</h2>
+          <ol>
+            <li><b>Choose an amount</b><span>From $2 up. Practice money costs you nothing. With real money you can lose all of it.</span></li>
+            <li><b>Strategies are tested</b><span>Each one runs on real prices. Then the app looks for signs that the winners were luck.</span></li>
+            <li><b>Shutdown at a 90% loss</b><span>If the money falls to a tenth of what you gave it, the AI is shut down for good.</span></li>
+          </ol>
+          <div class="buttons"><a class="btn fill get" href="{GET}">Download</a><a class="btn line" href="how-it-works.html">See a full round</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="shown">
+    <div class="wrap center"><h2>Runs on your own computer</h2><p class="lede">The app tests and trades on your machine, and your records and keys stay there. The AI can run there too, or be one you connect.</p><a class="btn line" href="product.html">Tour the product</a></div>
+    <figure class="photo"><img src="art/laptop.webp" width="2400" height="1350" loading="lazy" alt="A dark laptop with an AI space open, showing a round of ideas ranked by return for risk"></figure>
+  </section>
+
+  <section class="brief"><div class="wrap split">
+    <div class="say"><h2>Passing the checks did not predict returns</h2><p class="lede">Up to 13 tests look for signs of luck. In our trial on 21 years of prices, strategies that passed did no better the next year than ones that failed.</p><a class="btn line" href="checks.html">See every check</a></div>
+    {{CHECKS_SHORT}}
+  </div></section>
+
+  <section class="brief"><div class="wrap split flip">
+    <div class="say"><h2>Holding the market did better</h2><p class="lede">In a trial of 60 spaces without AI, just holding the US market grew almost three times as fast.</p><a class="btn line" href="results.html">Read the results</a></div>
+    {{TRIAL}}
+  </div></section>
+
+  <section class="brief last"><div class="wrap center"><h2>Free on your own computer</h2><p class="lede">The whole app is free and open source. Cloud plans that keep it going when your laptop is shut are planned.</p>
+    <div class="buttons"><a class="btn fill get" href="{GET}">Download</a><a class="btn line" href="pricing.html">Compare plans</a><button type="button" class="btn line send" hidden>Send to my computer</button></div></div></section>

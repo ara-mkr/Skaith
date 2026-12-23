@@ -1,4 +1,4 @@
-"""Command-line entrypoint for quAIntitative (`helix`)."""
+"""Command-line entrypoint for Skaith (`helix`)."""
 
 from __future__ import annotations
 
@@ -41,10 +41,9 @@ def _split_symbols(raw: str) -> list[str]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the top-level CLI argument parser."""
     parser = argparse.ArgumentParser(
         prog="helix",
-        description="quAIntitative CLI (self-hosted AI quant trading system).",
+        description="Skaith CLI (self-hosted AI quant trading system).",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("version", help="Print the installed version.")
@@ -204,7 +203,6 @@ def _handle_data(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Execute the Helix CLI command and return an exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
 

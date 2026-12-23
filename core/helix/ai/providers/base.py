@@ -1,5 +1,3 @@
-"""Shared LLM provider interface and response types."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -12,16 +10,12 @@ Role = Literal["system", "user", "assistant"]
 
 @dataclass(frozen=True, slots=True)
 class Message:
-    """Single chat message sent to an LLM provider."""
-
     role: Role
     content: str
 
 
 @dataclass(frozen=True, slots=True)
 class LLMResponse:
-    """Structured response metadata returned by any provider adapter."""
-
     provider: str
     model: str
     text: str
@@ -32,8 +26,6 @@ class LLMResponse:
 
 
 class LLMProvider(Protocol):
-    """Thin provider interface implemented by Anthropic, OpenAI, Gemini, and Ollama."""
-
     provider_name: str
     default_model: str
 

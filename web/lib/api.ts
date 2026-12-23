@@ -209,7 +209,13 @@ export interface RunRow {
   checks_passed: number;
   checks_total: number;
   holdout: boolean | null;
+  /** The symbol it is measured against. */
+  benchmark: string;
+  /** Growth of 1, evenly spaced from `seen_from` to `seen_to`. Sealed data is never in it. */
   spark: number[];
+  benchmark_spark: number[];
+  seen_from: string | null;
+  seen_to: string | null;
 }
 export interface CatalogItem {
   id: string;
@@ -365,6 +371,7 @@ export interface AiSpaceRow {
   id: string;
   name: string;
   status: "alive" | "paused" | "cashed_out" | "dead";
+  venue: Venue;
   stage: string;
   capital: number;
   value: number;
@@ -464,6 +471,19 @@ export interface AiSpace extends AiSpaceRow {
   curve: MoneyPoint[];
   live: Cycle | null;
 }
+/** What still stands between an AI space and the user's real account. */
+export interface AiSpaceMoney {
+  checks: LiveReadiness["checks"];
+  ready: boolean;
+  free: number;
+  least: number;
+  phrase: string;
+}
+/** Whether anything that is still going uses the real account. */
+export const usesRealMoney = (d: Overview | null): boolean =>
+  !!d &&
+  (d.space_rows.some((s) => s.venue === "broker_live") ||
+    d.ai_spaces.some((s) => s.venue === "broker_live" && (s.status === "alive" || s.status === "paused" || s.invested > 0)));
 export interface LiveReadiness {
   checks: { id: string; label: string; passed: boolean; detail: string }[];
   ready: boolean;
@@ -472,6 +492,9 @@ export interface LiveReadiness {
 }
 export interface Overview {
   mode: "paper" | "live";
+  version: string;
+  /** The regular US session, holidays and early closes included. */
+  market: { open: boolean; changes_at: string };
   unread: number;
   halted: boolean;
   halt_reason: string;
@@ -517,6 +540,7 @@ export interface Team {
   partner: ModelRef | null;
 }
 export interface AIStatus {
+  assistant: { name: string; chosen: string };
   preference: ModelRef & { partner: ModelRef | null };
   active: { provider: string; model: string };
   providers: {
@@ -561,6 +585,8 @@ export interface RiskLimits {
 export interface AppSettings {
   mode: string;
   encrypted_keys: Record<string, boolean>;
+  /** The last four characters of each saved key. Never of a secret. */
+  key_endings: Record<string, string>;
   features: Record<string, boolean>;
   ai: AIStatus;
   notify: NotifyPrefs;
@@ -595,6 +621,142 @@ export interface WatchRow {
   rvol?: number | null;
   rsi14?: number;
   sparkline?: number[];
+}
+
+// Trading by hand ------------------------------------------------------------------------------
+
+export type Shape = { label: string; why: string } & (
+  | { kind: "level"; price: number; role: "support" | "resistance" | "other" }
+  | { kind: "zone"; top: number; bottom: number; start: number | null }
+  | { kind: "trend_line"; start: number; start_price: number; end: number; end_price: number; extend: boolean }
+  | { kind: "risk_reward"; entry: number; stop: number; target: number }
+  | { kind: "marker"; time: number; price: number; shape: "up" | "down" | "dot" }
+  | { kind: "note"; time: number; price: number }
+);
+export interface Drawing {
+  id: string;
+  symbol: string;
+  author: string;
+  created_at: string;
+  shape: Shape;
+  words: string;
+}
+export interface Ticket {
+  symbol: string;
+  side: "buy" | "sell";
+  quantity: number;
+  stop: number | null;
+  target: number | null;
+}
+export interface TradeWarning {
+  id: string;
+  level: "caution" | "high";
+  title: string;
+  text: string;
+}
+export interface Preview {
+  ticket: Ticket;
+  price: number;
+  value: number;
+  cost: number;
+  account_share: number;
+  loss_at_stop: number | null;
+  gain_at_target: number | null;
+  size_for_small_risk: number | null;
+  problems: string[];
+  warnings: TradeWarning[];
+  market_open: boolean;
+}
+export interface HandPosition {
+  symbol: string;
+  quantity: number;
+  average_price: number;
+  opened_at: string;
+  stop: number | null;
+  target: number | null;
+  price: number;
+  value: number;
+  share: number;
+  pnl: number;
+  pnl_share: number;
+}
+export interface HandTrade {
+  symbol: string;
+  opened_at: string;
+  closed_at: string;
+  quantity: number;
+  entry: number;
+  exit: number;
+  pnl: number;
+  pnl_share: number;
+  stop: number | null;
+  risked: number | null;
+  multiple: number | null;
+  ended_by: "you" | "stop" | "target";
+  warnings: string[];
+}
+export interface FeedbackPoint {
+  id: string;
+  tone: "good" | "bad";
+  title: string;
+  text: string;
+}
+export interface HandFeedback {
+  record: {
+    trades: number;
+    wins: number;
+    win_rate: number;
+    average_win: number;
+    average_loss: number;
+    total: number;
+    per_trade: number;
+    best: number;
+    worst: number;
+  } | null;
+  last: FeedbackPoint[];
+  habits: FeedbackPoint[];
+  note: string;
+}
+export interface HandAccount {
+  started: true;
+  halted: boolean;
+  capital: number;
+  cash: number;
+  value: number;
+  total_return: number;
+  day_pnl: number;
+  positions: HandPosition[];
+  orders: (Ticket & { id: string; note: string; decided_at: string; decision_price: number })[];
+  fills: (Ticket & { id: string; price: number; cost: number; filled_at: string; reason: "you" | "stop" | "target" })[];
+  trades: HandTrade[];
+  events: { at: string; text: string }[];
+  feedback: HandFeedback;
+}
+export interface CoachMessage {
+  id: string;
+  role: "user" | "coach";
+  text: string;
+  status: "working" | "done" | "failed";
+  symbol: string;
+  spoken: boolean;
+  drawings: string[];
+  ticket: { side: "buy" | "sell"; quantity: number | null; stop: number | null; target: number | null } | null;
+  by: string;
+  note: string;
+  created_at: string;
+}
+export interface VoiceState {
+  status: "missing" | "downloading" | "ready" | "failed";
+  done: number;
+  total: number;
+  error: string;
+  possible: boolean;
+  name: string;
+}
+export interface CoachState {
+  name: string;
+  has_ai: boolean;
+  messages: CoachMessage[];
 }
 
 export const fetchBars = (symbol: string, count = 500, timeframe: Timeframe = "1D") =>

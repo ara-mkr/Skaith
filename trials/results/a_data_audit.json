@@ -1,0 +1,680 @@
+{
+ "data_hash": "20e17918056e3db6",
+ "symbols": {
+  "SPY": {
+   "bars": 8531,
+   "first": "1993-01-29",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 62,
+   "zero_volume_days": 0,
+   "largest_move": 0.145,
+   "largest_move_on": "2008-10-13",
+   "dividends": 137,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "QQQ": {
+   "bars": 6989,
+   "first": "1999-03-10",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 38,
+   "zero_volume_days": 0,
+   "largest_move": 0.168,
+   "largest_move_on": "2001-01-03",
+   "dividends": 91,
+   "splits": {
+    "2000-03-20": "2:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "IWM": {
+   "bars": 6681,
+   "first": "2000-05-26",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 19,
+   "zero_volume_days": 0,
+   "largest_move": 0.133,
+   "largest_move_on": "2020-03-16",
+   "dividends": 108,
+   "splits": {
+    "2005-06-09": "2:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "XLB": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 77,
+   "zero_volume_days": 0,
+   "largest_move": 0.141,
+   "largest_move_on": "2008-10-13",
+   "dividends": 112,
+   "splits": {
+    "2025-12-05": "2:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "XLE": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 49,
+   "zero_volume_days": 0,
+   "largest_move": 0.201,
+   "largest_move_on": "2020-03-09",
+   "dividends": 113,
+   "splits": {
+    "2025-12-05": "2:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "XLF": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 98,
+   "zero_volume_days": 0,
+   "largest_move": 0.167,
+   "largest_move_on": "2008-12-01",
+   "dividends": 112,
+   "splits": {
+    "2016-09-19": "1231:1000"
+   },
+   "splits_not_adjusted": []
+  },
+  "XLI": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 68,
+   "zero_volume_days": 1,
+   "largest_move": 0.127,
+   "largest_move_on": "2020-03-24",
+   "dividends": 111,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "XLK": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 78,
+   "zero_volume_days": 0,
+   "largest_move": 0.161,
+   "largest_move_on": "2001-01-03",
+   "dividends": 86,
+   "splits": {
+    "2025-12-05": "2:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "XLP": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 129,
+   "zero_volume_days": 0,
+   "largest_move": 0.094,
+   "largest_move_on": "2020-03-12",
+   "dividends": 112,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "XLU": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 87,
+   "zero_volume_days": 0,
+   "largest_move": 0.128,
+   "largest_move_on": "2020-03-17",
+   "dividends": 113,
+   "splits": {
+    "2025-12-05": "2:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "XLV": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 88,
+   "zero_volume_days": 0,
+   "largest_move": 0.121,
+   "largest_move_on": "2008-10-13",
+   "dividends": 107,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "XLY": {
+   "bars": 7041,
+   "first": "1998-12-22",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 64,
+   "zero_volume_days": 0,
+   "largest_move": 0.127,
+   "largest_move_on": "2020-03-16",
+   "dividends": 112,
+   "splits": {
+    "2025-12-05": "2:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "EFA": {
+   "bars": 6366,
+   "first": "2001-08-27",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 49,
+   "zero_volume_days": 0,
+   "largest_move": 0.159,
+   "largest_move_on": "2008-10-13",
+   "dividends": 48,
+   "splits": {
+    "2005-06-09": "3:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "EEM": {
+   "bars": 5960,
+   "first": "2003-04-14",
+   "last": "2026-12-18",
+   "longest_gap_days": 5,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 40,
+   "zero_volume_days": 0,
+   "largest_move": 0.228,
+   "largest_move_on": "2008-10-13",
+   "dividends": 48,
+   "splits": {
+    "2005-06-09": "3:1",
+    "2008-07-24": "3:1"
+   },
+   "splits_not_adjusted": []
+  },
+  "TLT": {
+   "bars": 6138,
+   "first": "2002-07-30",
+   "last": "2026-12-18",
+   "longest_gap_days": 5,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 30,
+   "zero_volume_days": 0,
+   "largest_move": 0.075,
+   "largest_move_on": "2020-03-20",
+   "dividends": 292,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "IEF": {
+   "bars": 6138,
+   "first": "2002-07-30",
+   "last": "2026-12-18",
+   "longest_gap_days": 5,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 58,
+   "zero_volume_days": 0,
+   "largest_move": 0.034,
+   "largest_move_on": "2009-03-18",
+   "dividends": 294,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "GLD": {
+   "bars": 5556,
+   "first": "2004-11-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 5,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 20,
+   "zero_volume_days": 0,
+   "largest_move": 0.113,
+   "largest_move_on": "2008-09-17",
+   "dividends": 0,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "DBC": {
+   "bars": 5251,
+   "first": "2006-02-06",
+   "last": "2026-12-18",
+   "longest_gap_days": 5,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 85,
+   "zero_volume_days": 0,
+   "largest_move": 0.079,
+   "largest_move_on": "2022-03-09",
+   "dividends": 9,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "VNQ": {
+   "bars": 5592,
+   "first": "2004-09-29",
+   "last": "2026-12-18",
+   "longest_gap_days": 5,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 29,
+   "zero_volume_days": 0,
+   "largest_move": 0.195,
+   "largest_move_on": "2008-12-01",
+   "dividends": 89,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "BTC/USD": {
+   "bars": 4478,
+   "first": "2014-09-17",
+   "last": "2026-12-20",
+   "longest_gap_days": 1,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 1,
+   "zero_volume_days": 0,
+   "largest_move": 0.372,
+   "largest_move_on": "2020-03-12",
+   "dividends": 0,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "ETH/USD": {
+   "bars": 3329,
+   "first": "2017-11-09",
+   "last": "2026-12-20",
+   "longest_gap_days": 1,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 0,
+   "zero_volume_days": 0,
+   "largest_move": 0.423,
+   "largest_move_on": "2020-03-12",
+   "dividends": 0,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "SOL/USD": {
+   "bars": 2446,
+   "first": "2020-04-10",
+   "last": "2026-12-20",
+   "longest_gap_days": 1,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 0,
+   "zero_volume_days": 0,
+   "largest_move": 0.473,
+   "largest_move_on": "2020-09-09",
+   "dividends": 0,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWA": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 364,
+   "zero_volume_days": 20,
+   "largest_move": 0.207,
+   "largest_move_on": "2008-10-13",
+   "dividends": 58,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWC": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 432,
+   "zero_volume_days": 104,
+   "largest_move": 0.133,
+   "largest_move_on": "2020-03-12",
+   "dividends": 57,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWD": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 323,
+   "zero_volume_days": 123,
+   "largest_move": 0.137,
+   "largest_move_on": "2008-10-15",
+   "dividends": 52,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWG": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 255,
+   "zero_volume_days": 9,
+   "largest_move": 0.198,
+   "largest_move_on": "2008-10-28",
+   "dividends": 42,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWH": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 323,
+   "zero_volume_days": 6,
+   "largest_move": 0.202,
+   "largest_move_on": "1997-10-28",
+   "dividends": 59,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWI": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 256,
+   "zero_volume_days": 32,
+   "largest_move": 0.156,
+   "largest_move_on": "2020-03-12",
+   "dividends": 54,
+   "splits": {
+    "2016-11-07": "1:2"
+   },
+   "splits_not_adjusted": []
+  },
+  "EWJ": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 315,
+   "zero_volume_days": 0,
+   "largest_move": 0.158,
+   "largest_move_on": "2008-10-13",
+   "dividends": 51,
+   "splits": {
+    "2016-11-07": "1:4"
+   },
+   "splits_not_adjusted": []
+  },
+  "EWK": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 571,
+   "zero_volume_days": 258,
+   "largest_move": 0.135,
+   "largest_move_on": "2008-09-29",
+   "dividends": 55,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWL": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 346,
+   "zero_volume_days": 61,
+   "largest_move": 0.118,
+   "largest_move_on": "2008-10-13",
+   "dividends": 41,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWM": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 502,
+   "zero_volume_days": 5,
+   "largest_move": 0.19,
+   "largest_move_on": "1998-02-02",
+   "dividends": 56,
+   "splits": {
+    "2016-11-07": "1:4"
+   },
+   "splits_not_adjusted": []
+  },
+  "EWN": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 327,
+   "zero_volume_days": 114,
+   "largest_move": 0.144,
+   "largest_move_on": "2008-10-13",
+   "dividends": 55,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWO": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 611,
+   "zero_volume_days": 250,
+   "largest_move": 0.164,
+   "largest_move_on": "2008-10-13",
+   "dividends": 48,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWP": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 304,
+   "zero_volume_days": 111,
+   "largest_move": 0.163,
+   "largest_move_on": "2016-06-24",
+   "dividends": 55,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWQ": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 268,
+   "zero_volume_days": 27,
+   "largest_move": 0.131,
+   "largest_move_on": "2008-10-13",
+   "dividends": 56,
+   "splits": {},
+   "splits_not_adjusted": []
+  },
+  "EWS": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 426,
+   "zero_volume_days": 2,
+   "largest_move": 0.179,
+   "largest_move_on": "2008-10-28",
+   "dividends": 56,
+   "splits": {
+    "2016-11-07": "1:2"
+   },
+   "splits_not_adjusted": []
+  },
+  "EWU": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 318,
+   "zero_volume_days": 59,
+   "largest_move": 0.171,
+   "largest_move_on": "2008-10-28",
+   "dividends": 57,
+   "splits": {
+    "2016-11-07": "1:2"
+   },
+   "splits_not_adjusted": []
+  },
+  "EWW": {
+   "bars": 7740,
+   "first": "1996-03-18",
+   "last": "2026-12-18",
+   "longest_gap_days": 7,
+   "missing_vs_spy": 0,
+   "weekend_bars": 0,
+   "unchanged_close_days": 199,
+   "zero_volume_days": 11,
+   "largest_move": 0.215,
+   "largest_move_on": "2008-10-13",
+   "dividends": 59,
+   "splits": {},
+   "splits_not_adjusted": []
+  }
+ },
+ "second_source": {
+  "SPY": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "XLE": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "TLT": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "GLD": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "EEM": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "DBC": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "QQQ": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "EWJ": {
+   "error": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  },
+  "BTC/USD": {
+   "source": "kraken",
+   "days": 719,
+   "only_in_second": 1,
+   "median_gap_bps": 1.58,
+   "days_off_by_1pct": 0,
+   "worst": [
+    "2025-01-17",
+    0.0036
+   ]
+  },
+  "ETH/USD": {
+   "source": "kraken",
+   "days": 719,
+   "only_in_second": 1,
+   "median_gap_bps": 2.07,
+   "days_off_by_1pct": 0,
+   "worst": [
+    "2026-03-21",
+    -0.0042
+   ]
+  },
+  "SOL/USD": {
+   "source": "kraken",
+   "days": 719,
+   "only_in_second": 1,
+   "median_gap_bps": 3.97,
+   "days_off_by_1pct": 0,
+   "worst": [
+    "2025-01-19",
+    -0.0065
+   ]
+  }
+ }
+}

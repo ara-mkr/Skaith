@@ -1,0 +1,158 @@
+[
+ {
+  "area": "AI space",
+  "what": "refuses $49",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'greater_than_equal', 'loc': ['body', 'capital'], 'msg': 'Input should be greater than or equal to 50', 'input': 49, 'ctx': {'ge': 50.0}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses $1,000,001",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'less_than_equal', 'loc': ['body', 'capital'], 'msg': 'Input should be less than or equal to 1000000', 'input': 1000001, 'ctx': {'le': 1000000.0}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses no market",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'too_short', 'loc': ['body', 'markets'], 'msg': 'List should have at least 1 item after validation, not 0', 'input': [], 'ctx': {'field_type': 'List', 'min_length': 1, 'actual_length': 0}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses an unknown market",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'literal_error', 'loc': ['body', 'markets', 0], 'msg': \"Input should be 'crypto', 'cross_asset', 'sectors' or 'us_index'\", 'input': 'moon', 'ctx': {'expected': \"'crypto', 'cross_asset', 'sectors' or 'us_index'\"}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses an unknown style",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'literal_error', 'loc': ['body', 'style'], 'msg': \"Input should be 'careful', 'balanced' or 'bold'\", 'input': 'yolo', 'ctx': {'expected': \"'careful', 'balanced' or 'bold'\"}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses a 95% floor",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'less_than_equal', 'loc': ['body', 'floor'], 'msg': 'Input should be less than or equal to 0.9', 'input': 0.95, 'ctx': {'le': 0.9}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses an empty name",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'string_too_short', 'loc': ['body', 'name'], 'msg': 'String should have at least 1 character', 'input': '', 'ctx': {'min_length': 1}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses text as money",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'float_parsing', 'loc': ['body', 'capital'], 'msg': 'Input should be a valid number, unable to parse string as a number', 'input': 'lots'}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses not-a-number",
+  "ok": true,
+  "seen": "(422, {'detail': [{'type': 'less_than_equal', 'loc': ['body', 'capital'], 'msg': 'Input should be less than or equal to 1000000', 'input': 'NaN', 'ctx': {'le': 1000000.0}}]})"
+ },
+ {
+  "area": "AI space",
+  "what": "opens with $100",
+  "ok": true,
+  "seen": "201"
+ },
+ {
+  "area": "AI space",
+  "what": "refuses a second round at once",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "cannot be deleted while running",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "survives a crash while thinking",
+  "ok": true,
+  "seen": "{'id': 'ms-cd148e1f89', 'name': '<script>alert(1)</script>', 'status': 'alive', 'stage': '', 'capital': 100.0, 'value': 100.0, 'cash': 100.0, 'floor_value': 10.0, 'peak': 100.0, 'total_return': 0.0, 'day_return': 0.0, 'benchmark_return': 0.0, 'ai_cost': 0.0, 'style': 'bold', 'team': [], 'strategies'"
+ },
+ {
+  "area": "AI space",
+  "what": "money unchanged after the crash",
+  "ok": true,
+  "seen": "100.0"
+ },
+ {
+  "area": "AI space",
+  "what": "thinks again by itself after a crash",
+  "ok": true,
+  "seen": "[{'at': '2026-12-22T04:47:03.458137Z', 'kind': 'decision', 'text': 'Chose Crypto trend, volatility targeted'}, {'at': '2026-12-22T04:46:22.780276Z', 'kind': 'info', 'text': 'Started with $100.00. Shuts down for good at $10.00'}]"
+ },
+ {
+  "area": "AI space",
+  "what": "every round gives a reason",
+  "ok": true,
+  "seen": "Funding Crypto trend, volatility targeted (promising evidence). Sizes follow risk, not enthusiasm."
+ },
+ {
+  "area": "AI space",
+  "what": "names no model when none took part",
+  "ok": true,
+  "seen": "{'id': '5b65e7f0', 'at': '2026-12-22T04:46:43.040404Z', 'trigger': 'start', 'models': [], 'views': [], 'ideas': [{'name': 'Crypto trend, volatility targeted', 'author': 'textbook', 'market': 'crypto', 'fingerprint': '6a66d52c0c1bda60', 'rules': [], 'code': None, 'status': 'tested', 'problem': '', 's"
+ },
+ {
+  "area": "AI space",
+  "what": "pauses",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "will not think while paused",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "resumes",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "changes its model",
+  "ok": true,
+  "seen": "['qwen3.5:2b']"
+ },
+ {
+  "area": "AI space",
+  "what": "cashes out",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "cash-out leaves only cash",
+  "ok": true,
+  "seen": "100.0"
+ },
+ {
+  "area": "AI space",
+  "what": "can be deleted after that",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "is gone",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "AI space",
+  "what": "unknown space is a clean 404",
+  "ok": true,
+  "seen": ""
+ }
+]

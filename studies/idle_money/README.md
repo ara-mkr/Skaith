@@ -134,3 +134,22 @@ the idea works, only that the app carries it out.
   in a long rise.
 - 18 of 19 spaces made money, against 16 before. The worst single space fell 18.5%.
 - These dates were used three times, and the rule was picked on US data that overlaps them.
+
+# Step four: do the strategies add anything to the core?
+With its idle money at work a space grew 9.1% a year. Holding the core alone was estimated at 11.0% on the same dates. If that is right, the
+strategies cost money, whatever the checks say about them.
+
+**Edge.** For a strategy on a given day: what it earned, plus the core's return on the part it left uninvested, minus the core's return. In
+short, how much better off the space is for having the strategy at all. Costs are included on both sides.
+
+## Fixed before any number was seen
+- **Ideas:** for each year end from 2006 to 2016 and each of the three stock markets, 24 ideas made as in the trial's phase B (published ones
+  first, then generated ones, same seeds).
+- **Known then:** the t-value of the daily edge over the whole past up to that year end, at least 500 days.
+- **What came next:** the edge over the following two years. Nothing from 2019 on is loaded.
+- **Decision:**
+  1. If ideas with a past t-value of at least 2 had a positive average edge afterwards, with a 95% range above 0 (whole years resampled), a
+     strategy needs t >= 2 against the core to get money.
+  2. Otherwise no past record is a reason to leave the core, and a strategy gets **no** money by default. An AI space then holds the core
+     and keeps testing ideas without funding them.
+- These are practice years. The answer decides what to build, and proves nothing about the future.

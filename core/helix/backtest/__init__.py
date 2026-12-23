@@ -1,5 +1,3 @@
-"""Event-driven backtesting engine exported by `helix.backtest`."""
-
 from helix.backtest.accounting import PortfolioAccount
 from helix.backtest.costs import (
     ALPACA_EQUITY_COSTS,

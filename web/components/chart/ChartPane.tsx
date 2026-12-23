@@ -18,7 +18,9 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { X } from "lucide-react";
-import { fetchBars, type BarItem, type Timeframe } from "@/lib/api";
+import { ShapeLayer, type PlanLine } from "@/components/chart/shapes";
+import { Button } from "@/components/ui";
+import { fetchBars, type BarItem, type Drawing, type Timeframe } from "@/lib/api";
 import {
   calcBollinger,
   calcEma,
@@ -81,7 +83,19 @@ interface ChartPaneProps {
   onAddLevel: (price: number) => void;
   onToggleIndicator: (key: keyof IndicatorState) => void;
   onClearCompare: () => void;
+  drawings?: Drawing[];
+  plan?: PlanLine[];
+  /** Newest price, painted onto the last bar. */
+  livePrice?: number;
+  /** Ask for newer bars this often. The view stays where it is. */
+  refreshMs?: number;
+  /** How many bars to show first. All of them when left out. */
+  firstBars?: number;
+  pickHint?: string;
 }
+
+const NO_DRAWINGS: Drawing[] = [];
+const NO_PLAN: PlanLine[] = [];
 
 interface HoverBar {
   time: number;
@@ -98,10 +112,52 @@ interface HoverBar {
   rsi?: number;
   macd?: number;
   comparePct?: number;
+  fills?: string[];
 }
 
-const UP = "#2fae8f";
-const DOWN = "#e96f6b";
+/** Bars asked for first, the bars shown to begin with, and the empty bars after the latest one. */
+const FIRST = 500;
+const YEAR = 252;
+const MARGIN = 2;
+
+/** What to show to begin with. A caller that asks for its own number of bars also gets more room after the latest one. */
+const opening = (timeframe: Timeframe, bars?: number) => ({ timeframe, from: bars ?? YEAR, to: bars ? -bars * 0.12 : -MARGIN });
+
+/** All of it, with a little room before the first bar, or the first date on the axis is cut in half. */
+const whole = (length: number) => ({ from: -0.03 * length, to: length + MARGIN });
+
+/** Room for the first date on the axis, which is centred under its bar. */
+const LABEL = 24;
+
+/** Where to start so that a month or year beginning near the left edge is not cut in half. */
+function clear(bars: BarItem[], from: number, visible: number, width: number): number {
+  const month = (i: number) => new Date(bars[i].time * 1000).getUTCMonth();
+  const reach = (LABEL * visible) / Math.max(width, 1);
+  for (let i = Math.max(1, Math.floor(from)); i < Math.min(bars.length, from + reach); i++) if (month(i) !== month(i - 1)) return i - reach;
+  return from;
+}
+
+/** Keeps the prices under the figures at the top, which take three lines in a narrow pane, and above the volume. */
+const margins = (width: number, height: number) => ({ top: Math.min(0.25, (width < 560 ? 88 : 56) / Math.max(height, 1)), bottom: 0.16 });
+
+/** The chart draws on a canvas, which cannot read CSS variables, so the tokens are looked up once per chart. */
+function tokens() {
+  const css = getComputedStyle(document.documentElement);
+  const read = (name: string) => css.getPropertyValue(name).trim();
+  return {
+    ground: read("--ground"),
+    line: read("--line"),
+    lineStrong: read("--line-strong"),
+    ink: read("--ink"),
+    soft: read("--soft"),
+    muted: read("--muted"),
+    up: read("--up"),
+    down: read("--down"),
+    warn: read("--warn"),
+    series1: read("--series-1"),
+    series2: read("--series-2"),
+  };
+}
 
 function formatAxisTime(ts: number, intraday: boolean): string {
   const iso = new Date(ts * 1000).toISOString();
@@ -127,6 +183,12 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     onAddLevel,
     onToggleIndicator,
     onClearCompare,
+    drawings = NO_DRAWINGS,
+    plan = NO_PLAN,
+    livePrice,
+    refreshMs = 0,
+    firstBars,
+    pickHint = "Click the chart to place a price line",
   },
   ref
 ) {
@@ -136,17 +198,26 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     ISeriesApi<"Candlestick"> | ISeriesApi<"Line"> | ISeriesApi<"Area"> | null
   >(null);
   const priceLinesRef = useRef<Map<string, IPriceLine>>(new Map());
+  const layerRef = useRef<ShapeLayer | null>(null);
+  const lastLineRef = useRef<IPriceLine | null>(null);
+  const shapesRef = useRef({ drawings, plan });
   const toolModeRef = useRef<ToolMode>(toolMode);
   const onAddLevelRef = useRef(onAddLevel);
 
   toolModeRef.current = toolMode;
   onAddLevelRef.current = onAddLevel;
+  shapesRef.current = { drawings, plan };
 
   const [bars, setBars] = useState<BarItem[]>([]);
   const [compareBars, setCompareBars] = useState<BarItem[]>([]);
   const [hoverBar, setHoverBar] = useState<HoverBar | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  // What is in view, counted in bars from the latest one. It outlives the chart, which is built again when its data changes.
+  const viewRef = useRef(opening(timeframe, firstBars));
+  const wholeRef = useRef(false);
 
   useImperativeHandle(ref, () => ({
     zoom(factor: number) {
@@ -161,40 +232,67 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     applyRange(numBars: number | null) {
       const chart = chartRef.current;
       if (!chart || bars.length === 0) return;
-      if (numBars === null || numBars >= bars.length) {
-        chart.timeScale().fitContent();
-        return;
-      }
-      chart.timeScale().setVisibleLogicalRange({
-        from: Math.max(0, bars.length - numBars),
-        to: bars.length + 2,
-      });
+      wholeRef.current = numBars === null;
+      const from = Math.max(-0.03 * bars.length, bars.length - (numBars ?? 0));
+      chart
+        .timeScale()
+        .setVisibleLogicalRange(numBars === null ? whole(bars.length) : { from: clear(bars, from, numBars + MARGIN, chart.timeScale().width()), to: bars.length + MARGIN });
     },
     getBars() {
       return bars;
     },
   }));
 
+  // The recent bars come first, so that there is something to look at, and the rest of the history follows.
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetchBars(symbol, count, timeframe)
+    fetchBars(symbol, Math.min(FIRST, count), timeframe)
       .then((res) => {
         if (cancelled) return;
         setBars(res.bars);
+        setLoading(false);
+        if (res.bars.length < FIRST || count <= FIRST) return;
+        fetchBars(symbol, count, timeframe)
+          .then((all) => {
+            if (!cancelled && all.bars.length > res.bars.length) setBars(all.bars);
+          })
+          .catch(() => {
+            // The recent bars are on show, and asking for the symbol again tries once more.
+          });
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Failed to load bar series");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        // Never leave another symbol's prices under this one's name.
+        setBars([]);
+        setLoading(false);
+        setError(err instanceof Error ? err.message : "Could not load the prices");
       });
     return () => {
       cancelled = true;
     };
-  }, [symbol, count, timeframe]);
+  }, [symbol, count, timeframe, attempt]);
+
+  useEffect(() => {
+    if (!refreshMs) return;
+    let live = true;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      fetchBars(symbol, count, timeframe)
+        .then((res) => {
+          const next = res.bars[res.bars.length - 1];
+          if (live && next) setError(null);
+          // A new bar redraws the chart. Changes inside the newest bar come through livePrice.
+          if (live && next) setBars((old) => (old.length && old[old.length - 1].time === next.time ? old : res.bars));
+        })
+        .catch(() => {});
+    }, refreshMs);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [symbol, count, timeframe, refreshMs]);
 
   useEffect(() => {
     if (!compareSymbol || compareSymbol === symbol) {
@@ -247,45 +345,49 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       timeframe === "15m" ||
       timeframe === "1h" ||
       timeframe === "4h";
-    const hasOsc = indicators.rsi || indicators.macd;
+    const c = tokens();
+    const UP = c.up;
+    const DOWN = c.down;
+    const faded = (hex: string, alpha: string) => `${hex}${alpha}`;
 
     const chart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: "#0f181d" },
-        textColor: "#b3c1c7",
+        background: { type: ColorType.Solid, color: c.ground },
+        textColor: c.soft,
         fontFamily: "Archivo, system-ui, sans-serif",
         fontSize: 11,
+        panes: { separatorColor: c.line, separatorHoverColor: c.lineStrong },
       },
       grid: {
-        vertLines: { color: "rgba(240, 243, 250, 0.05)" },
-        horzLines: { color: "rgba(240, 243, 250, 0.05)" },
+        vertLines: { visible: false },
+        horzLines: { color: c.line },
       },
       crosshair: {
         mode: magnet ? CrosshairMode.Magnet : CrosshairMode.Normal,
         vertLine: {
-          color: "#8b9ca4",
+          color: c.muted,
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#273740",
+          labelBackgroundColor: c.lineStrong,
         },
         horzLine: {
-          color: "#8b9ca4",
+          color: c.muted,
           width: 1,
           style: LineStyle.Dashed,
-          labelBackgroundColor: "#273740",
+          labelBackgroundColor: c.lineStrong,
         },
       },
       leftPriceScale: {
         visible: compareBars.length > 0,
-        borderColor: "#273740",
+        borderColor: c.line,
       },
       rightPriceScale: {
-        borderColor: "#273740",
+        borderColor: c.line,
         mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
-        scaleMargins: hasOsc ? { top: 0.08, bottom: 0.28 } : { top: 0.08, bottom: 0.16 },
+        scaleMargins: margins(el.clientWidth, el.clientHeight),
       },
       timeScale: {
-        borderColor: "#273740",
+        borderColor: c.line,
         timeVisible: intraday,
         secondsVisible: false,
       },
@@ -305,6 +407,9 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         borderDownColor: DOWN,
         wickUpColor: UP,
         wickDownColor: DOWN,
+        // The library colours its price tag like the candle, which is hollow on the way up. Ours is drawn below.
+        lastValueVisible: false,
+        priceLineVisible: false,
       });
       candles.setData(
         bars.map((b) => ({
@@ -315,36 +420,53 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
           close: b.close,
         }))
       );
+      const latest = bars[bars.length - 1];
+      lastLineRef.current = candles.createPriceLine({
+        price: latest.close,
+        color: latest.close >= latest.open ? UP : DOWN,
+        lineWidth: 1,
+        lineStyle: LineStyle.Dotted,
+        axisLabelVisible: true,
+        axisLabelTextColor: c.ground,
+        title: "",
+      });
       mainSeries = candles;
     } else if (chartStyle === "line") {
-      const line = chart.addSeries(LineSeries, { color: "#4a9bf0", lineWidth: 2 });
+      const line = chart.addSeries(LineSeries, { color: c.ink, lineWidth: 2 });
       line.setData(bars.map((b) => ({ time: b.time as UTCTimestamp, value: b.close })));
       mainSeries = line;
     } else {
       const area = chart.addSeries(AreaSeries, {
-        lineColor: "#4a9bf0",
-        topColor: "rgba(41, 98, 255, 0.18)",
-        bottomColor: "rgba(19, 23, 34, 0)",
+        lineColor: c.ink,
+        topColor: faded(c.ink, "24"),
+        bottomColor: faded(c.ink, "00"),
         lineWidth: 2,
       });
       area.setData(bars.map((b) => ({ time: b.time as UTCTimestamp, value: b.close })));
       mainSeries = area;
     }
     primarySeriesRef.current = mainSeries;
+    const layer = new ShapeLayer(bars);
+    mainSeries.attachPrimitive(layer);
+    layer.show(shapesRef.current.drawings, shapesRef.current.plan);
+    layerRef.current = layer;
 
     const volume = chart.addSeries(HistogramSeries, {
       priceFormat: { type: "volume" },
       priceScaleId: "vol",
+      // The legend already gives the volume, and a tag here lands on the price labels.
+      lastValueVisible: false,
+      priceLineVisible: false,
     });
     chart.priceScale("vol").applyOptions({
-      scaleMargins: hasOsc ? { top: 0.72, bottom: 0.2 } : { top: 0.84, bottom: 0 },
+      scaleMargins: { top: 0.84, bottom: 0 },
       borderVisible: false,
     });
     volume.setData(
       bars.map((b) => ({
         time: b.time as UTCTimestamp,
         value: b.volume,
-        color: b.close >= b.open ? "rgba(47, 174, 143, 0.30)" : "rgba(233, 111, 107, 0.30)",
+        color: faded(b.close >= b.open ? UP : DOWN, "4d"),
       }))
     );
 
@@ -365,26 +487,26 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     const barByTime = new Map(bars.map((b, i) => [b.time, { b, prev: bars[Math.max(0, i - 1)] }]));
 
     if (smaData.length) {
-      chart.addSeries(LineSeries, { color: "#4a9bf0", lineWidth: 1, priceLineVisible: false }).setData(smaData);
+      chart.addSeries(LineSeries, { color: c.series1, lineWidth: 1, priceLineVisible: false }).setData(smaData);
     }
     if (ema50Data.length) {
-      chart.addSeries(LineSeries, { color: "#e8a33d", lineWidth: 1, priceLineVisible: false }).setData(ema50Data);
+      chart.addSeries(LineSeries, { color: c.warn, lineWidth: 1, priceLineVisible: false }).setData(ema50Data);
     }
     if (ema200Data.length) {
-      chart.addSeries(LineSeries, { color: "#b3c1c7", lineWidth: 1, priceLineVisible: false }).setData(ema200Data);
+      chart.addSeries(LineSeries, { color: c.soft, lineWidth: 1, priceLineVisible: false }).setData(ema200Data);
     }
     if (indicators.bb && bars.length >= 20) {
       const bb = calcBollinger(bars, 20, 2);
-      chart.addSeries(LineSeries, { color: "rgba(152, 135, 239, 0.65)", lineWidth: 1, priceLineVisible: false }).setData(bb.upper);
-      chart.addSeries(LineSeries, { color: "rgba(152, 135, 239, 0.65)", lineWidth: 1, priceLineVisible: false }).setData(bb.lower);
+      chart.addSeries(LineSeries, { color: c.muted, lineWidth: 1, priceLineVisible: false }).setData(bb.upper);
+      chart.addSeries(LineSeries, { color: c.muted, lineWidth: 1, priceLineVisible: false }).setData(bb.lower);
     }
     if (indicators.vwap && bars.length >= 20) {
-      chart.addSeries(LineSeries, { color: "#2fae8f", lineWidth: 1, lineStyle: LineStyle.Dashed, priceLineVisible: false }).setData(calcRollingVwap(bars, 20));
+      chart.addSeries(LineSeries, { color: c.series1, lineWidth: 1, lineStyle: LineStyle.Dashed, priceLineVisible: false }).setData(calcRollingVwap(bars, 20));
     }
     if (compareData.length) {
       chart
         .addSeries(LineSeries, {
-          color: "#d9b45b",
+          color: c.series2,
           lineWidth: 1,
           priceScaleId: "left",
           priceFormat: { type: "custom", formatter: (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%` },
@@ -393,27 +515,23 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         .setData(compareData);
     }
 
+    // RSI and MACD get a pane and a scale of their own, so that their values are not read as prices.
     if (indicators.rsi && rsiData.length) {
-      const rsiSeries = chart.addSeries(LineSeries, {
-        color: "#4a9bf0",
-        lineWidth: 1,
-        priceScaleId: "osc",
-        priceLineVisible: false,
-      });
-      chart.priceScale("osc").applyOptions({ scaleMargins: { top: 0.82, bottom: 0.02 }, borderVisible: false });
+      const rsiSeries = chart.addSeries(LineSeries, { color: c.series1, lineWidth: 1, priceLineVisible: false, priceFormat: { type: "price", precision: 1, minMove: 0.1 } }, 1);
       rsiSeries.setData(rsiData);
-      rsiSeries.createPriceLine({ price: 70, color: "rgba(233, 111, 107, 0.35)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
-      rsiSeries.createPriceLine({ price: 30, color: "rgba(47, 174, 143, 0.35)", lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
+      rsiSeries.createPriceLine({ price: 70, color: c.muted, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
+      rsiSeries.createPriceLine({ price: 30, color: c.muted, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: false });
     } else if (indicators.macd && macdObj && macdObj.hist.length) {
-      chart.priceScale("osc").applyOptions({ scaleMargins: { top: 0.82, bottom: 0.02 }, borderVisible: false });
-      chart.addSeries(HistogramSeries, { priceScaleId: "osc", priceLineVisible: false }).setData(macdObj.hist);
-      chart.addSeries(LineSeries, { color: "#4a9bf0", lineWidth: 1, priceScaleId: "osc", priceLineVisible: false }).setData(macdObj.macd);
-      chart.addSeries(LineSeries, { color: "#e8a33d", lineWidth: 1, priceScaleId: "osc", priceLineVisible: false }).setData(macdObj.signal);
+      chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, 1).setData(macdObj.hist.map((d) => ({ ...d, color: faded(d.value >= 0 ? UP : DOWN, "80") })));
+      chart.addSeries(LineSeries, { color: c.series1, lineWidth: 1, priceLineVisible: false }, 1).setData(macdObj.macd);
+      chart.addSeries(LineSeries, { color: c.warn, lineWidth: 1, priceLineVisible: false }, 1).setData(macdObj.signal);
     }
+    chart.panes()[1]?.setHeight(Math.round(el.clientHeight * 0.22));
 
     // Real fills only: every arrow is a trade one of the user's spaces actually made.
     const first = bars[0].time;
     const shown = fills.filter((f) => f.time >= first);
+    const fillsAt = new Map<number, string[]>();
     if (shown.length) {
       createSeriesMarkers(
         mainSeries,
@@ -423,12 +541,12 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
             if (b.time > f.time) break;
             at = b.time;
           }
+          fillsAt.set(at, [...(fillsAt.get(at) ?? []), `${f.side === "buy" ? "Bought" : "Sold"} by ${f.label}`]);
           return {
             time: at as UTCTimestamp,
             position: f.side === "buy" ? ("belowBar" as const) : ("aboveBar" as const),
             color: f.side === "buy" ? UP : DOWN,
             shape: f.side === "buy" ? ("arrowUp" as const) : ("arrowDown" as const),
-            text: f.label,
           };
         }),
       );
@@ -438,7 +556,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     for (const lvl of levels) {
       const pl = mainSeries.createPriceLine({
         price: lvl.price,
-        color: "#4a9bf0",
+        color: c.series1,
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
@@ -475,6 +593,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         rsi: rsiMap.get(ts),
         macd: macdMap.get(ts),
         comparePct: compareMap.get(ts),
+        fills: fillsAt.get(ts),
       });
     });
 
@@ -486,24 +605,47 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       onAddLevelRef.current(rounded);
     });
 
-    chart.timeScale().fitContent();
+    // Counted from the latest bar, so neither older bars arriving nor a new one closing moves what is on show.
+    if (viewRef.current.timeframe !== timeframe) {
+      viewRef.current = opening(timeframe, firstBars);
+      wholeRef.current = false;
+    }
+    const view = viewRef.current;
+    const wanted = Math.max(-0.03 * bars.length, bars.length - view.from);
+    const start = clear(bars, wanted, bars.length - view.to - wanted, chart.timeScale().width() || el.clientWidth - 60);
+    chart.timeScale().setVisibleLogicalRange(wholeRef.current || start >= bars.length - view.to ? whole(bars.length) : { from: start, to: bars.length - view.to });
 
     const ro = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
       if (rect && rect.width > 0 && rect.height > 0) {
-        chart.applyOptions({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+        chart.applyOptions({ width: Math.floor(rect.width), height: Math.floor(rect.height), rightPriceScale: { scaleMargins: margins(rect.width, rect.height) } });
       }
     });
     ro.observe(el);
 
     return () => {
       ro.disconnect();
+      const range = chart.timeScale().getVisibleLogicalRange();
+      if (range) {
+        viewRef.current = { timeframe, from: bars.length - range.from, to: bars.length - range.to };
+        // Moving away from the start means it is no longer the whole history that is wanted.
+        if (range.from > 0) wholeRef.current = false;
+      }
+      layerRef.current = null;
+      lastLineRef.current = null;
       chartRef.current = null;
       primarySeriesRef.current = null;
       chart.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, compareBars, compareSymbol, chartStyle, indicators, logScale, magnet, timeframe, fills]);
+  }, [bars, compareBars, compareSymbol, chartStyle, indicators, timeframe, fills]);
+
+  useEffect(() => {
+    chartRef.current?.applyOptions({ crosshair: { mode: magnet ? CrosshairMode.Magnet : CrosshairMode.Normal } });
+  }, [magnet]);
+  useEffect(() => {
+    chartRef.current?.priceScale("right").applyOptions({ mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal });
+  }, [logScale]);
 
   useEffect(() => {
     const series = primarySeriesRef.current;
@@ -520,7 +662,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       if (!current.has(lvl.id)) {
         const pl = series.createPriceLine({
           price: lvl.price,
-          color: "#4a9bf0",
+          color: tokens().series1,
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -530,6 +672,28 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       }
     }
   }, [levels]);
+
+  useEffect(() => {
+    layerRef.current?.show(drawings, plan);
+  }, [drawings, plan]);
+
+  useEffect(() => {
+    const series = primarySeriesRef.current;
+    const last = bars[bars.length - 1];
+    if (!series || !last || !livePrice || Math.abs(livePrice / last.close - 1) > 0.5) return;
+    const time = last.time as UTCTimestamp;
+    if (chartStyle === "candles") {
+      const c = tokens();
+      lastLineRef.current?.applyOptions({ price: livePrice, color: livePrice >= last.open ? c.up : c.down });
+      (series as ISeriesApi<"Candlestick">).update({
+        time,
+        open: last.open,
+        high: Math.max(last.high, livePrice),
+        low: Math.min(last.low, livePrice),
+        close: livePrice,
+      });
+    } else (series as ISeriesApi<"Line">).update({ time, value: livePrice });
+  }, [livePrice, bars, chartStyle, indicators]);
 
   const activeBar = hoverBar ?? lastSnapshot;
   const intraday =
@@ -543,99 +707,104 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     <div
       onMouseDown={onActivate}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#0f181d]",
-        showActiveRing && active && "ring-1 ring-inset ring-[#4a9bf0]/70"
+        "relative flex min-h-0 min-w-0 flex-1 flex-col bg-ground"
       )}
     >
+      {/* Over the canvas, which would otherwise hide it. */}
+      {showActiveRing && active && <span aria-hidden className="pointer-events-none absolute inset-0 z-20 ring-1 ring-muted ring-inset" />}
+
       {error && (
-        <div className="absolute left-3 top-14 z-30 rounded border border-[#e96f6b]/50 bg-[#1b2931] px-3 py-2 text-[13px] text-[#e96f6b]">
-          {error}
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-ground px-6 text-center" role="alert">
+          <p>{error}</p>
+          <Button small onClick={() => setAttempt(attempt + 1)}>
+            Try again
+          </Button>
         </div>
       )}
 
       {/* Floating OHLCV Legend */}
-      <div className="pointer-events-none absolute left-3 top-2 z-10 flex max-w-[calc(100%-86px)] flex-col gap-0.5">
+      <div className={cn("pointer-events-none absolute top-2 z-10 flex flex-col gap-0.5", compareBars.length ? "left-20 max-w-[calc(100%-154px)]" : "left-3 max-w-[calc(100%-86px)]")}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-[15px] font-semibold text-[#e9eff1]">{symbol}</span>
-          <span className="text-[12px] text-[#8b9ca4]">{timeframe}</span>
+          <span className="text-section font-semibold text-ink">{symbol}</span>
+          <span className="text-meta text-muted">{timeframe}</span>
           {activeBar && (
-            <div className="flex flex-wrap items-baseline gap-x-2 text-[12px] tabular-nums">
-              <span className="text-[#8b9ca4]">
-                O <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#e96f6b]"}>{fmtPrice(activeBar.open)}</span>
+            <div className="flex flex-wrap items-baseline gap-x-2 text-meta tabular-nums">
+              <span className="text-muted">
+                O <span className={activeBar.change >= 0 ? "text-up" : "text-down"}>{fmtPrice(activeBar.open)}</span>
               </span>
-              <span className="text-[#8b9ca4]">
-                H <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#e96f6b]"}>{fmtPrice(activeBar.high)}</span>
+              <span className="text-muted">
+                H <span className={activeBar.change >= 0 ? "text-up" : "text-down"}>{fmtPrice(activeBar.high)}</span>
               </span>
-              <span className="text-[#8b9ca4]">
-                L <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#e96f6b]"}>{fmtPrice(activeBar.low)}</span>
+              <span className="text-muted">
+                L <span className={activeBar.change >= 0 ? "text-up" : "text-down"}>{fmtPrice(activeBar.low)}</span>
               </span>
-              <span className="text-[#8b9ca4]">
-                C <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#e96f6b]"}>{fmtPrice(activeBar.close)}</span>
+              <span className="text-muted">
+                C <span className={activeBar.change >= 0 ? "text-up" : "text-down"}>{fmtPrice(activeBar.close)}</span>
               </span>
-              <span className={activeBar.change >= 0 ? "text-[#2fae8f]" : "text-[#e96f6b]"}>
+              <span className={activeBar.change >= 0 ? "text-up" : "text-down"}>
                 {activeBar.change >= 0 ? "+" : "−"}
-                {fmtPrice(Math.abs(activeBar.change))} ({fmtSignedPct(activeBar.changePct)})
+                {Math.abs(activeBar.change).toFixed(activeBar.close >= 1 ? 2 : 5)} ({fmtSignedPct(activeBar.changePct)})
               </span>
-              <span className="text-[#8b9ca4]">
-                Vol <span className="text-[#b3c1c7]">{fmtVolume(activeBar.volume)}</span>
+              <span className="text-muted">
+                Vol <span className="text-soft">{fmtVolume(activeBar.volume)}</span>
               </span>
               {hoverBar && (
-                <span className="text-[#8b9ca4]">{formatAxisTime(hoverBar.time, intraday)}</span>
+                <span className="text-muted">{formatAxisTime(hoverBar.time, intraday)}</span>
               )}
             </div>
           )}
         </div>
 
-        <div className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] tabular-nums">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-meta tabular-nums">
           {indicators.sma20 && (
-            <button type="button" onClick={() => onToggleIndicator("sma20")} className="group flex items-center gap-1 text-[#b3c1c7] hover:text-[#e9eff1]">
-              <span className="text-[#4a9bf0]">SMA 20</span>
+            <button type="button" onClick={() => onToggleIndicator("sma20")} className="group flex items-center gap-1 text-soft hover:text-ink">
+              <span className="text-series-1">SMA 20</span>
               {activeBar?.sma20 !== undefined && <span>{fmtPrice(activeBar.sma20)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.ema50 && (
-            <button type="button" onClick={() => onToggleIndicator("ema50")} className="group flex items-center gap-1 text-[#b3c1c7] hover:text-[#e9eff1]">
-              <span className="text-[#e8a33d]">EMA 50</span>
+            <button type="button" onClick={() => onToggleIndicator("ema50")} className="group flex items-center gap-1 text-soft hover:text-ink">
+              <span className="text-warn">EMA 50</span>
               {activeBar?.ema50 !== undefined && <span>{fmtPrice(activeBar.ema50)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.ema200 && (
-            <button type="button" onClick={() => onToggleIndicator("ema200")} className="group flex items-center gap-1 text-[#b3c1c7] hover:text-[#e9eff1]">
-              <span className="text-[#b3c1c7]">EMA 200</span>
+            <button type="button" onClick={() => onToggleIndicator("ema200")} className="group flex items-center gap-1 text-soft hover:text-ink">
+              <span className="text-soft">EMA 200</span>
               {activeBar?.ema200 !== undefined && <span>{fmtPrice(activeBar.ema200)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.bb && (
-            <button type="button" onClick={() => onToggleIndicator("bb")} className="group flex items-center gap-1 text-[#b3c1c7] hover:text-[#e9eff1]">
-              <span className="text-[#9887ef]">BB(20,2)</span>
+            <button type="button" onClick={() => onToggleIndicator("bb")} className="group flex items-center gap-1 text-soft hover:text-ink">
+              <span className="text-muted">BB(20,2)</span>
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.vwap && (
-            <button type="button" onClick={() => onToggleIndicator("vwap")} className="group flex items-center gap-1 text-[#b3c1c7] hover:text-[#e9eff1]">
-              <span className="text-[#2fae8f]">VWAP</span>
+            <button type="button" onClick={() => onToggleIndicator("vwap")} className="group flex items-center gap-1 text-soft hover:text-ink">
+              <span className="text-series-1">VWAP</span>
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.rsi && (
-            <button type="button" onClick={() => onToggleIndicator("rsi")} className="group flex items-center gap-1 text-[#b3c1c7] hover:text-[#e9eff1]">
-              <span className="text-[#4a9bf0]">RSI 14</span>
+            <button type="button" onClick={() => onToggleIndicator("rsi")} className="group flex items-center gap-1 text-soft hover:text-ink">
+              <span className="text-series-1">RSI 14</span>
               {activeBar?.rsi !== undefined && <span>{activeBar.rsi.toFixed(1)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {indicators.macd && (
-            <button type="button" onClick={() => onToggleIndicator("macd")} className="group flex items-center gap-1 text-[#b3c1c7] hover:text-[#e9eff1]">
-              <span className="text-[#4a9bf0]">MACD</span>
+            <button type="button" onClick={() => onToggleIndicator("macd")} className="group flex items-center gap-1 text-soft hover:text-ink">
+              <span className="text-series-1">MACD</span>
               {activeBar?.macd !== undefined && <span>{activeBar.macd.toFixed(2)}</span>}
               <X className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100" aria-hidden="true" />
             </button>
           )}
           {compareSymbol && (
-            <button type="button" onClick={onClearCompare} className="group flex items-center gap-1 text-[#d9b45b] hover:text-[#e9eff1]">
+            <button type="button" onClick={onClearCompare} className="group flex items-center gap-1 text-series-2 hover:text-ink">
               <span>vs {compareSymbol}</span>
               {activeBar?.comparePct !== undefined && <span>{fmtSignedPct(activeBar.comparePct)}</span>}
               <X className="h-2.5 w-2.5" aria-hidden="true" />
@@ -644,21 +813,33 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
         </div>
       </div>
 
+      {/* Clear of the TradingView mark in the corner, which has to stay visible. */}
+      {hoverBar?.fills && (
+        <p className="pointer-events-none absolute bottom-8 left-14 z-10 rounded bg-overlay px-2 py-1 text-meta text-ink">{hoverBar.fills.join(". ")}</p>
+      )}
+
       {toolMode === "hline" && active && (
-        <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded border border-[#4a9bf0]/60 bg-[#1b2931] px-2.5 py-1 text-[12px] text-[#e9eff1]">
-          Click the chart to place a price line
+        <div className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded border border-ink/60 bg-overlay px-2.5 py-1 text-meta text-ink">
+          {pickHint}
         </div>
       )}
 
       {loading && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#0f181d]/70 text-[13px] text-[#8b9ca4]">
-          Loading {symbol} {timeframe}…
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col bg-ground pt-16 pr-14 pb-7" role="status">
+          <span className="sr-only">
+            Loading {symbol} {timeframe}
+          </span>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <span key={i} aria-hidden className="relative flex-1 border-t border-line">
+              <span className="skeleton-in absolute -top-1.5 -right-12 h-3 w-9 rounded bg-raised" />
+            </span>
+          ))}
         </div>
       )}
 
       <div
         ref={containerRef}
-        className={cn("h-full w-full", toolMode === "hline" && "cursor-crosshair")}
+        className={cn("h-full w-full cursor-crosshair", toolMode !== "hline" && "active:cursor-grabbing")}
       />
     </div>
   );

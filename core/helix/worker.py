@@ -53,7 +53,7 @@ def run_worker(settings: Settings | None = None, heartbeat_path: Path | None = N
     cfg = settings or get_settings()
     logging.basicConfig(level=getattr(logging, cfg.helix_log_level, logging.INFO))
     logger.info(
-        "Starting quAIntitative worker version=%s mode=%s heartbeat_s=%s",
+        "Starting Skaith worker version=%s mode=%s heartbeat_s=%s",
         __version__,
         cfg.helix_mode,
         cfg.helix_worker_heartbeat_seconds,
@@ -72,7 +72,7 @@ def run_worker(settings: Settings | None = None, heartbeat_path: Path | None = N
     try:
         scheduler.start()
     except (KeyboardInterrupt, SystemExit):
-        logger.info("quAIntitative worker stopped")
+        logger.info("Skaith worker stopped")
 
 
 if __name__ == "__main__":

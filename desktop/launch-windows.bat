@@ -1,5 +1,5 @@
 @echo off
-REM Launch quAIntitative as a standalone desktop app window on Windows.
+REM Launch Skaith as a standalone desktop app window on Windows.
 set URL=%HELIX_URL%
 if "%URL%"=="" set URL=http://127.0.0.1:3000
 

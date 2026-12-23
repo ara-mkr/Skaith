@@ -1,5 +1,3 @@
-"""LLM provider adapters exported by `helix.ai.providers`."""
-
 from helix.ai.providers.adapters import (
     DEFAULT_ANTHROPIC_MODEL,
     DEFAULT_GEMINI_MODEL,

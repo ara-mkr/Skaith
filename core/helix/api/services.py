@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -19,6 +20,7 @@ from helix.ai.copilot import Copilot, ProviderChoice, over_budget
 from helix.ai.ensemble_router import EnsembleConfig
 from helix.ai.fusion import FusedProvider
 from helix.ai.local_discovery import discover_local_models
+from helix.ai.names import assistant_name
 from helix.ai.providers.adapters import (
     DEFAULT_ANTHROPIC_MODEL,
     DEFAULT_GEMINI_MODEL,
@@ -37,9 +39,14 @@ from helix.ai.providers.subscription import PLANS, model_label
 from helix.api.passcode import Passcode
 from helix.audit.log import AuditLog
 from helix.config import Settings
-from helix.data.history import HistoryStore
+from helix.data.history import DataUnavailableError, HistoryStore
+from helix.data.sources.free_market import fetch_free_bars
 from helix.execution.alerts import AlertDispatcher
 from helix.fsio import atomic_write_text
+from helix.hand.book import HandBook
+from helix.hand.coach import Coach, Scene, scene_of
+from helix.hand.drawings import DrawingBoard
+from helix.hand.models import Ticket, Warning
 from helix.missions.keeper import MissionKeeper
 from helix.missions.models import ModelRef, Team
 from helix.notify import Notice, NotificationCenter, NotifyPreferences
@@ -51,6 +58,7 @@ from helix.risk.limits import RiskLimits
 from helix.spaces.desk import DESK_LIMITS, PaperDesk
 from helix.spaces.review import LossReviewer
 from helix.spaces.venue import AlpacaVenue, Venue, VenueId
+from helix.voice.studio import VoiceStudio
 
 logger = logging.getLogger(__name__)
 AIProviderId = Literal[
@@ -84,6 +92,7 @@ class Preferences(BaseModel):
     ai: AIChoice = Field(default_factory=AIChoice)
     ensemble: EnsembleConfig = Field(default_factory=EnsembleConfig)
     notify: NotifyPreferences = Field(default_factory=NotifyPreferences)
+    assistant_name: str = ""  # empty means: follow the model
 
 
 class PreferenceStore:
@@ -203,7 +212,27 @@ class Services:
             launch=self._launch_round,
         )
         self.desk.ledgers = self.missions.ledgers
+        self.desk.promised = self.missions.promised
         self.desk.after_tick.append(self.missions.tick)
+        self.hand = HandBook(
+            data_dir,
+            history=self.history,
+            quote=self.desk.recent_quote,
+            audit=self.audit,
+            kill_switch=self.kill_switch,
+            notices=self.notices,
+        )
+        self.board = DrawingBoard(data_dir)
+        self.coach = Coach(
+            data_dir,
+            board=self.board,
+            audit=self.audit,
+            choose_provider=self.choose_provider,
+            over_budget=lambda p: over_budget(self.audit, p, self.settings.llm_daily_budget_usd),
+            name=self.assistant,
+        )
+        self.voice = VoiceStudio(data_dir)
+        self.hand.on_closed = lambda symbol: self.coach.after_trade(lambda: self.scene(symbol))
         self.lock = DeskLock(data_dir)
         self.is_primary = False
         self.is_spectator = False  # another process trades this folder; look, do not touch
@@ -218,15 +247,16 @@ class Services:
         if self.is_primary:
             self.missions.start()
             self.desk.start()
+            self.hand.start()
         else:
             logger.warning("Another process owns this data directory; the desk stays idle")
 
     def stop(self) -> None:
         self.desk.stop()
+        self.hand.stop()
+        self.coach.shutdown()
         self.jobs.shutdown()
         self.lock.release()
-
-    # Trading connections -------------------------------------------------------------------
 
     def _send_outside(self, notice: Notice) -> None:
         AlertDispatcher.from_settings(self.settings).send(f"{notice.title}\n{notice.body}".strip())
@@ -278,6 +308,24 @@ class Services:
                 return False
 
         return active
+
+    # Trading by hand -----------------------------------------------------------------------
+
+    def assistant(self) -> str:
+        """What the person calls the AI: their own choice, or the model's everyday name."""
+        choice = self.choose_provider()
+        model = model_label(choice[0].provider_name, choice[1]) if choice else ""
+        return assistant_name(model, self.preferences.current.assistant_name)
+
+    def scene(self, symbol: str, timeframe: str = "1D", draft: Ticket | None = None) -> Scene:
+        """What the coach may see: the chart, the account and the ticket being filled in."""
+        found = fetch_free_bars(symbol, count=400, timeframe=timeframe)
+        warnings: list[Warning] = []
+        if draft is not None:
+            with contextlib.suppress(DataUnavailableError):
+                warnings = self.hand.preview(draft).warnings
+        bars = found[0] if found else []
+        return scene_of(self.hand.get(), symbol, timeframe, bars, draft, warnings)
 
     # AI connection -------------------------------------------------------------------------
 
@@ -386,6 +434,10 @@ class Services:
         local, plans = self.local_models(), self.plans()
         return {
             "preference": self.preferences.current.ai.model_dump(),
+            "assistant": {
+                "name": self.assistant(),
+                "chosen": self.preferences.current.assistant_name,
+            },
             "active": (
                 {
                     "provider": choice[0].provider_name,
@@ -466,6 +518,5 @@ def spend_today(audit: AuditLog, day: str) -> float:
 
 
 def dump(model: BaseModel) -> dict[str, Any]:
-    """JSON-safe dict of a model."""
     out: dict[str, Any] = json.loads(model.model_dump_json())
     return out

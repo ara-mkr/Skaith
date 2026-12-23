@@ -1,325 +1,145 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Bell,
-  CandlestickChart,
-  FlaskConical,
-  Layers,
-  LayoutDashboard,
-  MessageSquareText,
-  OctagonX,
-  ScrollText,
-  Search as SearchIcon,
-  Settings,
-} from "lucide-react";
-import { BrandMark } from "@/components/BrandMark";
-import { APP_NAME, Wordmark } from "@/components/Wordmark";
-import { ToastProvider, useToast } from "@/components/ToastProvider";
-import { Button, Dialog, ErrorNote } from "@/components/ui";
-import { post, type Notice, type Overview } from "@/lib/api";
-import { ago, cn, money, moneyChange, tone } from "@/lib/format";
+import { useCallback, useEffect, useState } from "react";
+import { Bell, OctagonX, PanelLeft, Search as SearchIcon } from "lucide-react";
+import { NewAiSpace } from "@/components/ai-spaces";
+import { ToolbarContext } from "@/components/shell/context";
+import { Notices, useLiveNotices } from "@/components/shell/Notices";
+import { Palette } from "@/components/shell/Palette";
+import { clean, PLACES } from "@/components/shell/places";
+import { Sidebar } from "@/components/shell/Sidebar";
+import { StatusBar } from "@/components/shell/StatusBar";
+import { StopDialog } from "@/components/shell/StopDialog";
+import { ToastProvider } from "@/components/ToastProvider";
+import { Button } from "@/components/ui";
+import { usesRealMoney, type Overview } from "@/lib/api";
+import { MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
+import { cn, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { useLayout, useWide } from "@/lib/layout";
+import { useApplyLook } from "@/lib/look";
+import { moveRow, shortcut, useMod } from "@/lib/shortcuts";
 
-const NAV = [
-  { href: "/", label: "Desk", icon: LayoutDashboard },
-  { href: "/copilot", label: "Copilot", icon: MessageSquareText },
-  { href: "/research", label: "Research", icon: FlaskConical },
-  { href: "/spaces", label: "Spaces", icon: Layers },
-  { href: "/chart", label: "Chart", icon: CandlestickChart },
-  { href: "/activity", label: "Activity", icon: ScrollText },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
+type Open = "" | "palette" | "stop" | "notices" | "new-space";
 
-function isActive(path: string, href: string): boolean {
-  const clean = path.replace(/\/$/, "") || "/";
-  if (href === "/") return clean === "/";
-  if (href === "/research" && /^\/(report|search)$/.test(clean)) return true;
-  if (href === "/spaces" && /^\/(space|ai-space)$/.test(clean)) return true;
-  return clean === href;
+/** In the Mac app the toolbar is also the title bar: pressing an empty part of it moves the window. */
+function onBar(e: React.MouseEvent) {
+  const native = (window as { webkit?: { messageHandlers?: { skaith?: { postMessage: (m: string) => void } } } }).webkit?.messageHandlers?.skaith;
+  if (!native || e.button || (e.target as HTMLElement).closest("a, button, input, [popover], [role=group]")) return;
+  native.postMessage(e.detail === 2 ? "double-click" : "drag");
 }
 
-function Palette({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [at, setAt] = useState(0);
-  const { data } = useApi<Overview>("/overview");
-  const options = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const all = [
-      ...NAV.map((n) => ({ label: n.label, note: "Go to", href: n.href })),
-      ...(data?.ai_spaces ?? []).map((s) => ({ label: s.name, note: "AI space", href: `/ai-space?id=${s.id}` })),
-      ...(data?.space_rows ?? []).map((s) => ({ label: s.name, note: "Space", href: `/space?id=${s.id}` })),
-      ...(data?.recent_runs ?? []).map((r) => ({ label: r.name, note: "Report", href: `/report?id=${r.id}` })),
-    ].filter((o) => o.label.toLowerCase().includes(q));
-    if (q) {
-      if (/^[a-z.]{1,6}(\/usd)?$/i.test(q)) {
-        const sym = q.toUpperCase();
-        all.push({ label: `${sym} chart`, note: "Chart", href: `/chart?symbol=${encodeURIComponent(sym)}` });
-      }
-      all.push({ label: `Ask: ${query.trim()}`, note: "Copilot", href: `/copilot?ask=${encodeURIComponent(query.trim())}` });
-    }
-    return all.slice(0, 9);
-  }, [query, data]);
-  const go = (href: string) => {
-    onClose();
-    router.push(href);
-  };
-  return (
-    <Dialog title="Go anywhere, or ask" onClose={onClose}>
-      <input
-        autoFocus
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setAt(0);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") setAt((i) => Math.min(i + 1, options.length - 1));
-          else if (e.key === "ArrowUp") setAt((i) => Math.max(i - 1, 0));
-          else if (e.key === "Enter" && options[at]) go(options[at].href);
-          else return;
-          e.preventDefault();
-        }}
-        placeholder="A page, a ticker, or a question"
-        aria-label="Search"
-        className="h-11 w-full rounded-md border border-line-strong bg-ground px-3 text-base placeholder:text-muted focus:outline-none"
-      />
-      <ul className="mt-2">
-        {options.map((o, i) => (
-          <li key={o.href + o.label}>
-            <button
-              type="button"
-              onMouseEnter={() => setAt(i)}
-              onClick={() => go(o.href)}
-              className={cn("flex w-full items-center justify-between rounded-md px-3 py-2 text-left", i === at && "bg-raised")}
-            >
-              <span className="truncate">{o.label}</span>
-              <span className="text-[13px] text-muted">{o.note}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Dialog>
-  );
-}
-
-function StopDialog({ halted, reason, onClose, onChange }: { halted: boolean; reason: string; onClose: () => void; onChange: () => void }) {
-  const toast = useToast();
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  async function run(kind: "halt" | "flatten" | "resume") {
-    setBusy(kind);
-    setError("");
-    try {
-      if (kind === "resume") await post("/risk/reset", { confirmation: "RESET" });
-      else await post("/risk/kill", { reason: "Stopped by you", flatten: kind === "flatten" });
-      toast("info", kind === "resume" ? "Trading allowed again" : "All trading stopped");
-      onChange();
-      onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "That did not work");
-      setBusy("");
-    }
-  }
-  return (
-    <Dialog title={halted ? "Trading is stopped" : "Stop all trading?"} onClose={onClose}>
-      {halted ? (
-        <>
-          <p className="text-soft">Reason: {reason || "stopped by you"}. No space can buy anything until you allow trading again.</p>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button look="quiet" onClick={onClose}>
-              Keep stopped
-            </Button>
-            <Button look="primary" busy={busy === "resume"} onClick={() => run("resume")}>
-              Allow trading
-            </Button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className="text-soft">
-            This blocks every new order in every space at once and cancels the ones still waiting. Choose what happens to what
-            you already hold.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-end gap-2">
-            <Button look="danger" busy={busy === "flatten"} onClick={() => run("flatten")}>
-              Stop and sell everything
-            </Button>
-            <Button look="primary" busy={busy === "halt"} onClick={() => run("halt")}>
-              Stop, keep holdings
-            </Button>
-          </div>
-        </>
-      )}
-      <div className="mt-3">
-        <ErrorNote>{error}</ErrorNote>
-      </div>
-    </Dialog>
-  );
-}
-
-function Notices({ onClose }: { onClose: () => void }) {
-  const { data, error } = useApi<{ notices: Notice[] }>("/notifications");
-  useEffect(() => {
-    void post("/notifications/read").catch(() => {});
-  }, []);
-  return (
-    <Dialog title="Notifications" onClose={onClose}>
-      <ErrorNote>{error}</ErrorNote>
-      {data && data.notices.length === 0 && (
-        <p className="text-soft">Nothing yet. You will hear when a space gains, loses or stops itself.</p>
-      )}
-      <ul className="divide-y divide-line">
-        {data?.notices.map((n) => (
-          <li key={n.id} className="py-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className={cn("font-medium", n.kind === "gain" ? "text-up" : n.kind === "loss" || n.kind === "halt" ? "text-down" : "")}>
-                {n.space_id ? (
-                  <Link href={`/space?id=${n.space_id}`} onClick={onClose} className="hover:underline">
-                    {n.title}
-                  </Link>
-                ) : (
-                  n.title
-                )}
-              </span>
-              <span className="shrink-0 text-[13px] text-muted">{ago(n.at)}</span>
-            </div>
-            {n.body && <p className="text-[13.5px] text-soft">{n.body}</p>}
-          </li>
-        ))}
-      </ul>
-    </Dialog>
-  );
-}
-
-/** Pops up notices that arrive while the app is open, here and as system notifications. */
-function useLiveNotices(unread: number | undefined) {
-  const toast = useToast();
-  const seen = useRef<Set<string> | null>(null);
-  const { data } = useApi<{ notices: Notice[] }>("/notifications", 15_000);
-  useEffect(() => {
-    if (!data) return;
-    if (seen.current === null) {
-      seen.current = new Set(data.notices.map((n) => n.id));
-      return;
-    }
-    for (const n of [...data.notices].reverse()) {
-      if (seen.current.has(n.id)) continue;
-      seen.current.add(n.id);
-      toast(n.kind === "gain" ? "good" : n.kind === "loss" || n.kind === "halt" ? "bad" : "info", n.title, n.body);
-      if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden)
-        new Notification(n.title, { body: n.body });
-    }
-  }, [data, unread, toast]);
-}
+const tool = "flex size-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink";
 
 function Frame({ children }: { children: React.ReactNode }) {
-  const path = usePathname();
+  const path = clean(usePathname());
+  const router = useRouter();
+  const mod = useMod();
   const { data, error, reload } = useApi<Overview>("/overview", 15_000);
-  const [open, setOpen] = useState<"" | "palette" | "stop" | "notices">("");
+  const [open, setOpen] = useState<Open>("");
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(""), []);
   useLiveNotices(data?.unread);
+  useApplyLook();
+
+  // A narrow window starts with the rail. Opening the sidebar there is for now, not for next time.
+  const roomy = useWide(1000);
+  const [hidden, setHidden] = useLayout<boolean>("sidebar.small", false);
+  const [peek, setPeek] = useState(false);
+  const small = roomy ? hidden : !peek;
+
+  useCommand("sidebar", () => (roomy ? setHidden(!hidden) : setPeek(!peek)));
+  useCommand("palette", () => setOpen(open === "palette" ? "" : "palette"));
+  useCommand("stop", () => setOpen("stop"));
+  useCommand("notices", () => {
+    if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
+    setOpen("notices");
+  });
+  useCommand("new-space", () => setOpen("new-space"));
+  useCommand("back", () => router.back());
+  useCommand("forward", () => router.forward());
+  useCommand("refresh", () => window.dispatchEvent(new Event(REFRESH_EVENT)));
+  useCommand("new", () => {
+    if (/^\/(research|report|search)$/.test(path)) run("new-strategy", () => router.push("/research"));
+    else if (path === "/copilot") run("new-conversation");
+    else setOpen("new-space");
+  });
 
   useEffect(() => {
+    const perform = (name: string) => {
+      const place = PLACES.find((p) => `go:${p.href}` === name);
+      if (place) router.push(place.href);
+      else if (name === "new-strategy") run(name, () => router.push("/research"));
+      else if (name === "new-conversation") run(name, () => router.push("/copilot"));
+      else run(name);
+    };
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      const name = shortcut(e);
+      // A dialog keeps the keyboard, except that the palette's own shortcut also closes it.
+      const blocked = !!document.querySelector("dialog[open]");
+      if (name && (!blocked || name === "palette")) {
         e.preventDefault();
-        setOpen((o) => (o === "palette" ? "" : "palette"));
-      }
+        perform(name);
+      } else if (!blocked && moveRow(e)) e.preventDefault();
+    };
+    const onMenu = (e: Event) => {
+      const name = String((e as CustomEvent<string>).detail);
+      if (!document.querySelector("dialog[open]") || name === "palette") perform(name);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    window.addEventListener(MENU_EVENT, onMenu);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(MENU_EVENT, onMenu);
+    };
+  }, [router]);
 
-  const hasLive = data?.space_rows.some((s) => s.venue === "broker_live");
+  const live = usesRealMoney(data);
   return (
-    <div className="flex h-dvh">
-      <nav aria-label="Main" className="flex w-14 shrink-0 flex-col border-r border-line bg-panel py-4 lg:w-52">
-        <Link href="/" className="mb-4 flex items-center justify-center gap-2 lg:justify-start lg:px-4" aria-label={`${APP_NAME}, go to the desk`}>
-          <BrandMark className="size-9 shrink-0" />
-          <Wordmark className="hidden h-[26px] lg:block" />
-        </Link>
-        <ul className="flex-1 space-y-0.5 px-2">
-          {NAV.map(({ href, label, icon: Icon }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                title={label}
-                aria-current={isActive(path, href) ? "page" : undefined}
-                className={cn(
-                  "flex h-9 items-center gap-3 rounded-md px-3 font-medium transition-colors",
-                  isActive(path, href) ? "bg-raised text-ink" : "text-muted hover:text-ink",
-                )}
-              >
-                <Icon className="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden />
-                <span className="hidden lg:inline">{label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <div className="hidden px-5 text-[13px] lg:block">
-          {error ? (
-            <p className="text-down">{error}</p>
-          ) : data ? (
-            <p className={data.desk.problem ? "text-warn" : "text-muted"}>
-              {data.desk.problem ||
-                (!data.desk.primary
-                  ? "Another window is doing the trading."
-                  : data.desk.last_update
-                    ? `Prices checked ${ago(data.desk.last_update)}`
-                    : "Starting up")}
-            </p>
-          ) : null}
-        </div>
-      </nav>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-13 shrink-0 items-center gap-3 border-b border-line px-3 sm:px-5">
-          <button
-            type="button"
-            onClick={() => setOpen("palette")}
-            aria-label="Search or ask"
-            className="flex h-8 max-w-sm items-center gap-2 rounded-md border border-line px-2 text-[13.5px] sm:w-full sm:px-3 text-muted hover:border-line-strong hover:text-soft"
-          >
-            <SearchIcon className="size-4" aria-hidden />
-            <span className="hidden sm:inline">Search or ask</span>
-            <kbd className="ml-auto hidden font-sans text-[12px] sm:inline">⌘K</kbd>
-          </button>
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-            {data && data.spaces > 0 && (
-              <span className="hidden text-[13.5px] sm:inline">
-                {money(data.equity)} <span className={tone(data.day_pnl)}>{moneyChange(data.day_pnl)} today</span>
-              </span>
-            )}
-            <span className={cn("rounded px-2 py-0.5 text-[13px] font-medium", hasLive ? "bg-down/15 text-down" : "bg-raised text-soft")}>
-              {hasLive ? "Real money" : "Paper"}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
-                setOpen("notices");
-              }}
-              className="relative rounded-md p-1.5 text-muted hover:bg-raised hover:text-ink"
-              aria-label={data?.unread ? `Notifications, ${data.unread} new` : "Notifications"}
-            >
-              <Bell className="size-[18px]" />
-              {!!data?.unread && <span className="absolute top-1 right-1 size-2 rounded-full bg-warn" />}
-            </button>
-            <Button small look="danger" onClick={() => setOpen("stop")} className={data?.halted ? "bg-down text-ground hover:bg-down" : ""}>
-              <OctagonX className="size-4" aria-hidden />
-              {data?.halted ? "Stopped" : "Stop"}
-              {!data?.halted && <span className="-ml-1 hidden sm:inline">trading</span>}
-            </Button>
+    <ToolbarContext.Provider value={toolbar}>
+      <div className="flex h-dvh flex-col">
+        <div className="flex min-h-0 flex-1">
+          <Sidebar data={data} small={small} onBar={onBar} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <header onMouseDown={onBar} className={cn("flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
+              <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ${mod}\\`} className={tool}>
+                <PanelLeft className="size-4" aria-hidden />
+              </button>
+              <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-4" />
+              <div className="flex shrink-0 items-center gap-2 border-l border-line pl-3">
+                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold min-[1200px]:inline">{money(data.equity)}</span>}
+                <span className={cn("rounded-full px-2 text-meta leading-5 font-medium", live ? "bg-warn/15 text-warn" : "bg-raised text-soft")}>{live ? "Real money" : "Paper"}</span>
+                <button
+                  type="button"
+                  onClick={() => run("palette")}
+                  aria-label="Search or ask"
+                  title={`Search or ask  ${mod}K`}
+                  className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted hover:bg-raised hover:text-ink"
+                >
+                  <SearchIcon className="size-4" aria-hidden />
+                  <kbd className="font-sans text-meta">{mod}K</kbd>
+                </button>
+                <button type="button" onClick={() => run("notices")} className={cn(tool, "relative")} aria-label={data?.unread ? `Notifications, ${data.unread} new` : "Notifications"} title="Notifications">
+                  <Bell className="size-4" aria-hidden />
+                  {!!data?.unread && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warn" />}
+                </button>
+                <Button small look={data?.halted ? "destroy" : "danger"} onClick={() => run("stop")} title={`Stop all trading…  ⇧${mod}.`}>
+                  <OctagonX className="size-4" aria-hidden />
+                  {data?.halted ? "Stopped" : "Stop"}
+                  {!data?.halted && <span className="-ml-1 hidden min-[1200px]:inline">trading</span>}
+                </Button>
+              </div>
+            </header>
+            <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden outline-none">
+              {children}
+            </main>
           </div>
-        </header>
-        <main id="main" className={cn("min-h-0 flex-1", path.startsWith("/chart") || path.startsWith("/copilot") ? "overflow-hidden" : "overflow-y-auto")}>
-          {children}
-        </main>
+        </div>
+        <StatusBar data={data} error={error} />
       </div>
       {open === "palette" && <Palette onClose={close} />}
+      {open === "new-space" && <NewAiSpace onClose={close} />}
       {open === "notices" && (
         <Notices
           onClose={() => {
@@ -329,7 +149,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         />
       )}
       {open === "stop" && <StopDialog halted={!!data?.halted} reason={data?.halt_reason ?? ""} onClose={close} onChange={reload} />}
-    </div>
+    </ToolbarContext.Provider>
   );
 }
 

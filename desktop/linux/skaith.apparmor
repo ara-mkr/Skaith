@@ -1,0 +1,8 @@
+# Lets the window's browser engine use its own sandbox, which Ubuntu 24.04 and later block by default.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile skaith /opt/skaith/** flags=(unconfined) {
+  userns,
+  include if exists <local/skaith>
+}

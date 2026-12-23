@@ -1,6 +1,6 @@
-# quAIntitative — Master Build Plan
+# Skaith — Master Build Plan
 
-> This is the plan an AI coding agent (Gemini, Claude, GPT, or Codex) follows to build quAIntitative end to end.
+> This is the plan an AI coding agent (Gemini, Claude, GPT, or Codex) follows to build Skaith end to end.
 > Read `AGENTS.md` first for the working rules. Then build the phases **in order**. Every phase ends with
 > **acceptance checks**. A phase is not done until every check passes and is committed.
 
@@ -8,7 +8,7 @@
 
 ## 0. What we are building
 
-quAIntitative is a self-hosted AI quant trading system. It pulls market data, news and filings, builds features,
+Skaith is a self-hosted AI quant trading system. It pulls market data, news and filings, builds features,
 runs strategies (rules, ML, and LLM-assisted analysis), and backtests them honestly: realistic fills, fees,
 slippage, no look-ahead, walk-forward validation, and overfitting statistics. Strategies that survive go to
 **paper trading** on a real broker. After that, and only after the user flips a manual switch, they go to **live
@@ -320,6 +320,9 @@ switch tested end to end on the paper broker.
 - **Alerts:** dashboard plus optional Telegram, Discord, Slack or email.
 - **Going live needs all three:** `HELIX_MODE=live`, the strategy passed the promotion gate, and the user typed
   `I UNDERSTAND THIS USES REAL MONEY` in the dashboard. Otherwise it stays on paper.
+- **AI spaces are the exception** (owner's decision, 22 December 2026). An AI space changes its strategies as it goes, so it
+  cannot pass the promotion gate as a whole. Instead of the gate it needs, every time: `HELIX_MODE=live`, the passcode, the
+  typed sentence, and the user's acceptance that they can lose the money. It can only use the amount it was given.
 
 **Accept:** 5 trading days unattended on Alpaca paper with no crash. A kill and restart mid-day resumes with no
 duplicate orders. Reconciliation drift is zero.
@@ -349,7 +352,7 @@ as an app. A Tauri wrapper is optional later.
 switch works end to end from the UI.
 
 ### Phase 9 — Promotion gate and deployment (1–2 days)
-**Promotion gate** (all required for paper → live; shown as a checklist):
+**Promotion gate** (all required for paper → live; shown as a checklist; AI spaces follow Phase 7 instead):
 - [ ] Walk-forward out-of-sample Sharpe ≥ 1.0 **after costs** (configurable)
 - [ ] Deflated Sharpe ≥ 0.95, PBO ≤ 0.3
 - [ ] Holdout passed (run once, logged)
