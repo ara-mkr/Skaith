@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { SortHead, table, useSort, type Column } from "@/components/ui";
-import { statusOf } from "@/components/ai-spaces/labels";
+import { statusOf, teamName } from "@/components/ai-spaces/labels";
 import type { AiSpaceRow, SpaceRow } from "@/lib/api";
 import { cn, money, pct, pctChange, toneOfPct } from "@/lib/format";
 
@@ -21,11 +21,14 @@ export const VENUES: Record<SpaceRow["venue"], string> = {
 
 /** Columns that step aside when the pane is too narrow for all of them. */
 const wide = "hidden @3xl:table-cell";
+const wider = "hidden @5xl:table-cell";
 
 interface Row {
   id: string;
   href: string;
   name: string;
+  /** The models behind an AI space. A strategy space follows fixed rules. */
+  by: string;
   status: string;
   cls: string;
   money: string;
@@ -43,6 +46,7 @@ const own = (s: SpaceRow): Row => ({
   id: s.id,
   href: `/space?id=${s.id}`,
   name: s.name,
+  by: "Strategy",
   status: STATUS[s.status].label,
   cls: STATUS[s.status].cls,
   money: VENUES[s.venue],
@@ -59,6 +63,7 @@ const ai = (s: AiSpaceRow): Row => ({
   id: s.id,
   href: `/ai-space?id=${s.id}`,
   name: s.name,
+  by: teamName(s.team),
   status: statusOf(s).text,
   cls: statusOf(s).cls,
   money: VENUES[s.venue],
@@ -87,6 +92,7 @@ function Limit({ used, title }: { used: number; title: string }) {
 const COLUMNS: Column<Row>[] = [
   { id: "name", label: "Space", by: (s) => s.name },
   { id: "status", label: "Status", by: (s) => s.status },
+  { id: "by", label: "Run by", by: (s) => s.by, className: wider },
   { id: "money", label: "Money", by: (s) => s.money, className: wide },
   { id: "value", label: "Value", number: true, by: (s) => s.value },
   { id: "day", label: "Today", number: true, by: (s) => s.day },
@@ -115,6 +121,9 @@ export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: A
               </Link>
             </td>
             <td className={cn("whitespace-nowrap", s.cls)}>{s.status}</td>
+            <td className={cn(wider, "max-w-48 truncate text-soft")} title={s.by}>
+              {s.by}
+            </td>
             <td className={cn(wide, "whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft")}>{s.money}</td>
             <td className="text-right font-semibold">{money(s.value, cents)}</td>
             <td className={cn("text-right", toneOfPct(s.day))}>{pctChange(s.day, 2)}</td>

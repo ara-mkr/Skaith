@@ -728,7 +728,7 @@ One branch and pull request each.
 
 - [x] Desk
 - [x] Space
-- [ ] AI space
+- [x] AI space
 - [x] Research
 - [x] Report
 - [x] Chart

@@ -1,6 +1,6 @@
 "use client";
 
-import { type AiSpaceRow, type Market, type StyleId } from "@/lib/api";
+import { type AiSpaceRow, type Cycle, type Market, type StyleId } from "@/lib/api";
 
 export const MARKET_NAMES: Record<Market, string> = {
   crypto: "Crypto",
@@ -27,3 +27,13 @@ export function statusOf(s: AiSpaceRow): { text: string; cls: string } {
   if (s.strategies.length) return { text: "Waiting for a signal", cls: "dot text-soft" };
   return { text: "In cash", cls: "dot text-soft" };
 }
+
+/** What set a research round off. */
+export const TRIGGERS: Record<Cycle["trigger"], string> = {
+  start: "First round",
+  schedule: "Weekly round",
+  stop: "After a strategy was stopped",
+  asked: "Asked by you",
+};
+export const isModel = (author: string) => author !== "generator" && author !== "textbook";
+export const authorName = (a: string) => (a === "generator" ? "Generated" : a === "textbook" ? "Textbook" : a);

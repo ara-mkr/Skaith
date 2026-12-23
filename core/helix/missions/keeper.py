@@ -1009,7 +1009,7 @@ def _plain_decision(cycle: Cycle, plan: list[Planned], m: Mission) -> str:
     if plan:
         by = {r.market: r for r in cycle.markets}
         parts = [f"{p.name} ({by[p.market].grade} evidence)" for p in plan]
-        return f"Funding {', '.join(parts)}. Sizes follow risk, not enthusiasm."
+        return f"Funding {', '.join(parts)}. Each is sized by its risk."
     if cycle.vetoed:
         return "The strategies that passed were vetoed, so nothing new was funded."
     if not cycle.markets:

@@ -85,7 +85,6 @@ screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names
 On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
 remembers the size and the screen, not the position.
 
-- Next is phase 3, the screens, one at a time. The AI space cards are still there on purpose until then.
 - From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
 - From section 4.5, not done yet: the Dock badge and the optional menu bar item.
 - The Linux menus are built from the same list but have not been opened on Linux.
@@ -120,6 +119,13 @@ answering, a bar says so on every screen and the last figures stay, with their t
 Holdings show the gain in money and percent with a total pinned below, and sort. The chart has the same ranges as the desk
 (`components/useCurve.tsx`) and its figure follows the crosshair. The loss review is a tab, and a stopped space opens on it. Selling
 everything asks with the number of holdings and what they are worth.
+
+### Phase 3, AI space and Spaces
+An AI space has three views in the toolbar. Overview has the bar of money left above the floor, the value, the strategies it runs and a
+timeline of what it did, each line linked to its report or research round. Research shows a round and every idea in it. Outlook shows
+the simulated outcomes. The parts are in `components/ai-spaces/`. Spaces is one table of every space, with who runs it.
+
+- Section 5.3 asks for an approval card. Nothing in the engine waits for a decision from the user, so there is none.
 
 ### Phase 3, Settings
 `ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the
