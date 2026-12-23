@@ -10,7 +10,7 @@ import { LifeLine } from "@/components/LifeLine";
 import { ModelPicker } from "@/components/TeamPicker";
 import { Rules } from "@/components/Rules";
 import { useToast } from "@/components/ToastProvider";
-import { Block, Button, Dialog, ErrorNote, Facts, GradeMark, Loading, Menu, Page, PassMark, Section, Select, Tabs, table } from "@/components/ui";
+import { Block, Button, Dialog, ErrorNote, Facts, Field, GradeMark, Loading, Menu, Page, PassMark, Section, Select, Tabs, inputClass, table } from "@/components/ui";
 import { ApiError, api, del, post, put, type AiSpace, type AppSettings, type Cycle, type Idea, type ModelRef } from "@/lib/api";
 import { ago, cn, moment, money, moneyChange, pct, pctChange, ratio, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -300,7 +300,7 @@ function Inspector({ s }: { s: AiSpace }) {
             ["Started", ago(s.created_at)],
             ["With", money(s.capital)],
             ["Shut down at", money(s.floor_value)],
-            ["Money", "Simulated"],
+            ["Money", s.venue === "broker_live" ? "Real, at your broker" : s.venue === "broker_paper" ? "Paper, at your broker" : "Simulated"],
             ["Holding SPY instead", pctChange(s.benchmark_return, 2)],
             ...(s.ai_cost > 0
               ? ([
@@ -349,16 +349,17 @@ function Inner() {
   const toast = useToast();
   const [fast, setFast] = useState(true);
   const { data: s, error, reload } = useApi<AiSpace>(id ? `/missions/${id}` : null, fast ? 2_000 : 10_000);
-  const [ask, setAsk] = useState<"" | "cash" | "remove" | "team">("");
+  const [ask, setAsk] = useState<"" | "cash" | "remove" | "team" | "resume">("");
+  const [passcode, setPasscode] = useState("");
   const [problem, setProblem] = useState("");
   const [round, setRound] = useState("");
   const thinking = !!s?.live;
   if (s && thinking !== fast) setFast(thinking);
 
-  async function act(path: string, done: string) {
+  async function act(path: string, done: string, body?: object) {
     setProblem("");
     try {
-      await post(`/missions/${id}/${path}`);
+      await post(`/missions/${id}/${path}`, body);
       toast("info", done);
       await reload();
     } catch (e) {
@@ -388,7 +389,7 @@ function Inner() {
           {s.status === "alive" && !thinking && <Button small onClick={() => act("think", "Thinking again")}>Think now</Button>}
           {s.status === "alive" && <Button small onClick={() => act("pause", "Paused")}>Pause</Button>}
           {(s.status === "paused" || s.status === "cashed_out") && (
-            <Button small look="primary" onClick={() => act("resume", "Running again")}>
+            <Button small look="primary" onClick={() => (s.venue === "broker_live" ? setAsk("resume") : void act("resume", "Running again"))}>
               Resume
             </Button>
           )}
@@ -411,6 +412,7 @@ function Inner() {
           <p className="type-wide text-figure font-medium">{money(s.value)}</p>
           <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
             <span className={st.cls}>{st.text}</span>
+            {s.venue === "broker_live" && <span className="font-medium text-warn">Real money</span>}
             <span className={tone(s.day_return)}>{pctChange(s.day_return, 2)} today</span>
             <span className={tone(s.value - s.capital)}>{pctChange(s.total_return, 2)} since start</span>
           </p>
@@ -544,6 +546,30 @@ function Inner() {
               Sell everything
             </Button>
           </div>
+        </Dialog>
+      )}
+      {ask === "resume" && (
+        <Dialog title="Trade real money again?" onClose={() => setAsk("")}>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void act("resume", "Running again", { passcode }).then(() => setPasscode(""));
+            }}
+          >
+            <p className="text-soft">It goes back to trading {money(s.value)} in your broker account. You can lose all of it.</p>
+            <Field label="Passcode">
+              <input type="password" autoComplete="off" className={inputClass} value={passcode} required onChange={(e) => setPasscode(e.target.value)} />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button look="quiet" onClick={() => setAsk("")}>
+                Cancel
+              </Button>
+              <Button look="destroy" type="submit">
+                Resume with real money
+              </Button>
+            </div>
+          </form>
         </Dialog>
       )}
       {ask === "remove" && (
