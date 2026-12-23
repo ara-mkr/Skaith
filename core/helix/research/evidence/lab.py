@@ -32,6 +32,13 @@ from helix.validation.statistics import deflated_sharpe_ratio, sample_moments
 from helix.validation.trials import TrialRegistry
 
 
+def _evenly(points: list[dict[str, Any]], count: int) -> list[dict[str, Any]]:
+    """At most `count` points, evenly spaced, always with the first and the last."""
+    if len(points) <= count:
+        return points
+    return [points[round(i * (len(points) - 1) / (count - 1))] for i in range(count)]
+
+
 class EvidenceLab:
     """Runs evaluations and keeps every result, including the bad ones."""
 
@@ -286,6 +293,7 @@ class EvidenceLab:
         for path in sorted(self.runs_dir.glob("*.json"), reverse=True)[:limit]:
             try:
                 raw = json.loads(path.read_text(encoding="utf-8"))
+                line = _evenly(raw["curve"], 40)
                 rows.append(
                     {
                         "id": raw["id"],
@@ -304,9 +312,11 @@ class EvidenceLab:
                         "checks_passed": sum(c["passed"] for c in raw["checks"]),
                         "checks_total": len(raw["checks"]),
                         "holdout": (raw["holdout"] or {}).get("passed"),
-                        "spark": [
-                            p["strategy"] for p in raw["curve"][:: max(1, len(raw["curve"]) // 40)]
-                        ],
+                        "benchmark": raw["spec"]["benchmark"],
+                        "spark": [p["strategy"] for p in line],
+                        "benchmark_spark": [p["benchmark"] for p in line],
+                        "seen_from": line[0]["date"] if line else None,
+                        "seen_to": line[-1]["date"] if line else None,
                     }
                 )
             except (OSError, ValueError, KeyError, TypeError):

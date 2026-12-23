@@ -97,6 +97,20 @@ def test_attempts_are_counted_once_per_distinct_idea(tmp_path: Path) -> None:
     assert len(desk.list_runs()) == 3
 
 
+def test_listed_runs_carry_a_line_with_both_ends_and_its_dates(tmp_path: Path) -> None:
+    desk = lab(tmp_path)
+    report = desk.evaluate(CATALOG["trend_200"])
+    row = desk.list_runs()[0]
+    first, last = report.curve[0], report.curve[-1]
+    assert len(row["spark"]) == len(row["benchmark_spark"]) == 40
+    assert (row["spark"][0], row["spark"][-1]) == (first["strategy"], last["strategy"])
+    assert row["benchmark_spark"][-1] == last["benchmark"]
+    assert (row["seen_from"], row["seen_to"]) == (first["date"], last["date"])
+    assert row["benchmark"] == report.spec.benchmark
+    # The list never shows anything from the sealed period.
+    assert row["seen_to"] < report.holdout_start.date().isoformat()
+
+
 def test_reports_are_reproducible(tmp_path: Path) -> None:
     desk = lab(tmp_path)
     skip = {"id", "created_at", "elapsed_seconds"}

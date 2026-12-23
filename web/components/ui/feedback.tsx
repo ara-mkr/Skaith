@@ -77,7 +77,10 @@ export function JobBar({ job, onCancel }: { job: Job; onCancel?: () => void }) {
   return (
     <div role="status" className="rounded-md border border-line bg-panel px-4 py-3">
       <div className="flex items-center justify-between gap-4">
-        <span className="truncate">{job.message}</span>
+        <span className="truncate">
+          <span className="font-semibold">{job.title}</span>
+          <span className="ml-3 text-soft">{job.message}</span>
+        </span>
         <span className="flex items-center gap-3 text-muted">
           {Math.round(job.progress * 100)}%
           {onCancel && (

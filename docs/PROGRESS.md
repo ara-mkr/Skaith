@@ -77,8 +77,16 @@ screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names
 On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
 remembers the size and the screen, not the position.
 
-- Next is phase 3, the screens, one at a time. The research cards, the single settings column and the AI space cards are still
-  there on purpose until then.
+- The single settings column and the AI space cards are still there on purpose until phase 3 reaches them.
 - From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
 - From section 4.5, not done yet: the Dock badge and the optional menu bar item.
 - The Linux menus are built from the same list but have not been opened on Linux.
+
+### Phase 3, the screens
+One branch for each screen, all starting from `ui/phase-2`.
+
+- **Research** (`ui/phase-3-research`): one sortable table in place of the eight cards, with strategies, reports and searches as
+  views in the toolbar. The chosen strategy is explained in the inspector. `Enter` tests it and `⌘D` edits a copy. Each row's line
+  shares one time axis, shows the benchmark behind it, and hatches the data that is still sealed. A test that is running is picked
+  up again when you come back to the screen. `web/components/ui/sort.tsx` sorts any table and remembers the order.
+- `⌘D` is not in the Mac menu bar yet, because `desktop/` was still changing on `ui/phase-2`.
