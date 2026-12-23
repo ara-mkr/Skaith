@@ -223,7 +223,7 @@ class MissionKeeper:
             now,
             "info",
             f"Started with ${body.capital:,.2f}{' of REAL money at your broker' if real else ''}. "
-            f"Shuts down for good at ${m.floor_value:,.2f}",
+            f"Closes permanently at ${m.floor_value:,.2f}",
         )
         with self._lock:
             self._missions[m.id] = m
@@ -268,7 +268,7 @@ class MissionKeeper:
             if m.status != "alive":
                 raise ValueError("This space is not running")
             if mission_id in self._live:
-                raise ValueError("It is already thinking")
+                raise ValueError("A research round is already running")
             m.next_trigger = "asked"
         self._begin(mission_id)
         return self.get(mission_id)
@@ -288,7 +288,7 @@ class MissionKeeper:
         with self._lock:
             m = self._own(mission_id)
             if m.status == "dead":
-                raise ValueError("This space was shut down for good. Start a new one instead")
+                raise ValueError("This space closed permanently. Start a new one instead")
             if m.status == "cashed_out" and m.venue != "simulated":
                 self._check_cash(m.venue, m.cash)  # the user may have spent it meanwhile
             if m.status != "alive":
@@ -432,10 +432,11 @@ class MissionKeeper:
             f"Fell to ${m.value:,.2f}, at or below its floor of ${m.floor_value:,.2f}, "
             f"after {lived} day{'s' if lived != 1 else ''}"
         )
-        self._sell_all(m, "The AI space was shut down")
-        m.log(now, "end", f"Shut down for good. {m.end_reason}")
+        self._sell_all(m, "The AI space reached its floor")
+        m.log(now, "end", f"Closed permanently. {m.end_reason}")
         self._record("ai_space_shut_down", m, {"value": round(m.value, 2)})
-        self.notices.send("halt", f"{m.name} was shut down", f"{m.end_reason}. It cannot restart.")
+        title = f"{m.name} closed at its floor"
+        self.notices.send("halt", title, f"{m.end_reason}. It cannot restart.")
 
     def _collect_cash(self, m: Mission, now: datetime) -> None:
         """Bring money home from strategies that have stopped and finished selling."""

@@ -9,7 +9,7 @@ import { cn } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 const VIEWS = [
-  { id: "all", label: "Everything" },
+  { id: "all", label: "All" },
   { id: "order", label: "Orders" },
   { id: "risk", label: "Risk" },
   { id: "kill_switch", label: "Stops" },
@@ -39,7 +39,7 @@ export default function ActivityPage() {
         <div className="px-6 py-5">
           {error && <ErrorNote retry={reload}>{error}</ErrorNote>}
           {!data && !error && <Loading />}
-          {data && <Empty title="Nothing here yet">Entries appear as spaces trade and the copilot works.</Empty>}
+          {data && <Empty title="No activity yet">Entries appear as spaces trade and the copilot works.</Empty>}
         </div>
       )}
       {rows.length > 0 && (

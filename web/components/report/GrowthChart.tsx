@@ -44,7 +44,7 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
         0.3,
         (Date.now() - Date.parse(report.holdout_start)) / (Date.now() - Date.parse(report.start)),
       );
-  const marks = [{ at: report.validation_start, label: "Later period" }, ...(h ? [{ at: h.start, label: "Seal broken here" }] : [])];
+  const marks = [{ at: report.validation_start, label: "Later period" }, ...(h ? [{ at: h.start, label: "Sealed data from here" }] : [])];
   const line = (key: string, label: string, color: string, values: number[], fill = false) => ({ key, label, color, values, fill });
 
   return (

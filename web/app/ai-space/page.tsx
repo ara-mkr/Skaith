@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { FanChart, TimeChart } from "@/components/charts";
 import { IdeaViews } from "@/components/IdeaViews";
-import { MARKET_NAMES, statusOf } from "@/components/ai-spaces";
+import { MARKET_NAMES, statusOf, teamName } from "@/components/ai-spaces";
 import { LifeLine } from "@/components/LifeLine";
 import { ModelPicker } from "@/components/TeamPicker";
 import { Rules } from "@/components/Rules";
@@ -130,13 +130,13 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
                 <td className="text-right font-semibold">{i.sharpe === null ? "" : ratio(i.sharpe)}</td>
                 <td className="whitespace-nowrap">
                   {i.winner ? (
-                    <span className="font-medium text-ink">Won its market</span>
+                    <span className="font-medium text-ink">Selected</span>
                   ) : i.status === "rejected" ? (
                     <span className="text-warn">Not valid</span>
                   ) : i.status === "waiting" ? (
                     <span className="text-muted">{live ? "Waiting to be tested" : "Not tested"}</span>
                   ) : (
-                    <span className="text-muted">{decided.has(i.market) ? "Beaten" : "Tested"}</span>
+                    <span className="text-muted">{decided.has(i.market) ? "Not selected" : "Tested"}</span>
                   )}
                 </td>
               </tr>
@@ -146,7 +146,7 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
       </div>
       {mine.length > 0 && mine.length < rows.length && (
         <Button small look="quiet" onClick={() => setAll(!all)}>
-          {all ? "Show only its own ideas and the winners" : `Show all ${rows.length} ideas`}
+          {all ? "Show only its own ideas and those selected" : `Show all ${rows.length} ideas`}
         </Button>
       )}
       {open && <IdeaDialog idea={open} onClose={() => setOpen(null)} />}
@@ -227,14 +227,14 @@ function OddsPanel({ cycle, space }: { cycle: Cycle; space: AiSpace }) {
   const o = cycle.odds;
   if (!o) return null;
   const facts = [
-    { label: "Shut down within a year", value: odds(o.shut_down) },
-    { label: "Ends the year lower", value: odds(o.lose_money) },
+    { label: "Reaches its floor within a year", value: odds(o.shut_down) },
+    { label: "Ends the year with a loss", value: odds(o.lose_money) },
     { label: "Doubles at some point", value: odds(o.double) },
-    { label: "Middle outcome", value: pctChange(o.middle - 1) },
+    { label: "Median outcome", value: pctChange(o.middle - 1) },
   ];
   return (
     <Section
-      title="The year ahead, simulated"
+      title="Simulated outcomes over one year"
       note={`4,000 possible years, built by reshuffling ${o.years_of_data} years of what these strategies would have earned. Half of the average gain is taken off, because history flatters. This is not a forecast.`}
     >
       <dl className="mb-4 flex flex-wrap gap-x-10 gap-y-3">
@@ -258,7 +258,7 @@ function TeamDialog({ space, onClose, onDone }: { space: AiSpace; onClose: () =>
   const [partner, setPartner] = useState<ModelRef | null>(space.team_choice.partner);
   const [error, setError] = useState("");
   return (
-    <Dialog title="Change its models" onClose={onClose}>
+    <Dialog title="Change models" onClose={onClose}>
       {!data ? (
         <Loading />
       ) : (
@@ -296,16 +296,16 @@ function Inspector({ s }: { s: AiSpace }) {
       <Block title="About">
         <Facts
           rows={[
-            ["Run by", s.team.length ? s.team.join(" + ") : "Built-in rules"],
+            ["Models", teamName(s.team)],
             ["Started", ago(s.created_at)],
             ["With", money(s.capital)],
-            ["Shut down at", money(s.floor_value)],
+            ["Closes at", money(s.floor_value)],
             ["Money", s.venue === "broker_live" ? "Real, at your broker" : s.venue === "broker_paper" ? "Paper, at your broker" : "Simulated"],
             ["Holding SPY instead", pctChange(s.benchmark_return, 2)],
             ...(s.ai_cost > 0
               ? ([
-                  ["AI bill so far", money(s.ai_cost, 2)],
-                  ["After paying it", moneyChange(s.value - s.capital - s.ai_cost, 2)],
+                  ["AI cost to date", money(s.ai_cost, 2)],
+                  ["Result after AI cost", moneyChange(s.value - s.capital - s.ai_cost, 2)],
                 ] as [string, string][])
               : []),
           ]}
@@ -323,7 +323,7 @@ function Inspector({ s }: { s: AiSpace }) {
         </ul>
       </Block>
       {s.retired.length > 0 && (
-        <Block title="Strategies it has dropped">
+        <Block title="Retired strategies">
           <ul className="space-y-2">
             {s.retired.map((r, i) => (
               <li key={i}>
@@ -386,7 +386,7 @@ function Inner() {
       back={{ href: "/spaces", label: "Spaces" }}
       actions={
         <>
-          {s.status === "alive" && !thinking && <Button small onClick={() => act("think", "Thinking again")}>Think now</Button>}
+          {s.status === "alive" && !thinking && <Button small onClick={() => act("think", "Research round started")}>Run a round now</Button>}
           {s.status === "alive" && <Button small onClick={() => act("pause", "Paused")}>Pause</Button>}
           {(s.status === "paused" || s.status === "cashed_out") && (
             <Button small look="primary" onClick={() => (s.venue === "broker_live" ? setAsk("resume") : void act("resume", "Running again"))}>
@@ -397,7 +397,7 @@ function Inner() {
           <Menu
             label="More actions"
             items={[
-              ...(s.status === "alive" || s.status === "paused" ? [{ label: "Cash out…", destructive: true, onSelect: () => setAsk("cash") }] : []),
+              ...(s.status === "alive" || s.status === "paused" ? [{ label: "Close space…", destructive: true, onSelect: () => setAsk("cash") }] : []),
               ...((s.status === "dead" || s.status === "cashed_out") && !s.sleeves.length ? [{ label: "Remove space…", destructive: true, onSelect: () => setAsk("remove") }] : []),
             ]}
           />
@@ -424,7 +424,7 @@ function Inner() {
 
       {s.status === "dead" && (
         <div className="mt-6">
-          <p className="type-wide dot font-semibold [--dot:var(--down)]">Shut down for good</p>
+          <p className="type-wide dot font-semibold [--dot:var(--down)]">Closed at its floor</p>
           <p className="mt-1 text-soft">
             {s.end_reason}. It never borrowed, so nothing is owed. {s.sleeves.length > 0 && "Its last holdings are being sold."}
           </p>
@@ -433,7 +433,7 @@ function Inner() {
 
       {s.live && (
         <Section
-          title={s.stage || "Thinking"}
+          title={s.stage || "Researching"}
           className="mt-8"
           note="Ideas appear as they are tested. Only the earlier part of history decides who wins; the sealed part is never touched."
           actions={
@@ -464,7 +464,7 @@ function Inner() {
       )}
 
       {(s.sleeves.length > 0 || s.plan.length > 0) && (
-        <Section title="What it is trading" note="Each strategy has its own share of the money and its own loss limit.">
+        <Section title="Active strategies" note="Each strategy has its own share of the money and its own loss limit.">
           <div className={table.wrap}>
             <table className={table.root}>
               <thead className={table.head}>
@@ -516,7 +516,7 @@ function Inner() {
 
       {cycle && (
         <Section
-          title={cycle === latest ? "Its latest round of thinking" : "An earlier round"}
+          title={cycle === latest ? "Latest research round" : "Earlier research round"}
           note={`${TRIGGERS[cycle.trigger]}, ${moment(cycle.at)}. ${cycle.models.length ? cycle.models.join(" + ") : "Built-in rules"}, ${Math.round(cycle.seconds)} seconds${cycle.cost_usd ? `, ${money(cycle.cost_usd, 3)}` : ""}.${s.next_cycle_at && s.status === "alive" ? ` Next one ${moment(s.next_cycle_at)}.` : ""}`}
           actions={
             s.cycles.length > 1 && (
@@ -536,11 +536,11 @@ function Inner() {
 
       {ask === "team" && <TeamDialog space={s} onClose={() => setAsk("")} onDone={() => void reload()} />}
       {ask === "cash" && (
-        <Dialog title="Cash out?" onClose={() => setAsk("")}>
+        <Dialog title="Close this space?" onClose={() => setAsk("")}>
           <p className="text-soft">It sells everything at the next available price and stops. You can start it again later.</p>
           <div className="mt-5 flex justify-end gap-2">
             <Button look="quiet" onClick={() => setAsk("")}>
-              Keep going
+              Cancel
             </Button>
             <Button look="destroy" onClick={() => act("cash-out", "Selling everything")}>
               Sell everything

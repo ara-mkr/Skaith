@@ -297,7 +297,7 @@ class Services:
         name = self.missions.get(mission_id).name
         job = self.jobs.submit(
             "ai_space",
-            f"{name} is thinking",
+            f"{name} research round",
             lambda report: self.missions.run_cycle(mission_id, report),
         )
 

@@ -159,7 +159,7 @@ function Inspector({ s }: { s: SpaceDetail }) {
           ]}
         />
       </Block>
-      <Block title="How it trades">
+      <Block title="Rules">
         <Rules rules={s.rules} />
       </Block>
     </>
@@ -206,7 +206,7 @@ function Inner() {
           )}
           {!s.mission_id && s.status === "running" && <Button small onClick={() => act("pause", {}, "Paused")}>Pause</Button>}
           {!s.mission_id && s.status === "paused" && s.venue !== "broker_live" && (
-            <Button small look="primary" onClick={() => act("resume", {}, "Trading again")}>
+            <Button small look="primary" onClick={() => act("resume", {}, "Resumed")}>
               Resume
             </Button>
           )}
@@ -268,7 +268,7 @@ function Inner() {
       </div>
       {s.status === "halted" && (
         <div className="mt-4 shrink-0">
-          <ReviewPanel space={s} onReview={() => act("review", {}, "Review started")} onRestart={(override) => act("resume", { override }, "Trading again")} />
+          <ReviewPanel space={s} onReview={() => act("review", {}, "Review started")} onRestart={(override) => act("resume", { override }, "Resumed")} />
         </div>
       )}
       <div className="mt-4 flex min-h-40 flex-1 flex-col">

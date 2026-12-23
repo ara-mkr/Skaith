@@ -148,7 +148,7 @@ def test_at_the_floor_real_holdings_are_sold_and_it_cannot_return(
     m = pot.keeper.get(mid)
     assert m.status == "dead" and m.sleeves == []
     assert pot.world.broker.book["SPY"] == pytest.approx(0.0, abs=1e-6)
-    with pytest.raises(ValueError, match="for good"):
+    with pytest.raises(ValueError, match="closed permanently"):
         pot.keeper.resume(mid)
     assert state(pot).free == 1000.0, "what is left is the user's again"
 

@@ -12,15 +12,18 @@ export const MARKET_NAMES: Record<Market, string> = {
 export const STYLES: { id: StyleId; label: string; note: string }[] = [
   { id: "careful", label: "Careful", note: "Small swings. Drops a strategy after a 15% fall." },
   { id: "balanced", label: "Balanced", note: "Medium swings. Drops a strategy after a 25% fall." },
-  { id: "bold", label: "Bold", note: "Always all in. Drops a strategy after a 40% fall." },
+  { id: "bold", label: "Bold", note: "Always fully invested. Drops a strategy after a 40% fall." },
 ];
 
+/** Who writes and picks its strategies. Without a model, fixed rules do. */
+export const teamName = (team: string[]) => team.map((t) => (t === "builtin" ? "Built-in rules" : t)).join(" + ") || "Built-in rules";
+
 export function statusOf(s: AiSpaceRow): { text: string; cls: string } {
-  if (s.status === "dead") return { text: "Shut down", cls: "dot text-down [--dot:var(--down)]" };
-  if (s.status === "cashed_out") return { text: "Cashed out", cls: "dot text-muted" };
+  if (s.status === "dead") return { text: "Closed at its floor", cls: "dot text-down [--dot:var(--down)]" };
+  if (s.status === "cashed_out") return { text: "Closed", cls: "dot text-muted" };
   if (s.status === "paused") return { text: "Paused", cls: "dot text-muted" };
-  if (s.stage) return { text: "Thinking", cls: "dot text-ink [--dot:var(--ink)]" };
+  if (s.stage) return { text: "Researching", cls: "dot text-ink [--dot:var(--ink)]" };
   if (s.invested > 0) return { text: "Trading", cls: "dot text-soft [--dot:var(--brand)]" };
-  if (s.strategies.length) return { text: "Waiting for its moment", cls: "dot text-soft" };
-  return { text: "Waiting in cash", cls: "dot text-soft" };
+  if (s.strategies.length) return { text: "Waiting for a signal", cls: "dot text-soft" };
+  return { text: "In cash", cls: "dot text-soft" };
 }

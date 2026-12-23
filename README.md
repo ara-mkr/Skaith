@@ -5,10 +5,10 @@
   <img src="desktop/brand/wordmark-light.svg" width="300" alt="Skaith">
 </picture>
 
-### Give an AI a little money and one job: grow it.
+### AI trading strategies, tested on real prices
 
-It writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks.<br>
-If it loses the money, it is shut down for good.
+An AI writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks.<br>
+Every space has a loss limit, and stops when it is reached.
 
 [Does it work?](#does-it-work) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
 
