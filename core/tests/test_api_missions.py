@@ -27,7 +27,7 @@ def wait(client: TestClient, mission_id: str) -> dict[str, Any]:
         now: dict[str, Any] = client.get(f"/api/v1/missions/{mission_id}").json()
         if now["live"] is None and now["cycles"]:
             return now
-        time.sleep(0.05)
+        time.sleep(0.5)  # the API refuses more than 240 requests a minute
     raise AssertionError("the round did not finish")
 
 
