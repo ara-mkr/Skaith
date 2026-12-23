@@ -103,6 +103,7 @@ section { padding-block: clamp(5rem, 11vw, 10rem); }
 .marks p.big { width: 15rem; font-size: var(--lead); letter-spacing: -.01em; }
 .marks p.big span { font-size: var(--body); color: var(--soft); letter-spacing: 0; }
 .marks line { stroke: var(--line); }
+.marks .tie { stroke: var(--faint); }
 .marks text { fill: var(--faint); font-size: var(--tiny); text-anchor: middle; }
 .marks .digits > span { left: 0; top: 0; font-size: clamp(var(--small), 1.4vw, var(--lead)); letter-spacing: -.01em; color: var(--soft); transition: transform 1s var(--ease); }
 .marks .digits .k2 { color: var(--green); }

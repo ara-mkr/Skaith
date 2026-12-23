@@ -71,7 +71,7 @@ async function tell() {
     const em = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; // large screens scale everything up
     const side = clamp(W * 0.05, 18, 80 * em);
     const w = Math.min(W - side * 2, 1280 * em);
-    return { x: (W - w) / 2, y: top, w, h: Math.max(H - top - (narrow || H < 560 ? 40 : 56), H < 560 ? 110 : 180) };
+    return { x: (W - w) / 2, y: top, w, h: Math.max(H - top - (narrow || H < 560 ? 40 : 56 * em), H < 560 ? 110 : 180) };
   };
 
   const build = (made) => ({ ...made, buffers: dust.layout(made) });
@@ -104,19 +104,16 @@ async function tell() {
   }
 
   function showLabels() {
-    const { rules = [], ticks = [], foot, notes: found = [], heads = [], pivot } = picked;
+    const { rules = [], ticks = [], foot, notes = [], heads = [], pivot } = picked;
     const box = space(LAST);
     const low = Math.max(0, ...rules.map((r) => r.y));
-    /* Names never sit on top of each other. */
-    const notes = found.map((n) => ({ ...n })).sort((a, b) => a.y - b.y);
-    notes.forEach((n, i) => i && (n.y = Math.max(n.y, notes[i - 1].y + 24)));
     fillIn(labels, rules.map((r) => `<i data-s="top:${r.y}px;left:${box.x}px;width:${box.w}px"><b>${r.text}</b></i>`).join("")
       + ticks.map((t) => `<span class="mid" data-s="left:${t.x}px;top:${low + 8}px">${t.text}</span>`).join("")
       + (foot ? `<span data-s="left:${box.x + (narrow ? 38 : 64)}px;top:${low + 8}px">${foot}</span>` : "")
-      + (narrow ? "" : notes.map((n) => `<span class="aside" data-s="left:${n.x + 24}px;top:${n.y - 11}px">${n.text}</span>`).join(""))
+      + (narrow || H < 560 ? "" : notes.map((n) => `<span class="aside">${n.text}</span>`).join(""))
       + heads.map((h) => `<span class="mid head" data-s="left:${h.x}px;top:${h.y}px"><b>${h.count}</b>${narrow ? h.text.replace(" and more", "") : h.text}</span>`).join(""));
     if (pivot) dust.pivot = pivot;
-    wires.innerHTML = picked.axes ? picked.axes.map(([, , t]) => `<line/><text>${t}</text>`).join("") : "";
+    wires.innerHTML = picked.axes ? picked.axes.map(([, , t]) => `<line/><text>${t}</text>`).join("") : clear(notes, box, low);
     digits.classList.toggle("on", view === "numbers");
     if (view === "numbers") {
       picked.seats.forEach((s, i) => {
@@ -127,6 +124,35 @@ async function tell() {
         cells[i].className = `k${d.kind}${d.state === 3 ? " won" : ""}`;
       });
     }
+  }
+
+  /* Each name goes to the clearest place near its ball: off the other balls, the rules and the other names. A line ties the two. */
+  function clear(notes, box, low) {
+    const taken = [];
+    /* Whether the line of one name runs through another name. */
+    const cuts = ({ ball, end }, o) => Array.from({ length: 21 }, (_, n) => ball.map((v, k) => mix(v, end[k], n / 20)))
+      .some(([px, py]) => px > o.x - 5 && px < o.x + o.w + 5 && py > o.y - 3 && py < o.y + o.h + 3);
+    return $$(".aside", labels).map((el, i) => {
+      const { x, y, r } = notes[i];
+      const [w, h] = [el.offsetWidth, el.offsetHeight];
+      let best = { x: x + 24, y: y - h / 2, w, h, ball: [x, y], end: [x + 20, y], cost: Infinity };
+      for (let far = r + 14; far < 260; far += 14) for (let k = 0; k < 24; k++) {
+        const [c, s] = [Math.cos((k * Math.PI) / 12), Math.sin((k * Math.PI) / 12)];
+        const at = { x: x + c * far - (Math.abs(c) < 0.3 ? w / 2 : c < 0 ? w : 0), y: y + s * far - h / 2, w, h };
+        if (at.x < box.x + 60 || at.x + w > box.x + box.w || at.y < box.y || at.y + h > low) continue;
+        Object.assign(at, { ball: [x, y], end: [clamp(x, at.x - 4, at.x + w + 4), clamp(y, at.y - 1, at.y + h + 1)] });
+        if (taken.some((o) => (at.x < o.x + o.w + 8 && o.x < at.x + w + 8 && at.y < o.y + o.h + 8 && o.y < at.y + h + 8) || cuts(at, o) || cuts(o, at))) continue;
+        const under = picked.seats.filter(({ px }) => Math.hypot(px.x - clamp(px.x, at.x, at.x + w), px.y - clamp(px.y, at.y, at.y + h)) < px.r * 1.4 + 3).length
+          + picked.rules.filter((o) => o.y > at.y - 2 && o.y < at.y + h + 2).length;
+        const cost = far / 60 + under * 2;
+        if (cost < best.cost) best = { ...at, cost };
+      }
+      taken.push(best);
+      css(el, `left:${best.x}px;top:${best.y}px`);
+      const [tx, ty] = best.end;
+      const long = Math.hypot(tx - x, ty - y);
+      return long < r + 12 ? "" : `<line class="tie" x1="${x + ((tx - x) / long) * (r + 3)}" y1="${y + ((ty - y) / long) * (r + 3)}" x2="${tx}" y2="${ty}"/>`;
+    }).join("");
   }
 
   function names() {
@@ -284,7 +310,9 @@ async function tell() {
         spin *= Math.exp(-dt * 2.2);
         if (turned && !calm && Math.abs(spin) < 0.05 && document.activeElement !== dial) turn += dt * 0.07;
       }
-      const soft = 1 - Math.exp(-dt * 5);
+      const soft = calm ? 1 : 1 - Math.exp(-dt * 5);
+      if (calm) spin = 0;
+      const stood = `${dust.turn}`;
       dust.turned = turned;
       dust.turn = turned ? [mix(dust.turn[0], turn, soft), mix(dust.turn[1], -0.42, soft)] : [mix(dust.turn[0], 0, soft), mix(dust.turn[1], 0, soft)];
       if (!turned && Math.abs(dust.turn[0]) < 0.002) turn = -0.56;
@@ -299,8 +327,9 @@ async function tell() {
         hand.vx *= 0.86;
         hand.vy *= 0.86;
       }
-      if (calm && was !== progress) dust.snap = true;
-      if (!calm || dust.snap || turned || drag) dust.frame(dt, a.buffers, b.buffers, m);
+      /* Without movement, a new picture is drawn only when something has changed. */
+      if (calm && (was !== progress || stood !== `${dust.turn}`)) dust.snap = true;
+      if (!calm || dust.snap) dust.frame(dt, a.buffers, b.buffers, m);
       if (before && swap >= 1) {
         before = null;
       }
@@ -312,7 +341,7 @@ async function tell() {
       });
       const end = clamp((progress - LAST + 0.18) * 6) * (swap < 0.55 ? 0 : 1);
       labels.style.opacity = end;
-      wires.style.opacity = picked.axes ? end : 0;
+      wires.style.opacity = end;
       digits.style.opacity = view === "numbers" ? clamp((progress - LAST + 0.18) * 6) : 0;
       $$("div", named).forEach((n) => (n.style.opacity = clamp(1 - Math.abs(progress - n.dataset.at) * 7)));
       const here = Math.round(progress);
