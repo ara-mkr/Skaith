@@ -731,7 +731,7 @@ One branch and pull request each.
 - [ ] AI space
 - [x] Research
 - [x] Report
-- [ ] Chart
+- [x] Chart
 - [ ] Copilot
 - [ ] Activity
 - [x] Settings

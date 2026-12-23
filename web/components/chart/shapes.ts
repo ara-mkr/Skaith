@@ -20,7 +20,8 @@ export interface PlanLine {
   tone: "entry" | "stop" | "target";
 }
 
-const COLOR = { up: "#2fae8f", down: "#e96f6b", line: "#4a9bf0", ink: "#e9eff1", chip: "#1b2931" };
+/** The tokens --up, --down, --series-1, --ink and --overlay. A canvas cannot read them by name. */
+const COLOR = { up: "#12b374", down: "#f0716c", line: "#6aa5d8", ink: "#e8ecea", chip: "#1c2220" };
 const FONT = "500 11px Archivo, system-ui, sans-serif";
 
 /** Position of a moment on the chart, also between and beyond bars. */
