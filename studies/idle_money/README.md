@@ -114,3 +114,19 @@ Same 19 dates, same measures and same marks as step two, both arms run again:
 
 This is the third look at these dates for this idea (`hold` against rules, step two, step three). They can no longer count as evidence that
 the idea works, only that the app carries it out.
+
+## Result of step three (23 December 2026): it helps, and it is unproven against SPY
+19 dates, two years each, both arms run again:
+
+| | With the core, also inside strategies | Cash, as before | SPY |
+|---|---|---|---|
+| Growth a year | **9.1%** | 3.1% | 8.6% |
+| Worst fall, all spaces averaged | 18.0% | 8.9% | 55.2% |
+| Sharpe | 0.69 | 0.39 | 0.48 |
+| Money invested | 99% | 22% | 100% |
+
+- **It helps: passed.** The gain over cash is 6.0 points a year, with a 95% range of +2.2 to +10.2. It was ahead on 16 of 19 dates.
+- **The books balance: passed** in all 38 runs.
+- **Against SPY: "Unproven"** by the trial's table. It is ahead on growth, Sharpe and worst fall, but every range includes 0: growth -6.3 to
+  +8.2 points, Sharpe -0.24 to +0.67, and the smaller fall -0.5 to +43.2 points, which misses "Protects" by half a point.
+- These dates were used three times, and the rule was picked on US data that overlaps them. 2008 is behind most of the advantage.
