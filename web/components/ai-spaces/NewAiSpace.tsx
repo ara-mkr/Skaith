@@ -4,14 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { ModelPicker } from "@/components/TeamPicker";
-import { Button, Dialog, ErrorNote, Field, inputClass } from "@/components/ui";
-import { post, type AiSpace, type AppSettings, type Market, type ModelRef, type StyleId } from "@/lib/api";
+import { Button, Dialog, ErrorNote, Field, Tabs, inputClass } from "@/components/ui";
+import { post, type AiSpace, type AiSpaceMoney, type AppSettings, type Market, type ModelRef, type StyleId } from "@/lib/api";
 import { cn, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { MARKET_NAMES, STYLES } from "./labels";
+import { RealMoney, type Consent } from "./RealMoney";
 
 /** Same as MAX_CAPITAL in the engine: a pot cannot start above the largest single order. */
 const MOST = 250_000;
+/** Same as MIN_CAPITAL in the engine. Brokers refuse to buy for less than $1. */
+const LEAST = 2;
+const NO_CONSENT: Consent = { accepts_risk: false, phrase: "", passcode: "" };
 
 export function NewAiSpace({ onClose }: { onClose: () => void }) {
   const router = useRouter();
@@ -24,10 +28,17 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
   const [lead, setLead] = useState<ModelRef | null>(null);
   const [partner, setPartner] = useState<ModelRef | null>(null);
   const [pair, setPair] = useState(false);
+  const [real, setReal] = useState(false);
+  const [consent, setConsent] = useState(NO_CONSENT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const now = settings?.ai.active;
-  const most = Math.min(MOST, settings?.risk_limits.max_order_notional ?? MOST);
+  const open = real ? markets.filter((m) => m !== "crypto") : markets;
+  const query = open.map((m) => `markets=${m}`).join("&");
+  const account = useApi<AiSpaceMoney>(real && query ? `/missions/real-money?${query}` : null);
+  const limit = Math.min(MOST, settings?.risk_limits.max_order_notional ?? MOST);
+  const most = real && account.data?.ready ? Math.min(limit, account.data.free) : limit;
+  const agreed = !real || (!!account.data?.ready && consent.accepts_risk && consent.phrase === account.data.phrase && !!consent.passcode);
 
   async function create() {
     setBusy(true);
@@ -38,8 +49,9 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
         capital: Number(capital),
         style,
         floor: Number(floor) / 100,
-        markets,
+        markets: open,
         team: { lead, partner: pair ? partner : null },
+        ...(real && { venue: "broker_live", ...consent }),
       });
       router.push(`/ai-space?id=${made.id}`);
     } catch (e) {
@@ -59,16 +71,31 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
       >
         <p className="max-w-[62ch] text-soft">
           The AI writes strategies, tests them on decades of real prices and trades the ones that pass its checks. The space closes
-          permanently if its value falls to the floor. The money is simulated and the prices are real.
+          permanently if its value falls to the floor.
         </p>
+        <div>
+          <Tabs
+            value={real ? "real" : "practice"}
+            label="Which money"
+            onChange={(v) => {
+              setReal(v === "real");
+              setConsent(NO_CONSENT);
+            }}
+            options={[
+              { id: "practice", label: "Simulated money" },
+              { id: "real", label: "Real money" },
+            ]}
+          />
+          {!real && <p className="mt-2 text-body text-muted">Simulated dollars on real prices. You cannot lose real money.</p>}
+        </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Name">
             <input className={inputClass} value={name} maxLength={60} required onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Starting money ($)" hint={`Up to ${money(most)}, the largest single order allowed.`}>
-            <input className={inputClass} type="number" min={50} max={most} step="any" value={capital} required onChange={(e) => setCapital(e.target.value)} />
+          <Field label="Starting money ($)" hint={`${money(LEAST)} to ${money(most)}. ${Number(capital) < 50 ? "Small amounts often cannot be split between strategies." : ""}`}>
+            <input className={inputClass} type="number" min={LEAST} max={most} step="any" value={capital} required onChange={(e) => setCapital(e.target.value)} />
           </Field>
-          <Field label="Floor (% of the start)" hint={`Closes at ${money((Number(capital) || 0) * (Number(floor) / 100))}. It never borrows.`}>
+          <Field label="Floor (% of the start)" hint={`Closes at ${money(Math.max(1, (Number(capital) || 0) * (Number(floor) / 100)))}. It never borrows.`}>
             <input className={inputClass} type="number" min={5} max={90} value={floor} required onChange={(e) => setFloor(e.target.value)} />
           </Field>
         </div>
@@ -117,7 +144,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
         <fieldset>
           <legend className="mb-2 font-semibold">Markets</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {(Object.keys(MARKET_NAMES) as Market[]).map((m) => (
+            {(Object.keys(MARKET_NAMES) as Market[]).filter((m) => !real || m !== "crypto").map((m) => (
               <label key={m} className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -129,15 +156,18 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
               </label>
             ))}
           </div>
+          {real && <p className="mt-2 text-body text-muted">Crypto cannot use real money yet.</p>}
         </fieldset>
+
+        {real && open.length > 0 && <RealMoney data={account.data} error={account.error} consent={consent} onChange={setConsent} />}
 
         <ErrorNote>{error}</ErrorNote>
         <div className="flex justify-end gap-2">
           <Button look="quiet" onClick={onClose}>
             Cancel
           </Button>
-          <Button look="primary" type="submit" busy={busy} disabled={!markets.length || (pair && !partner)}>
-            Start with {money(Number(capital) || 0)}
+          <Button look={real ? "destroy" : "primary"} type="submit" busy={busy} disabled={!open.length || (pair && !partner) || !agreed}>
+            Start with {money(Number(capital) || 0)}{real ? " of real money" : ""}
           </Button>
         </div>
       </form>

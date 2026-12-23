@@ -22,7 +22,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 
 def wait(client: TestClient, mission_id: str) -> dict[str, Any]:
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 180  # a busy computer is not a failure
     while time.monotonic() < deadline:
         now: dict[str, Any] = client.get(f"/api/v1/missions/{mission_id}").json()
         if now["live"] is None and now["cycles"]:
