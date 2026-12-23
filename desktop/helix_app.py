@@ -188,36 +188,22 @@ def self_test(port: int) -> int:
     return 0
 
 
-def saved_window(home: Path, screens: list[tuple[int, int, int, int]]) -> dict[str, Any]:
-    """Linux: size and position from last time, or the defaults for whatever no longer makes sense.
-
-    `screens` holds the x, y, width and height of every connected display.
-    """
+def saved_size(home: Path) -> dict[str, int]:
+    """Linux: the window's size from last time. Many desktops there choose the place themselves."""
     try:
         was = json.loads((home / "window.json").read_text(encoding="utf-8"))
-        width, height, x, y = (int(was[k]) for k in ("width", "height", "x", "y"))
+        width, height = int(was["width"]), int(was["height"])
     except (OSError, ValueError, KeyError, TypeError):
         return dict(WINDOW)
-    size = {"width": max(width, SMALLEST[0]), "height": max(height, SMALLEST[1])}
-    # The title bar has to be within reach, or the window could not be moved back.
-    for left, top, wide, high in screens:
-        if left <= x + 100 <= left + wide and top <= y + 10 <= top + high - 50:
-            return {**size, "x": x, "y": y}
-    return size
+    return {"width": max(width, SMALLEST[0]), "height": max(height, SMALLEST[1])}
 
 
 def remember_window(home: Path, window: Any) -> None:
     if sys.platform == "darwin":
-        # macOS has its own form for this, which also copes with a display that is gone next time.
+        # macOS has its own form for size and place, which copes with a display that is gone.
         state = {"frame": str(window.native.stringWithSavedFrame())}
-        (home / "window.json").write_text(json.dumps(state), encoding="utf-8")
-        return
-    state = {
-        "width": window.width,
-        "height": window.height,
-        "x": window.x,
-        "y": window.y,
-    }
+    else:
+        state = {"width": window.width, "height": window.height}
     (home / "window.json").write_text(json.dumps(state), encoding="utf-8")
 
 
@@ -287,18 +273,12 @@ def main() -> int:
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
     webview.settings["ALLOW_DOWNLOADS"] = True
     mac = sys.platform == "darwin"
-    place = dict(WINDOW)
-    if not mac:
-        try:
-            screens = [(d.x, d.y, d.width, d.height) for d in webview.screens]
-        except Exception:  # some Linux desktops cannot list their displays before a window exists
-            screens = []
-        place = saved_window(home, screens)
+    size = dict(WINDOW) if mac else saved_size(home)
     window = webview.create_window(
         APP_NAME,
         # "launch" asks the page to go back to where it was when the app was last open.
         f"http://127.0.0.1:{port}/?launch",
-        **place,
+        **size,
         min_size=SMALLEST,
         background_color="#0b0e0d",
         text_select=True,

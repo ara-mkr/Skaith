@@ -63,7 +63,8 @@ longer collide. It is based on `rename-skaith`.
 `ui/phase-2` is stacked on `ui/phase-1`. Every screen now sits in one frame: a sidebar that lists your spaces, a toolbar with the
 screen's title and actions, panes that touch and scroll on their own, and a status bar. `web/components/ui/page.tsx` lays out a
 screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names everything a button, shortcut or menu can do.
-On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left, on every system.
+On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
+remembers the size and the screen, not the position.
 
 - Next is phase 3, the screens, one at a time. The research cards, the single settings column and the AI space cards are still
   there on purpose until then.
