@@ -306,3 +306,8 @@
   never does so for a broker secret, or for a value under 16 characters. Nothing else about a key leaves the engine.
 - **Test connection** makes one read-only request to the service that issued the key. Real-money broker keys have no test, because
   nothing outside the gated live route may call the live endpoint.
+
+## 2026-12-23: Free OpenRouter models are offered
+- **Problem:** the list of models dropped every name with a colon, to hide variants such as `:batch`. Free models end in `:free`, so none
+  was ever offered, although typing the name by hand worked.
+- **Fix:** names ending in `:free` are kept. Other variants stay hidden.
