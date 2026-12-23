@@ -173,7 +173,7 @@ export function TradeTabs({
         {tab === "positions" && (
           <>
             {account.orders.map((o) => (
-              <div key={o.id} className="flex items-center gap-3 border-b border-line px-4 py-2 text-[13.5px]" role="status">
+              <div key={o.id} className="flex items-center gap-3 border-b border-line px-4 py-2 text-body" role="status">
                 <span className="font-medium">
                   {o.side === "buy" ? "Buying" : "Selling"} {quantity(o.quantity)} {o.symbol}
                 </span>
@@ -270,17 +270,17 @@ export function TradeTabs({
             )}
             {feedback.last.length > 0 && (
               <div>
-                <h3 className="mb-1.5 text-[13px] font-medium text-muted">Your last trade</h3>
+                <h3 className="mb-1.5 text-body font-medium text-muted">Your last trade</h3>
                 <Points points={feedback.last} />
               </div>
             )}
             {feedback.habits.length > 0 && (
               <div>
-                <h3 className="mb-1.5 text-[13px] font-medium text-muted">Habits</h3>
+                <h3 className="mb-1.5 text-body font-medium text-muted">Habits</h3>
                 <Points points={feedback.habits} />
               </div>
             )}
-            <p className="text-[13px] text-muted">{feedback.note}.</p>
+            <p className="text-body text-muted">{feedback.note}.</p>
           </div>
         )}
 
@@ -294,7 +294,7 @@ export function TradeTabs({
                       {d.shape.label && `${d.shape.label}. `}
                       {d.words}
                     </p>
-                    <p className="text-[13.5px] text-soft">
+                    <p className="text-body text-soft">
                       {d.shape.why} <span className="text-muted">Drawn by {d.author === "Rules" ? "fixed rules" : d.author}.</span>
                     </p>
                   </div>

@@ -8,7 +8,7 @@ import { CoachPanel } from "@/components/trade/CoachPanel";
 import { EMPTY, TicketForm, toTicket, type Draft } from "@/components/trade/TicketForm";
 import { TradeTabs } from "@/components/trade/TradeTabs";
 import { VoiceBar } from "@/components/voice/VoiceBar";
-import { Button, Dialog, ErrorNote, Field, Loading, Tabs, inputClass } from "@/components/ui";
+import { Button, Dialog, ErrorNote, Field, Loading, Page, Tabs, inputClass } from "@/components/ui";
 import { api, post, type CoachMessage, type CoachState, type Drawing, type HandAccount, type Timeframe } from "@/lib/api";
 import { cn, money, moneyChange, pctChange, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -57,7 +57,7 @@ function Start({ onOpen, again, onClose }: { onOpen: (a: HandAccount) => void; a
     );
   return (
     <div className="mx-auto max-w-xl px-6 pt-[12vh]">
-      <h1 className="type-wide text-2xl font-semibold">You trade. The AI watches your back.</h1>
+      <h2 className="type-wide text-figure font-semibold">You trade. The AI watches your back.</h2>
       <p className="mt-2 mb-6 text-soft">
         Buy and sell at real prices with practice money. You are warned before a risky order, told what went well and badly after each trade, and can have the
         important lines drawn on the chart. No real money is ever used here.
@@ -204,13 +204,13 @@ export function TradeDesk() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planKey]);
 
-  if (!hand.data) return <div className="px-6">{hand.error ? <ErrorNote retry={hand.reload}>{hand.error}</ErrorNote> : <Loading />}</div>;
-  if (!account) return <Start onOpen={(a) => { setFresh(a); void hand.reload(); }} />;
+  if (!hand.data) return <Page title="Trade">{hand.error ? <ErrorNote retry={hand.reload}>{hand.error}</ErrorNote> : <Loading />}</Page>;
+  if (!account) return <Page title="Trade"><Start onOpen={(a) => { setFresh(a); void hand.reload(); }} /></Page>;
 
   const drawings = board.data?.drawings ?? [];
   return (
-    <div className="flex h-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-      <h1 className="sr-only">Trade by hand</h1>
+    <Page title="Trade" flush fill>
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
       <div className="flex min-h-[640px] min-w-0 flex-1 flex-col lg:min-h-0">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
           <form
@@ -223,10 +223,10 @@ export function TradeDesk() {
             <input
               list="common-symbols"
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              onChange={(e) => setTyped(e.target.value.toUpperCase())}
               placeholder={symbol}
               aria-label="Symbol"
-              className="h-7 w-28 rounded-md border border-line-strong bg-ground px-2.5 font-semibold uppercase placeholder:text-ink focus:border-ink focus:outline-none"
+              className="h-7 w-28 rounded-md border border-line-strong bg-ground px-2.5 font-semibold placeholder:text-ink focus:border-ink focus:outline-none"
             />
             <datalist id="common-symbols">
               {COMMON.map((s) => (
@@ -235,7 +235,7 @@ export function TradeDesk() {
             </datalist>
           </form>
           <Tabs label="Bar size" value={frame} onChange={setFrame} options={FRAMES.map((f) => ({ id: f, label: f }))} />
-          <div className="ml-auto flex items-baseline gap-3 text-[13.5px]">
+          <div className="ml-auto flex items-baseline gap-3 text-body">
             <span>
               <span className="font-semibold">{money(account.value, 2)}</span> <span className={tone(account.total_return)}>{pctChange(account.total_return, 2)}</span>
             </span>
@@ -289,7 +289,7 @@ export function TradeDesk() {
             setDraft({ ...EMPTY, side: "sell", unit: "units", amount: String(p.quantity) });
           }}
         />
-        <p className="border-t border-line px-3 py-1 text-[12px] text-muted">
+        <p className="border-t border-line px-3 py-1 text-meta text-muted">
           Prices from Yahoo Finance and Kraken. Charts by{" "}
           <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">
             TradingView Lightweight Charts
@@ -315,6 +315,7 @@ export function TradeDesk() {
       </aside>
       {restart && <Start again onOpen={(a) => { setFresh(a); void hand.reload(); }} onClose={() => setRestart(false)} />}
     </div>
+    </Page>
   );
 }
 

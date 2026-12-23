@@ -85,8 +85,8 @@ function LimitsForm({ limits, needsPasscode, save }: { limits: RiskLimits; needs
         ))}
       </div>
       {looser && (
-        <div className="border-l-2 border-warn pl-3">
-          <p className="mb-2">This allows bigger losses than before.</p>
+        <div>
+          <p className="dot mb-2 [--dot:var(--warn)]">This allows bigger losses than before.</p>
           {needsPasscode && (
             <Field label="Passcode">
               <input type="password" autoComplete="off" className={cn(inputClass, "max-w-60")} value={passcode} onChange={(e) => setPasscode(e.target.value)} />
@@ -132,7 +132,7 @@ function NotifyForm({ prefs, save }: { prefs: NotifyPrefs; save: Save }) {
       )}
       {row("A summary after the market closes", prefs.daily, (daily) => set({ daily }))}
       {row("Every single trade", prefs.trades, (trades) => set({ trades }))}
-      <p className="text-[13px] text-muted">You always hear when a space stops itself.</p>
+      <p className="text-body text-muted">You always hear when a space stops itself.</p>
     </div>
   );
 }
@@ -235,7 +235,7 @@ export default function SettingsPage() {
               empty="None"
               onChange={(partner) => void save("/settings/ai", { provider: current.provider, model: current.model, partner }, partner ? "Models connected" : "Using one model")}
             />
-            <p className="text-[13px] text-muted">
+            <p className="text-body text-muted">
               With two, both answer every question on their own and the lead merges the answers. It takes about twice as long and uses both.
             </p>
           </div>
@@ -247,13 +247,13 @@ export default function SettingsPage() {
               .map((p) => (
                 <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-6 border-b border-line py-3">
                   <span>{p.label}</span>
-                  <span className={cn("text-[13.5px]", p.ready ? "text-up" : "text-muted")}>
+                  <span className={cn("text-body", p.ready ? "dot text-soft [--dot:var(--brand)]" : "text-muted")}>
                     {p.ready ? "Connected" : p.installed ? `Signed out. ${p.help}` : `Install ${p.id === "claude_plan" ? "Claude Code" : "Codex"} to use it`}
                   </span>
                 </li>
               ))}
           </ul>
-          <p className="mt-2 text-[13px] text-muted">
+          <p className="mt-2 text-body text-muted">
             Uses the company&apos;s own app on this computer, with your sign-in. It counts towards your plan&apos;s limits. Google does not allow this for
             Gemini, so Gemini needs a key.
           </p>
@@ -265,7 +265,7 @@ export default function SettingsPage() {
             <KeyRow name="OPENAI_API_KEY" label="OpenAI API key" saved={!!keys.OPENAI_API_KEY} save={save} />
             <KeyRow name="GEMINI_API_KEY" label="Gemini API key" saved={!!keys.GEMINI_API_KEY} save={save} />
           </div>
-          <p className="mt-2 text-[13px] text-muted">
+          <p className="mt-2 text-body text-muted">
             Keys are encrypted on this computer and never shown again. Hosted models stop at ${data.ai.daily_budget_usd.toFixed(2)} a day. A
             model running on this computer is free.
           </p>
@@ -312,7 +312,7 @@ export default function SettingsPage() {
           <KeyRow name="ALPACA_API_KEY" label="Paper key" saved={!!keys.ALPACA_API_KEY} save={save} />
           <KeyRow name="ALPACA_SECRET_KEY" label="Paper secret" saved={!!keys.ALPACA_SECRET_KEY} save={save} />
           <h3 className="mt-6 font-semibold">Real money</h3>
-          <p className="text-[13.5px] text-muted">
+          <p className="text-body text-muted">
             {data.mode === "live" ? "Real-money mode is on." : "Real-money mode is off. Turn it on by setting HELIX_MODE=live in the settings file and restarting."}{" "}
             Even then, a space needs to pass every check and 30 days of paper trading.
           </p>

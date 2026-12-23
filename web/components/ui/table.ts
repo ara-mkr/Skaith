@@ -1,9 +1,10 @@
 "use client";
 
-/** Table styles shared by every dense list. */
+/** Table styles shared by every dense list. Rows run to the edges of their pane; the header stays while they scroll. */
 export const table = {
-  wrap: "overflow-x-auto rounded-lg border border-line",
-  root: "type-narrow w-full text-left text-[13.5px]",
-  head: "border-b border-line text-muted [&_th]:px-4 [&_th]:py-2 [&_th]:font-medium [&_th]:whitespace-nowrap",
-  row: "border-b border-line last:border-0 [&>td]:px-4 [&>td]:py-2.5",
+  /** For a table among other content: cancels the pane's padding so its lines reach both edges. */
+  wrap: "-mx-6 overflow-x-auto border-y border-line",
+  root: "type-narrow w-full text-left text-body leading-[18px]",
+  head: "text-meta text-muted select-none [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7 [&_th]:bg-panel [&_th]:px-3 [&_th]:font-medium [&_th]:whitespace-nowrap [&_th]:shadow-[inset_0_-1px_0_var(--line)] [&_th:first-child]:pl-6 [&_th:last-child]:pr-6",
+  row: "border-b border-line last:border-0 [&>td]:h-8 [&>td]:px-3 [&>td]:py-1 [&>td:first-child]:pl-6 [&>td:last-child]:pr-6",
 };

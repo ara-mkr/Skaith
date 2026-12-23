@@ -14,7 +14,7 @@ export function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-md border border-line-strong p-0.5">
+    <div role="group" aria-label={label} className="inline-flex shrink-0 rounded-md border border-line-strong p-0.5">
       {options.map((o) => (
         <button
           key={o.id}
@@ -22,7 +22,7 @@ export function Tabs<T extends string>({
           aria-pressed={o.id === value}
           onClick={() => onChange(o.id)}
           className={cn(
-            "rounded-[5px] px-2.5 py-1 text-[13px] font-medium transition-colors",
+            "h-[22px] rounded px-2 text-body font-medium whitespace-nowrap transition-colors",
             o.id === value ? "bg-raised text-ink" : "text-muted hover:text-ink",
           )}
         >

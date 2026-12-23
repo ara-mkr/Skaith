@@ -7,6 +7,7 @@ import { Spark } from "@/components/charts";
 import { StrategyEditor } from "@/components/editor";
 import { Button, Empty, ErrorNote, GradeMark, JobBar, Loading, Page, Section } from "@/components/ui";
 import { post, type CatalogItem, type Job, type RunRow, type SearchRow, type Spec } from "@/lib/api";
+import { useCommand } from "@/lib/commands";
 import { ago } from "@/lib/format";
 import { useApi, useJob } from "@/lib/hooks";
 import { RunsTable } from "@/components/research/RunsTable";
@@ -40,36 +41,41 @@ export default function ResearchPage() {
     }
   }
 
+  const blank = catalog.data?.strategies[0].spec;
+  const build = blank && !active ? () => setEditing({ ...blank, name: "My strategy", thesis: "" }) : null;
+  useCommand("new-strategy", build);
+
   return (
     <Page
       title="Research"
+      help="Published ideas come with their textbook settings, and every test is kept, including the bad ones. Hiding failures is how people fool themselves."
       actions={
         <>
-          <Button onClick={() => setDialog("search")} disabled={active}>
-            Search for a strategy
+          <Button small onClick={() => setDialog("search")} disabled={active}>
+            Search for a strategy…
           </Button>
-          <Button look="primary" disabled={!catalog.data || active} onClick={() => catalog.data && setEditing({ ...catalog.data.strategies[0].spec, name: "My strategy", thesis: "" })}>
-            Build a strategy
+          <Button small look="primary" disabled={!build} onClick={() => build?.()}>
+            Build a strategy…
           </Button>
         </>
       }
     >
-      <div className="space-y-3 empty:hidden">
+      <div className="mb-5 space-y-3 empty:hidden">
         {error && <ErrorNote>{error}</ErrorNote>}
         {catalog.error && <ErrorNote retry={catalog.reload}>{catalog.error}</ErrorNote>}
         {job && <JobBar job={job} onCancel={() => void post(`/jobs/${job.id}/cancel`)} />}
       </div>
 
-      <Section title="Starting points" className="mt-4" note="Published ideas with their textbook settings. None has been tuned to look good.">
+      <Section title="Starting points" className="mt-0">
         {!catalog.data ? (
           <Loading />
         ) : (
-          <ul className="grid border-t border-line lg:grid-cols-2 lg:gap-x-10">
+          <ul className="grid border-t border-line @4xl:grid-cols-2 @4xl:gap-x-10">
             {catalog.data.strategies.map((s) => (
               <li key={s.id} className="flex gap-4 border-b border-line py-4">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{s.spec.name}</p>
-                  <p className="mt-0.5 text-[13.5px] text-soft">{s.spec.thesis}</p>
+                  <p className="mt-0.5 text-body text-soft">{s.spec.thesis}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button small onClick={() => test({ strategy_id: s.id })} disabled={active}>
                       Test
@@ -78,7 +84,7 @@ export default function ResearchPage() {
                       Edit a copy
                     </Button>
                     {s.latest_run && (
-                      <Link href={`/report?id=${s.latest_run.id}`} className="ml-1 text-[13.5px] hover:underline">
+                      <Link href={`/report?id=${s.latest_run.id}`} className="ml-1 text-body hover:underline">
                         <GradeMark grade={s.latest_run.grade} />
                       </Link>
                     )}
@@ -91,7 +97,7 @@ export default function ResearchPage() {
         )}
       </Section>
 
-      <Section title="Reports" note="Every test is kept, including the bad ones. Hiding failures is how people fool themselves.">
+      <Section title="Reports">
         {runs.data ? (
           runs.data.runs.length ? (
             <RunsTable runs={runs.data.runs} />
@@ -111,12 +117,12 @@ export default function ResearchPage() {
                 <Link href={`/search?id=${s.id}`} className="flex items-baseline justify-between gap-6 py-3 hover:bg-panel">
                   <span className="min-w-0">
                     <span className="font-medium">{s.met_goal ? "Found a candidate" : "Nothing good enough"}</span>
-                    <span className="ml-3 text-[13.5px] text-soft">
+                    <span className="ml-3 text-body text-soft">
                       {s.attempts} ideas on {s.symbols.slice(0, 4).join(", ")}
                       {s.symbols.length > 4 && ` and ${s.symbols.length - 4} more`}
                     </span>
                   </span>
-                  <span className="shrink-0 text-[13px] text-muted">{ago(s.created_at)}</span>
+                  <span className="shrink-0 text-body text-muted">{ago(s.created_at)}</span>
                 </Link>
               </li>
             ))}

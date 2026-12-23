@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { Field, inputClass } from "@/components/ui";
+import { Field, Select, inputClass } from "@/components/ui";
 import type { AIStatus, ModelRef } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 
@@ -20,11 +20,13 @@ function ModelName({ provider, value, onChange }: { provider: Provider; value: s
   if (provider.models.length)
     return (
       <Field label="Model">
-        <select className={inputClass} value={value || provider.models[0]} onChange={(e) => onChange(e.target.value)}>
-          {provider.models.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
+        <Select
+          label="Model"
+          className="w-full"
+          value={value || provider.models[0]}
+          onChange={onChange}
+          options={provider.models.map((m) => ({ id: m, label: m }))}
+        />
       </Field>
     );
   return (
@@ -71,20 +73,17 @@ export function ModelPicker({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label={label}>
-        <select className={inputClass} value={value?.provider ?? ""} onChange={(e) => onChange(e.target.value ? { provider: e.target.value, model: "" } : null)}>
-          <option value="">{empty}</option>
-          {ai.providers.map((p) => (
-            <option key={p.id} value={p.id} disabled={!p.ready}>
-              {p.label}
-              {p.ready ? "" : ` (${whyNotReady(p)})`}
-            </option>
-          ))}
-          {extra.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.label}
-            </option>
-          ))}
-        </select>
+        <Select
+          label={label}
+          className="w-full"
+          value={value?.provider ?? ""}
+          onChange={(provider) => onChange(provider ? { provider, model: "" } : null)}
+          options={[
+            { id: "", label: empty },
+            ...ai.providers.map((p) => ({ id: p.id as string, label: p.ready ? p.label : `${p.label} (${whyNotReady(p)})`, disabled: !p.ready })),
+            ...extra,
+          ]}
+        />
       </Field>
       {chosen && value && <ModelName provider={chosen} value={value.model} onChange={(model) => onChange({ provider: chosen.id, model })} />}
     </div>

@@ -45,7 +45,7 @@ export function WarningList({ warnings }: { warnings: TradeWarning[] }) {
             <Icon className={cn("mt-0.5 size-4 shrink-0", w.level === "high" ? "text-down" : "text-warn")} aria-label={w.level === "high" ? "Serious warning" : "Warning"} />
             <div>
               <p className="font-medium">{w.title}</p>
-              <p className="text-[13.5px] text-soft">{w.text}</p>
+              <p className="text-body text-soft">{w.text}</p>
             </div>
           </li>
         );
@@ -147,7 +147,7 @@ export function TicketForm({
 
   const exit = (what: "stop" | "target", label: string, hint: string) => (
     <div>
-      <label htmlFor={`ticket-${what}`} className="mb-1 block text-[13px] font-medium text-soft">
+      <label htmlFor={`ticket-${what}`} className="mb-1 block text-body font-medium text-soft">
         {label}
       </label>
       <div className="relative">
@@ -194,17 +194,17 @@ export function TicketForm({
           ]}
         />
         <span className="text-right">
-          <span className="block text-base font-semibold">{price ? fmtPrice(price) : "No price"}</span>
-          {!marketOpen && <span className="block text-[12.5px] text-muted">Market closed</span>}
+          <span className="block text-section font-semibold">{price ? fmtPrice(price) : "No price"}</span>
+          {!marketOpen && <span className="block text-meta text-muted">Market closed</span>}
         </span>
       </div>
 
       <div>
         <div className="mb-1 flex items-baseline justify-between">
-          <label htmlFor="ticket-amount" className="text-[13px] font-medium text-soft">
+          <label htmlFor="ticket-amount" className="text-body font-medium text-soft">
             Amount
           </label>
-          <button type="button" onClick={() => onChange({ unit: draft.unit === "money" ? "units" : "money", amount: "" })} className="text-[13px] text-muted underline underline-offset-2 hover:text-ink">
+          <button type="button" onClick={() => onChange({ unit: draft.unit === "money" ? "units" : "money", amount: "" })} className="text-body text-muted underline underline-offset-2 hover:text-ink">
             {draft.unit === "money" ? `Use ${unit}` : "Use dollars"}
           </button>
         </div>
@@ -217,7 +217,7 @@ export function TicketForm({
           onChange={(e) => onChange({ amount: e.target.value })}
           className={cn(inputBase, "w-full")}
         />
-        <p className="mt-1 text-[12.5px] text-muted">
+        <p className="mt-1 text-meta text-muted">
           {buying ? (
             `${money(account.cash)} in cash`
           ) : held ? (
@@ -241,7 +241,7 @@ export function TicketForm({
       )}
 
       {shown && !shown.problems.length && (
-        <dl className="grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-3 text-[13.5px]">
+        <dl className="grid grid-cols-[1fr_auto] gap-y-1 border-t border-line pt-3 text-body">
           <dt className="text-muted">{buying ? "You spend" : "You get"}</dt>
           <dd className="text-right">
             {money(shown.value)} <span className="text-muted">({fmtQuantity(shown.ticket.quantity)})</span>
@@ -271,7 +271,7 @@ export function TicketForm({
       {buying && shown?.size_for_small_risk && (
         <button
           type="button"
-          className="text-left text-[13px] text-muted underline underline-offset-2 hover:text-ink"
+          className="text-left text-body text-muted underline underline-offset-2 hover:text-ink"
           onClick={() => onChange({ unit: "units", amount: String(Number(shown.size_for_small_risk!.toPrecision(5))) })}
         >
           Size it to lose at most 1% of the account at that stop
@@ -280,8 +280,8 @@ export function TicketForm({
 
       {shown && shown.warnings.length > 0 && (
         <div role="status" className="rounded-md border border-warn/40 bg-warn/8 px-3 py-2.5">
-          <p className="mb-1 text-[13px] font-medium text-warn">{shown.warnings.length === 1 ? "One warning" : `${shown.warnings.length} warnings`}</p>
-          <ul className="space-y-0.5 text-[13.5px]">
+          <p className="mb-1 text-body font-medium text-warn">{shown.warnings.length === 1 ? "One warning" : `${shown.warnings.length} warnings`}</p>
+          <ul className="space-y-0.5 text-body">
             {shown.warnings.map((w) => (
               <li key={w.id} className="flex items-center gap-2">
                 <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", w.level === "high" ? "bg-down" : "bg-warn")} />
@@ -291,17 +291,17 @@ export function TicketForm({
           </ul>
         </div>
       )}
-      {shown && shown.problems.length > 0 && <p className="text-[13.5px] text-down">{shown.problems.join(". ")}</p>}
+      {shown && shown.problems.length > 0 && <p className="text-body text-down">{shown.problems.join(". ")}</p>}
       <ErrorNote>{error}</ErrorNote>
       {draft.filledBy && (
-        <p className="border-l-2 border-strategy pl-3 text-[13.5px] text-soft">{draft.filledBy} filled this in. Nothing is sent until you press the button.</p>
+        <p className="border-l-2 border-strategy pl-3 text-body text-soft">{draft.filledBy} filled this in. Nothing is sent until you press the button.</p>
       )}
       <Button type="submit" look="primary" className="w-full" busy={busy} disabled={!ticket || !!shown?.problems.length || (buying && account.halted)}>
         {verb} {symbol}
       </Button>
-      {buying && account.halted && <p className="text-[13px] text-down">Trading is stopped, so nothing can be bought.</p>}
+      {buying && account.halted && <p className="text-body text-down">Trading is stopped, so nothing can be bought.</p>}
       {buying && (
-        <p className="text-[12.5px] text-muted">
+        <p className="text-meta text-muted">
           Practice money. Stops are checked every few seconds while the app is open, so one can sell late and for less than you set.
         </p>
       )}

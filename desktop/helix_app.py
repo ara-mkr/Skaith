@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import logging.handlers
 import mimetypes
@@ -14,6 +15,7 @@ import sys
 import threading
 import time
 import urllib.request
+import webbrowser
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,10 @@ IDEAL_SIZE = (1380, 880)
 WINDOWS_ID = "Skaith.Desktop"  # the same as in windows/skaith.iss
 WEBVIEW2_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2/consumer/"
 TESTING = "--self-test" in sys.argv or "--window-test" in sys.argv
+WINDOW = {"width": 1380, "height": 880}
+SMALLEST = (900, 600)
+BRAND_ICON = Path(__file__).resolve().parent / "brand" / "app-icon.png"
+REPORT_URL = "https://github.com/ara-mkr/Skaith/issues/new"
 SETTINGS_TEMPLATE = """# Skaith settings. Restart the app after changing this file.
 # API keys are better added inside the app, where they are stored encrypted.
 
@@ -278,8 +284,6 @@ def start_engine(home: Path, port: int) -> tuple[object, threading.Thread]:
 
 def self_test(port: int) -> int:
     """Used by the build: prove that the packaged app can serve pages, compute and use LightGBM."""
-    import json
-
     base = f"http://127.0.0.1:{port}"
     page = urllib.request.urlopen(f"{base}/research/", timeout=5).read().decode()  # noqa: S310
     if APP_NAME not in page:
@@ -300,6 +304,70 @@ def self_test(port: int) -> int:
 
     print("self-test passed")
     return 0
+
+
+def saved_size(home: Path) -> dict[str, int]:
+    """Linux: the window's size from last time. Many desktops there choose the place themselves."""
+    try:
+        was = json.loads((home / "window.json").read_text(encoding="utf-8"))
+        width, height = int(was["width"]), int(was["height"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return dict(WINDOW)
+    return {"width": max(width, SMALLEST[0]), "height": max(height, SMALLEST[1])}
+
+
+def remember_window(home: Path, window: Any) -> None:
+    if sys.platform == "darwin":
+        # macOS has its own form for size and place, which copes with a display that is gone.
+        state = {"frame": str(window.native.stringWithSavedFrame())}
+    else:
+        state = {"width": window.width, "height": window.height}
+    (home / "window.json").write_text(json.dumps(state), encoding="utf-8")
+
+
+def show_in_folder(path: Path) -> None:
+    if sys.platform == "darwin":
+        subprocess.run(["/usr/bin/open", "-R", str(path)], check=False)  # noqa: S603
+    elif tool := shutil.which("xdg-open"):
+        folder = path if path.is_dir() else path.parent
+        subprocess.run([tool, str(folder)], check=False)  # noqa: S603
+
+
+def menu_runner(window: Any, home: Path) -> Any:
+    """Carry out a menu entry by its command. See menus.py for the names."""
+
+    def run(command: str) -> None:
+        if command == "app:log":
+            show_in_folder(home / "helix.log")
+        elif command == "app:data":
+            show_in_folder(home / "data")
+        elif command == "app:report":
+            webbrowser.open(REPORT_URL)
+        elif command.startswith("window:"):
+            state = json.dumps(command.removeprefix("window:"))
+            window.run_js(f"document.documentElement.dataset.window = {state}")
+        else:
+            detail = json.dumps({"detail": command})
+            window.run_js(f"window.dispatchEvent(new CustomEvent('skaith:command', {detail}))")
+
+    # `run_js` waits for the window, which it could never do from the thread that draws it.
+    return lambda command: threading.Thread(target=run, args=(command,), daemon=True).start()
+
+
+def linux_menu(run: Any) -> list[Any]:
+    """The same menus through pywebview. It has no shortcuts, but the page has them anyway."""
+    from menus import MENUS, SETTINGS
+    from webview.menu import Menu, MenuAction, MenuSeparator
+
+    def entries(items: list[Any]) -> list[Any]:
+        return [
+            MenuAction(i.title, lambda c=i.command: run(c)) if i else MenuSeparator() for i in items
+        ]
+
+    return [
+        Menu(title, entries([*items, None, SETTINGS] if title == "File" else items))
+        for title, items in MENUS
+    ]
 
 
 def main() -> int:
@@ -330,19 +398,45 @@ def main() -> int:
         return 1
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
     webview.settings["ALLOW_DOWNLOADS"] = True
+    mac = sys.platform == "darwin"
+    if sys.platform == "win32":
+        shape = window_shape(windows_room())
+    else:
+        shape = {**(dict(WINDOW) if mac else saved_size(home)), "min_size": SMALLEST}
     window = webview.create_window(
         APP_NAME,
-        f"http://127.0.0.1:{port}/",
-        **window_shape(windows_room() if sys.platform == "win32" else IDEAL_SIZE),
-        background_color="#070b0a",
+        # "launch" asks the page to go back to where it was when the app was last open.
+        f"http://127.0.0.1:{port}/?launch",
+        **shape,
+        background_color="#0b0e0d",
         text_select=True,
     )
+    run = menu_runner(window, home)
+    kept: list[Any] = []
+    if mac:
+        from mac_window import USER_AGENT, dress
+
+        window.events.before_show += lambda: kept.append(
+            dress(window, APP_NAME, run, home / "window.json")
+        )
+
+    def closing() -> None:
+        try:
+            remember_window(home, window)
+        except Exception:
+            logging.getLogger("helix").exception("Could not save the window's place")
+
+    window.events.closing += closing
     shown: list[str] = []
     webview.start(
         (lambda: shown.append(look_at_window(window))) if "--window-test" in sys.argv else None,
         gui="qt" if sys.platform == "linux" else None,
         private_mode=False,
         storage_path=str(home / "window"),
+        user_agent=USER_AGENT if mac else None,
+        # The packaged app has its icon built in. From source it would show Python's.
+        icon=None if getattr(sys, "frozen", False) else str(BRAND_ICON),
+        menu=linux_menu(run) if sys.platform == "linux" else [],
     )
     server.should_exit = True  # type: ignore[attr-defined]
     thread.join(timeout=8)

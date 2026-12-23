@@ -472,6 +472,9 @@ export interface LiveReadiness {
 }
 export interface Overview {
   mode: "paper" | "live";
+  version: string;
+  /** The regular US session, holidays and early closes included. */
+  market: { open: boolean; changes_at: string };
   unread: number;
   halted: boolean;
   halt_reason: string;

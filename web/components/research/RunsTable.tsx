@@ -26,7 +26,7 @@ export function RunsTable({ runs }: { runs: RunRow[] }) {
         </thead>
         <tbody>
           {runs.map((r) => (
-            <tr key={r.id} className={`${table.row} cursor-pointer hover:bg-panel`} onClick={() => router.push(`/report?id=${r.id}`)}>
+            <tr key={r.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(`/report?id=${r.id}`)}>
               <td className="max-w-72 truncate font-medium">
                 <Link href={`/report?id=${r.id}`} onClick={(e) => e.stopPropagation()}>
                   {r.name}

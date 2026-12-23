@@ -30,18 +30,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
   const view = useMemo(
     () => (
-      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-80 flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-10 z-50 flex w-80 flex-col gap-2">
         {items.map((t) => (
           <div
             key={t.id}
             className={cn(
-              "dialog-in pointer-events-auto flex gap-3 rounded-lg border bg-raised p-3 shadow-lg shadow-black/40",
+              "dialog-in pointer-events-auto flex gap-3 rounded-lg border bg-overlay p-3 shadow-[0_8px_24px_rgb(0_0_0/0.45)]",
               t.kind === "good" ? "border-up/60" : t.kind === "bad" ? "border-down/60" : "border-line-strong",
             )}
           >
             <div className="min-w-0 flex-1">
               <p className="font-medium">{t.title}</p>
-              {t.body && <p className="text-[13px] text-soft">{t.body}</p>}
+              {t.body && <p className="text-body text-soft">{t.body}</p>}
             </div>
             <button type="button" aria-label="Dismiss" onClick={() => drop(t.id)} className="self-start text-muted hover:text-ink">
               <X className="size-4" />

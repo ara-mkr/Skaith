@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Tabs } from "@/components/ui";
 import { cn, pct, ratio } from "@/lib/format";
-import { useWidth } from "@/lib/hooks";
+import { useSize } from "@/lib/hooks";
 
 /** One tested idea, ready to draw. */
 export interface Shown {
@@ -156,7 +156,7 @@ function planFor(view: View, by: Measure, ideas: Shown[], width: number): Plan {
 
 /** One round of ideas, drawn however the reader likes. Each idea is a small cloud of points that moves to its new place. */
 export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: string) => void }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const specks = useRef(new Map<string, Float32Array>());
   const [view, setView] = useState<View>("map");
@@ -319,13 +319,13 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
         <Tabs value={view} label="How to show the ideas" onChange={choose} options={VIEWS} />
         {sorted && <Tabs value={by} label="Sort by" onChange={setBy} options={MEASURES} />}
         {view === "space" && (
-          <label className="flex items-center gap-2 text-[13px] text-soft">
+          <label className="flex items-center gap-2 text-body text-soft">
             Turn it
             <input type="range" min={-180} max={180} value={turn} onChange={(e) => setTurn(Number(e.target.value))} className="w-36 accent-ink" />
           </label>
         )}
       </div>
-      <figcaption className="mb-2 flex min-h-5 flex-wrap justify-between gap-x-6 text-[13px] text-soft">
+      <figcaption className="mb-2 flex min-h-5 flex-wrap justify-between gap-x-6 text-body text-soft">
         <span className="flex flex-wrap gap-x-5">
           {(["model", "textbook", "generated"] as const).map((f) => (
             <span key={f} className="inline-flex items-center gap-2">
@@ -368,15 +368,15 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
           <span
             key={`${l.text}${l.x}`}
             aria-hidden
-            className={cn("pointer-events-none absolute text-[11.5px] whitespace-nowrap text-muted", l.align === "right" ? "-translate-x-full" : l.align === "center" && "-translate-x-1/2", "-translate-y-1/2")}
+            className={cn("pointer-events-none absolute text-axis whitespace-nowrap text-muted", l.align === "right" ? "-translate-x-full" : l.align === "center" && "-translate-x-1/2", "-translate-y-1/2")}
             style={{ left: l.x, top: l.y }}
           >
-            {l.strong && <span className="mr-1.5 text-base font-medium text-ink">{l.strong}</span>}
+            {l.strong && <span className="mr-1.5 text-section font-medium text-ink">{l.strong}</span>}
             {l.text}
           </span>
         ))}
         {view === "space" && (
-          <p aria-hidden className="pointer-events-none absolute bottom-0 left-0 text-[11.5px] text-muted">
+          <p aria-hidden className="pointer-events-none absolute bottom-0 left-0 text-axis text-muted">
             Up is growth. Across is worst fall. Back is return for risk.
           </p>
         )}
@@ -386,7 +386,7 @@ export function IdeaViews({ ideas, onOpen }: { ideas: Shown[]; onOpen: (key: str
               key={i.key}
               aria-hidden
               className={cn(
-                "pointer-events-none absolute top-0 left-0 text-[15px] transition-transform duration-700 ease-out motion-reduce:transition-none",
+                "pointer-events-none absolute top-0 left-0 text-section transition-transform duration-700 ease-out motion-reduce:transition-none",
                 i.from === "model" ? "text-strategy" : i.from === "textbook" ? "text-[#7fa3b8]" : "text-soft",
               )}
               style={{ transform: `translate(${plan.cells?.[k]?.x ?? 0}px, ${plan.cells?.[k]?.y ?? 0}px)` }}

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Plus } from "lucide-react";
-import { Button, ErrorNote, Loading } from "@/components/ui";
+import { ArrowUp } from "lucide-react";
+import { Button, Divider, ErrorNote, Loading, Page, Select } from "@/components/ui";
 import { api, post, type AIStatus, type Conversation } from "@/lib/api";
 import { ago, cn } from "@/lib/format";
+import { useCommand } from "@/lib/commands";
 import { useApi } from "@/lib/hooks";
+import { useLayout, useWide } from "@/lib/layout";
 import { IDEAS } from "@/components/copilot/ideas";
 import { Message } from "@/components/copilot/Message";
 
@@ -21,6 +23,8 @@ function Inner() {
   const [error, setError] = useState("");
   const end = useRef<HTMLDivElement | null>(null);
   const box = useRef<HTMLTextAreaElement | null>(null);
+  const roomy = useWide(1100);
+  const [side, setSide] = useLayout<number>("copilot.width", 220);
   const asked = useRef(false);
   const last = convo?.messages[convo.messages.length - 1];
   const working = last?.status === "working";
@@ -84,34 +88,61 @@ function Inner() {
 
   const ai = home.data?.ai;
   const builtin = ai?.active.provider === "builtin";
+  const talks = home.data?.conversations ?? [];
+  const fresh = useCallback(() => {
+    router.push("/copilot");
+    box.current?.focus();
+  }, [router]);
+  useCommand("new-conversation", fresh);
+
   return (
-    <div className="flex h-full">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-line p-3 xl:flex">
-        <Button className="mb-3 w-full" onClick={() => router.push("/copilot")}>
-          <Plus className="size-4" aria-hidden /> New conversation
+    <Page
+      title="Copilot"
+      flush
+      help="The copilot turns plain words into exact rules, runs them on real history and tells you where they break. It can do research only. It cannot place orders or move money."
+      views={
+        !roomy &&
+        talks.length > 0 && (
+          <Select
+            label="Conversation"
+            className="h-7 w-56"
+            value={id ?? ""}
+            onChange={(next) => router.push(next ? `/copilot?id=${next}` : "/copilot")}
+            options={[{ id: "", label: "New conversation" }, ...talks.map((c) => ({ id: c.id, label: c.title }))]}
+          />
+        )
+      }
+      actions={
+        <Button small onClick={fresh}>
+          New conversation
         </Button>
-        <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
-          {home.data?.conversations.map((c) => (
-            <li key={c.id}>
-              <Link href={`/copilot?id=${c.id}`} className={cn("block rounded-md px-3 py-1.5", c.id === id ? "bg-raised" : "text-soft hover:text-ink")}>
-                <span className="block truncate">{c.title}</span>
-                <span className="text-[12.5px] text-muted">{ago(c.updated_at)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      }
+    >
+      <div className="flex h-full">
+        {roomy && talks.length > 0 && (
+          <>
+            <aside aria-label="Conversations" className="shrink-0 overflow-y-auto p-2" style={{ width: side }}>
+              <ul>
+                {talks.map((c) => (
+                  <li key={c.id}>
+                    <Link href={`/copilot?id=${c.id}`} data-row title={c.title} aria-current={c.id === id ? "page" : undefined} className={cn("block cursor-default rounded-md px-2 py-1", c.id === id ? "bg-raised" : "text-soft hover:bg-panel hover:text-ink")}>
+                      <span className="block truncate">{c.title}</span>
+                      <span className="text-meta text-muted">{ago(c.updated_at)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+            <Divider before label="Resize the conversation list" axis="x" size={side} min={160} max={400} onSize={setSide} onReset={() => setSide(220)} />
+          </>
+        )}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-3xl space-y-8 px-6 py-8">
             {!convo ? (
-              <div className="pt-[12vh]">
-                <h1 className="type-wide text-2xl font-semibold">Describe an idea. It gets tested.</h1>
-                <p className="mt-2 max-w-[60ch] text-soft">
-                  The copilot turns plain words into exact rules, runs them on real history and tells you where they break. It can do
-                  research only. It cannot place orders or move money.
-                </p>
-                <ul className="mt-6 border-t border-line">
+              <div>
+                <h2 className="text-muted">Things to ask</h2>
+                <ul className="mt-2 border-t border-line">
                   {IDEAS.map((q) => (
                     <li key={q} className="border-b border-line">
                       <button type="button" onClick={() => void send(q)} className="w-full py-3 text-left text-soft hover:text-ink">
@@ -161,8 +192,8 @@ function Inner() {
             </button>
           </div>
           {ai && (
-            <p className="mt-2 text-[13px] text-muted">
-              {builtin ? "No AI model is connected, so this is the simpler built-in assistant. " : `Using ${ai.active.model}. `}
+            <p className="mt-2 text-body text-muted">
+              Research only: it cannot place orders or move money. {builtin ? "No AI model is connected, so this is the simpler built-in assistant. " : `Using ${ai.active.model}. `}
               <Link href="/settings" className="underline underline-offset-2 hover:text-ink">
                 {builtin ? "Connect a model" : "Change"}
               </Link>
@@ -170,7 +201,8 @@ function Inner() {
           )}
         </form>
       </div>
-    </div>
+      </div>
+    </Page>
   );
 }
 

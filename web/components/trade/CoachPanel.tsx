@@ -21,7 +21,7 @@ function Line({ m, onUse }: { m: CoachMessage; onUse: (m: CoachMessage) => void 
     <div className="space-y-1.5">
       <p className={cn("whitespace-pre-wrap", m.status === "failed" ? "text-down" : "text-soft")}>{m.text}</p>
       {m.drawings.length > 0 && (
-        <p className="text-[13px] text-muted">
+        <p className="text-body text-muted">
           {m.drawings.length === 1 ? "One new drawing" : `${m.drawings.length} new drawings`} on {m.symbol}, explained under Drawings.
         </p>
       )}
@@ -30,7 +30,7 @@ function Line({ m, onUse }: { m: CoachMessage; onUse: (m: CoachMessage) => void 
           Put this in the ticket again
         </Button>
       )}
-      {m.note && <p className="text-[12.5px] text-muted">{m.note}</p>}
+      {m.note && <p className="text-meta text-muted">{m.note}</p>}
     </div>
   );
 }
@@ -64,13 +64,13 @@ export function CoachPanel({
         {messages.length === 0 && (
           <div>
             <p className="font-semibold">{name} watches your trades</p>
-            <p className="mt-1 text-[13.5px] text-soft">
+            <p className="mt-1 text-body text-soft">
               Ask about an order, a warning or your habits, or have it draw on the chart. It can fill in the ticket, but only you can send an order.
             </p>
             <ul className="mt-3 space-y-1">
               {IDEAS.map((q) => (
                 <li key={q}>
-                  <button type="button" onClick={() => onAsk(q)} className="text-left text-[13.5px] text-muted underline underline-offset-2 hover:text-ink">
+                  <button type="button" onClick={() => onAsk(q)} className="text-left text-body text-muted underline underline-offset-2 hover:text-ink">
                     {q}
                   </button>
                 </li>
@@ -107,7 +107,7 @@ export function CoachPanel({
             <ArrowUp className="size-4" />
           </button>
         </form>
-        <p className="text-[12.5px] text-muted">
+        <p className="text-meta text-muted">
           {state && !state.has_ai ? (
             <>
               No AI is connected, so fixed rules answer.{" "}

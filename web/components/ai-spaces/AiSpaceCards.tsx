@@ -14,21 +14,21 @@ function Card({ s }: { s: AiSpaceRow }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="truncate font-semibold">{s.name}</p>
-          <p className="truncate text-[13px] text-muted">{s.team.length ? s.team.join(" + ") : "Built-in rules"}</p>
+          <p className="truncate text-body text-muted">{s.team.length ? s.team.join(" + ") : "Built-in rules"}</p>
         </div>
-        <span className={cn("shrink-0 text-[13.5px] font-medium", st.cls, s.stage && s.status === "alive" && "working")}>{st.text}</span>
+        <span className={cn("shrink-0 text-body font-medium", st.cls)}>{st.text}</span>
       </div>
       <div className="mt-4 flex items-end justify-between gap-4">
-        <p className="type-wide text-[26px] leading-none font-semibold">
+        <p className="type-wide text-figure font-medium">
           {money(s.value)}
-          <span className={cn("ml-2 text-[15px]", tone(s.total_return))}>{pctChange(s.total_return)}</span>
+          <span className={cn("ml-2 text-section", tone(s.total_return))}>{pctChange(s.total_return)}</span>
         </p>
         <Spark values={s.spark} className="h-8 w-24" tint={s.total_return >= 0 ? "var(--up)" : "var(--down)"} />
       </div>
       <div className="mt-4">
         <LifeLine space={s} labels={false} />
       </div>
-      <p className="mt-3 truncate text-[13.5px] text-soft">
+      <p className="mt-3 truncate text-body text-soft">
         {s.status === "dead" ? s.end_reason : s.stage || (s.strategies.length ? s.strategies.join(", ") : "Nothing it trusts yet")}
       </p>
     </Link>

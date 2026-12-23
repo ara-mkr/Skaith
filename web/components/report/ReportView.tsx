@@ -5,7 +5,7 @@ import { useState } from "react";
 import { MonthGrid, RangeStrip, YearBars } from "@/components/charts";
 import { FundDialog } from "@/components/FundDialog";
 import { Rules } from "@/components/Rules";
-import { Button, GradeMark, Page, PassMark, Section, buttonClass, table } from "@/components/ui";
+import { Block, Button, Facts, GradeMark, Page, PassMark, Section, buttonClass, table } from "@/components/ui";
 import { type Report } from "@/lib/api";
 import { cn, day, money, moneyChange, pct, pctChange, price, ratio, tone } from "@/lib/format";
 import { StatRows } from "./StatRows";
@@ -25,36 +25,56 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
   return (
     <Page
       title={report.spec.name}
+      back={{ href: "/research", label: "Research" }}
       actions={
         <>
-          <Link className={buttonClass("plain")} href={`/copilot?run=${report.id}`}>
+          <Link className={buttonClass("plain", true)} href={`/copilot?run=${report.id}`}>
             Ask about this
           </Link>
-          <Button look="primary" onClick={() => setDialog("fund")}>
-            Start a space
+          <Button small look="primary" onClick={() => setDialog("fund")}>
+            Start a space…
           </Button>
         </>
       }
+      inspectorLabel="Figures and rules"
+      inspector={
+        <>
+          <Block title="Against the benchmark">
+            <StatRows mine={report.strategy} other={report.benchmark} names={names} />
+          </Block>
+          <Block title="Rules">
+            <Rules rules={report.rules} />
+          </Block>
+          <Block title="How this was made">
+            <Facts
+              rows={[
+                ["Prices", { yahoo: "Yahoo Finance", kraken: "Kraken" }[report.data[0]?.source] ?? report.data[0]?.source],
+                ["From", day(report.start)],
+                ["To", day(report.end)],
+                ["Price data", report.data_fingerprint],
+                ["Strategy", report.spec_fingerprint],
+                ["Engine", report.engine_version],
+              ]}
+            />
+            <p className="mt-2 text-muted">
+              Dividend-adjusted daily closes. Decisions use closed days only and fill at the next open with fees, spread and market impact. Cash earns
+              nothing. The same inputs always give the same report.
+            </p>
+          </Block>
+        </>
+      }
     >
-      <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div>
-          <GradeMark grade={report.verdict.grade} className="text-sm" />
-          <p className="type-wide mt-1 text-xl leading-snug font-semibold">{report.verdict.headline}</p>
+          <GradeMark grade={report.verdict.grade} className="text-body" />
+          <p className="type-wide mt-1 text-figure font-medium">{report.verdict.headline}</p>
           <p className="mt-1 max-w-[62ch] text-soft">{report.verdict.summary}</p>
           {h && (
-            <p className={cn("mt-3 max-w-[62ch] border-l-2 border-seal pl-3", h.passed ? "text-ink" : "text-soft")}>{h.summary}</p>
+            <p className={cn("mt-3 max-w-[62ch] dot [--dot:var(--seal)]", h.passed ? "text-ink" : "text-soft")}>{h.summary}</p>
           )}
           {report.warnings.map((w) => (
-            <p key={w} className="mt-3 max-w-[62ch] border-l-2 border-warn pl-3 text-soft">
+            <p key={w} className="mt-3 max-w-[62ch] dot text-soft [--dot:var(--warn)]">
               {w}
             </p>
           ))}
-          <div className="mt-5">
-            <Rules rules={report.rules} />
-          </div>
-        </div>
-        <StatRows mine={report.strategy} other={report.benchmark} names={names} />
-      </div>
 
       <div className="mt-8">
         <GrowthChart report={report} onAskOpen={() => setDialog("seal")} />
@@ -64,16 +84,16 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
         title={`${passed} of ${report.checks.length} checks passed`}
         note="Each one is an attempt to show the result is luck, a mistake, or too fragile to trade."
       >
-        <ul className="grid border-t border-line md:grid-cols-2 md:gap-x-10">
+        <ul className="grid border-t border-line @3xl:grid-cols-2 @3xl:gap-x-10">
           {report.checks.map((c) => (
             <li key={c.id} className="border-b border-line">
               <details className="group">
                 <summary className="flex list-none items-center gap-3 py-2.5">
                   <PassMark passed={c.passed} critical={c.critical} />
                   <span className="min-w-0 flex-1">{c.label}</span>
-                  <span className="type-narrow text-right text-[13.5px] text-soft">{c.value}</span>
+                  <span className="type-narrow text-right text-body text-soft">{c.value}</span>
                 </summary>
-                <p className="pb-3 pl-7 text-[13.5px] text-muted">
+                <p className="pb-3 pl-7 text-body text-muted">
                   Needs {c.threshold}. {c.why}
                 </p>
               </details>
@@ -115,7 +135,7 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
         </Section>
       )}
 
-      <div className="grid gap-x-12 lg:grid-cols-2">
+      <div className="grid gap-x-12 @3xl:grid-cols-2">
         <Section title="If trading were harder" note="Sharpe with higher costs, or orders a day late.">
           <BarList format={(v) => ratio(v)} rows={report.cost_stress.map((c) => ({ label: c.scenario, value: c.sharpe, base: c.scenario === "Normal costs" }))} />
         </Section>
@@ -186,14 +206,6 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
             {allTrades ? "Show fewer" : `Show the latest ${report.trades.length}`}
           </Button>
         )}
-      </Section>
-
-      <Section title="How this was made">
-        <p className="max-w-[80ch] text-[13.5px] text-muted">
-          Dividend-adjusted daily closes from {report.data[0]?.source}, {day(report.start)} to {day(report.end)}. Decisions use closed days
-          only and fill at the next open with fees, spread and market impact. Cash earns nothing. Prices {report.data_fingerprint}, strategy{" "}
-          {report.spec_fingerprint}, engine {report.engine_version}. The same inputs always give the same report.
-        </p>
       </Section>
 
       {dialog === "seal" && <OpenSeal report={report} onClose={() => setDialog("")} onOpened={onChange} />}

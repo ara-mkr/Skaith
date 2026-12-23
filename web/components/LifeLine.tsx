@@ -23,7 +23,7 @@ export function LifeLine({ space, labels = true }: { space: Pick<AiSpaceRow, "va
         <div className={cn("absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ground", dead ? "bg-down" : "bg-ink")} style={{ left: pos(now) }} />
       </div>
       {labels && (
-        <div aria-hidden className="relative mt-1 h-5 text-[12.5px] text-muted">
+        <div aria-hidden className="relative mt-1 h-5 text-meta text-muted">
           <span className="absolute left-0">Shut down {money(floor)}</span>
           <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: pos(start) }}>
             Start {money(capital)}

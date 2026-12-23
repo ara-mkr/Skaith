@@ -286,3 +286,14 @@
   Fable is brighter but distorts. The smaller model file is used because the larger one was about ten times slower on a full Mac.
 - **Speech runs in the engine, not in the page.** It keeps the page's security policy strict. Voice is refused to other computers, since sound would then travel.
 - **Any name works** because each short piece of speech is turned into text and compared by sound. A trained wake word would allow only fixed names.
+
+## 2026-12-22 — The app's shell
+- **Market hours:** the status bar counts down to the next open or close from `core/helix/data/market_hours.py`, which works out the New
+  York holidays and early closes. The desk's own check still treats every weekday as open and relies on each quote's timestamp, so
+  trading is unchanged. A closure nobody planned for is not in the calendar.
+- **Menus** are written once, in `desktop/menus.py`. The Mac bar is built through AppKit because pywebview's menus have no shortcuts
+  and no Undo; Linux uses pywebview's. A test checks that every entry names a command the interface has.
+- **Title bar:** pywebview has no option for one that the page shares, so `desktop/mac_window.py` sets it up on the native window. It
+  reads the web view from pywebview's own record of windows, which is not a public interface, so check it when that library is upgraded.
+- **Stacked branch:** `ui/phase-2` starts from `ui/phase-1` although the rule is not to stack, because phase 1 was still in review.
+- **App icon:** the mark fills 76% of the tile, down from 90%, at the owner's request. The browser tab icon keeps the larger mark.

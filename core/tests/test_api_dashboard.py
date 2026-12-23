@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pyotp
 import pytest
 from fastapi.testclient import TestClient
 
+from helix import __version__
 from helix.api.auth import (
     create_session_token,
     hash_password,
@@ -66,7 +68,10 @@ def test_dashboard_rest_and_websocket_endpoints(
     )
     client = TestClient(create_app(settings))
 
-    assert client.get("/api/v1/overview").status_code == 200
+    home = client.get("/api/v1/overview")
+    assert home.status_code == 200
+    assert home.json()["version"] == __version__
+    assert datetime.fromisoformat(home.json()["market"]["changes_at"]) > datetime.now(tz=UTC)
     # With feeds off there are no prices, and nothing may be invented in their place.
     assert client.get("/api/v1/bars?symbol=SPY&count=50&timeframe=15m").status_code == 503
     assert client.get("/api/v1/bars?symbol=../etc").status_code == 400

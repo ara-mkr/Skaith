@@ -45,9 +45,9 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
       );
   const growth = view === "growth";
   return (
-    <div className="rounded-lg border border-line bg-panel p-5">
+    <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="type-wide text-base font-semibold">{growth ? `What ${money(STAKE)} became` : "How far below its peak"}</h2>
+        <h2 className="type-wide text-section font-semibold">{growth ? `What ${money(STAKE)} became` : "How far below its peak"}</h2>
         <div className="flex gap-2">
           {growth && (
             <Button small look="quiet" aria-pressed={log} onClick={() => setLog(!log)}>
@@ -91,7 +91,7 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
                     <button
                       type="button"
                       onClick={onAskOpen}
-                      className="flex max-w-full flex-col items-center gap-1 rounded-md bg-panel/90 px-3 py-2 text-center text-[13px] text-seal hover:bg-panel"
+                      className="flex max-w-full flex-col items-center gap-1 rounded-md bg-panel/90 px-3 py-2 text-center text-body text-seal hover:bg-panel"
                     >
                       <Lock className="size-4" aria-hidden />
                       <span className="font-medium">Sealed</span>

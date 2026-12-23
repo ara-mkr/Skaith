@@ -5,7 +5,7 @@ import { cn } from "@/lib/format";
 export function BarList({ rows, format }: { rows: { label: string; value: number; base?: boolean }[]; format: (v: number) => string }) {
   const top = Math.max(0.01, ...rows.map((r) => Math.abs(r.value)));
   return (
-    <ul className="space-y-1.5 text-[13.5px]">
+    <ul className="space-y-1.5 text-body">
       {rows.map((r) => (
         <li key={r.label} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_3.5rem] items-center gap-3">
           <span className={cn("truncate", r.base ? "text-ink" : "text-soft")} title={r.label}>

@@ -16,15 +16,15 @@ export function ReportCard({ id }: { id: string }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="truncate font-semibold">{data.spec.name}</p>
-          <GradeMark grade={data.verdict.grade} className="text-[13.5px]" />
+          <GradeMark grade={data.verdict.grade} className="text-body" />
         </div>
         <Spark values={data.curve.filter((_, i) => i % step === 0).map((p) => p.strategy)} className="h-10 w-32 shrink-0" />
       </div>
-      <p className="mt-2 text-[13.5px] text-soft">
+      <p className="mt-2 text-body text-soft">
         Sharpe {ratio(data.strategy.sharpe)} against {ratio(data.benchmark.sharpe)} for {data.spec.benchmark}, {pct(data.strategy.cagr)} a year, worst fall{" "}
         {pct(data.strategy.max_drawdown, 0)}. {data.checks.filter((c) => c.passed).length} of {data.checks.length} checks passed.
       </p>
-      <p className="mt-1 text-[13.5px] font-medium">Open the full report</p>
+      <p className="mt-1 text-body font-medium">Open the full report</p>
     </Link>
   );
 }

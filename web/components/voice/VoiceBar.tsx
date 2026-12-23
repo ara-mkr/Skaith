@@ -29,7 +29,7 @@ function Setup({ state, onClose, reload }: { state: VoiceState; onClose: () => v
       </div>
       {busy && (
         <div className="mt-5" role="status">
-          <p className="mb-1.5 text-[13.5px]">
+          <p className="mb-1.5 text-body">
             {megabytes(state.done)} of {megabytes(state.total)}
           </p>
           <div className="h-1 overflow-hidden rounded-full bg-line">
@@ -115,7 +115,7 @@ export function VoiceBar({ name, ask }: { name: string; ask: (text: string) => P
   }, [start, mode]);
 
   if (!state.data) return null;
-  if (!state.data.possible) return <p className="text-[12.5px] text-muted">Voice works in the desktop app, on the computer that runs it.</p>;
+  if (!state.data.possible) return <p className="text-meta text-muted">Voice works in the desktop app, on the computer that runs it.</p>;
 
   const busy = mode !== "off" && mode !== "waiting";
   const words = {
@@ -139,7 +139,7 @@ export function VoiceBar({ name, ask }: { name: string; ask: (text: string) => P
             type="button"
             onClick={() => session.current?.shutDown()}
             title="Turn the microphone off"
-            className="flex h-7 items-center gap-2 rounded-md border border-down/60 px-2.5 text-[13px] font-medium text-down hover:bg-down/10"
+            className="flex h-7 items-center gap-2 rounded-md border border-down/60 px-2.5 text-body font-medium text-down hover:bg-down/10"
           >
             <span aria-hidden className={cn("size-2 rounded-full bg-down", mode === "listening" && "working")} />
             Microphone on
@@ -147,13 +147,13 @@ export function VoiceBar({ name, ask }: { name: string; ask: (text: string) => P
             <span className="sr-only">. Turn it off</span>
           </button>
         ) : (
-          <label className="flex items-center gap-2 text-[13px] text-soft">
+          <label className="flex items-center gap-2 text-body text-soft">
             <input type="checkbox" className="size-4 accent-(--ink)" checked={view.always} onChange={(e) => start("always", e.target.checked)} />
             Listen for &quot;Hey {name}&quot;
           </label>
         )}
       </div>
-      <p role="status" className="min-h-5 text-[13px] text-muted">
+      <p role="status" className="min-h-5 text-body text-muted">
         {view.problem ? <span className="text-warn">{view.problem}</span> : words}
         {view.heard && mode !== "off" && mode !== "waiting" && <span className="text-soft"> &ldquo;{view.heard}&rdquo;</span>}
       </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Dialog, ErrorNote, Field, inputClass } from "@/components/ui";
+import { Button, Dialog, ErrorNote, Field, Select, inputClass } from "@/components/ui";
 import { type Universe } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 
@@ -33,13 +33,7 @@ export function SearchDialog({ onClose, onStart }: { onClose: () => void; onStar
           final score, so more tries mean a higher bar.
         </p>
         <Field label="Trade" hint={picked?.warning || picked?.symbols.join(", ")}>
-          <select className={inputClass} value={universe} onChange={(e) => setUniverse(e.target.value)}>
-            {data?.universes.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name}
-              </option>
-            ))}
-          </select>
+          <Select label="Trade" className="w-full" value={universe} onChange={setUniverse} options={(data?.universes ?? []).map((u) => ({ id: u.id, label: u.name }))} />
         </Field>
         <div className="grid grid-cols-3 gap-4">
           <Field label="Sharpe at least">
