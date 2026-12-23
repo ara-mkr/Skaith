@@ -50,16 +50,16 @@ SPACES: dict[str, tuple[str, str, ModelRef | None, ModelRef | None]] = {
     "random-bold": ("random", "bold", None, None),
 }
 HOLDERS = {"hold-spy": "SPY", "hold-btc": "BTC/USD"}
-if os.environ.get("FORWARD_SET") == "more":  # its own folder, start day and controls
+GROUPS = {
+    "chatgpt": ("chatgpt_plan", CHATGPT), "free": ("openrouter", FREE),
+    "claude": ("claude_plan", CLAUDE),
+}  # fmt: skip
+if chosen := os.environ.get("FORWARD_SET"):  # its own folder, start day and controls
+    where, models = GROUPS[chosen]
     SPACES = {
-        f"{name}-balanced": ("app", "balanced", ModelRef(provider=where, model=model), None)
-        for where, group in (
-            ("chatgpt_plan", CHATGPT),
-            ("claude_plan", CLAUDE),
-            ("openrouter", FREE),
-        )
-        for name, model in group.items()
-    }  # type: ignore[misc]
+        f"{name}-balanced": ("app", "balanced", ModelRef(provider=where, model=model), None)  # type: ignore[arg-type]
+        for name, model in models.items()
+    }
     SPACES["no-ai-balanced"] = ("app", "balanced", None, None)
     HOLDERS = {"hold-spy": "SPY"}
 CAPITAL = 1000.0

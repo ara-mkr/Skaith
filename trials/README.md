@@ -65,7 +65,8 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
     interval above 0. Every model is asked once through and reported, whatever comes out. Nobody is asked again for a better
     score. With this many models, one or two may look good by luck, so the report says how many were tried.
 18. **New live spaces** for those models start on their own day in their own folder, each next to a no-AI space and an SPY holder that
-    start the same day. They are compared only with those. The live test of 22 December is not touched.
+    start the same day. They are compared only with those. The live test of 22 December is not touched. Three groups (`chatgpt`, `free`,
+    `claude`) start as their sign-ins allow, all on commit `d5eabc8` of the app, which holds the trial's four fixes.
 
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.

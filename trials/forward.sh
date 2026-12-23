@@ -1,12 +1,12 @@
 #!/bin/sh
 # Start or resume the forward test from its own frozen copy: trials/forward.sh [start|stop|status]
 # Everything lives in ~/skaith-forward-trial, apart from the app's own data.
-# FORWARD_SET=more trials/forward.sh start: spaces for the models added later, in their own folder, on
-# the app as it is on main that day.
+# FORWARD_SET=chatgpt|free|claude trials/forward.sh start: spaces for the models added later. Each
+# group has its own folder, start day and controls. All use one tested version of the app.
 set -e
 home="$HOME/skaith-forward-trial${FORWARD_SET:+-$FORWARD_SET}"
 app=HEAD
-[ -z "$FORWARD_SET" ] || app=origin/main
+[ -z "$FORWARD_SET" ] || app=d5eabc8
 here=$(cd "$(dirname "$0")" && pwd)
 case "${1:-status}" in
 start)

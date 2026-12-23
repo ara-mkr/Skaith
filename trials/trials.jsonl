@@ -832,3 +832,31 @@
 {"at": "2026-12-23T00:15:07+00:00", "commit": "dd5ea41", "phase": "C", "name": "ai chatgpt-cheap blind 2006-11-07", "outcome": "done", "key": "791968fdde03", "growth": 0.0471, "status": "alive", "funded": 1, "asked": 53, "given_away": 0, "tokens": 1277482, "seconds": 1716.9}
 {"at": "2026-12-23T00:49:20+00:00", "commit": "dd5ea41", "phase": "C", "name": "ai chatgpt-cheap blind 2012-03-06", "outcome": "done", "key": "148a911ca963", "growth": -0.0348, "status": "alive", "funded": 2, "asked": 107, "given_away": 0, "tokens": 2356216, "seconds": 2052.9}
 {"at": "2026-12-23T01:40:03+00:00", "commit": "dd5ea41", "phase": "C", "name": "ai chatgpt-cheap blind 2017-07-03", "outcome": "done", "key": "090b99e19c49", "growth": -0.0015, "status": "alive", "funded": 2, "asked": 106, "given_away": 0, "tokens": 2305415, "seconds": 3042.2}
+{"at": "2026-12-23T02:13:59+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2012 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 71.3}
+{"at": "2026-12-23T02:14:49+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2012 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 49.4}
+{"at": "2026-12-23T02:17:04+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2016 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 133.1}
+{"at": "2026-12-23T02:18:17+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2016 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 70.7}
+{"at": "2026-12-23T02:19:32+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2019 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 70.9}
+{"at": "2026-12-23T02:20:26+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2019 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 53.8}
+{"at": "2026-12-23T02:21:36+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2022 blind 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 66.5}
+{"at": "2026-12-23T02:22:33+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2022 open 0", "outcome": "done", "valid": 8, "refused": 0, "seconds": 56.6}
+{"at": "2026-12-23T02:23:26+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2012 blind 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 52.9}
+{"at": "2026-12-23T02:24:29+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2012 open 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 61.9}
+{"at": "2026-12-23T02:25:22+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2016 blind 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 52.3}
+{"at": "2026-12-23T02:26:24+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2016 open 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 60.3}
+{"at": "2026-12-23T02:27:23+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2019 blind 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 58.8}
+{"at": "2026-12-23T02:28:20+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2019 open 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 56.7}
+{"at": "2026-12-23T02:29:11+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2022 blind 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 50.6}
+{"at": "2026-12-23T02:30:03+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2022 open 1", "outcome": "done", "valid": 8, "refused": 0, "seconds": 51.0}
+{"at": "2026-12-23T02:31:17+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2012 blind 2", "outcome": "done", "valid": 8, "refused": 0, "seconds": 73.2}
+{"at": "2026-12-23T02:32:24+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2016 blind 2", "outcome": "done", "valid": 8, "refused": 0, "seconds": 65.9}
+{"at": "2026-12-23T02:33:32+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2019 blind 2", "outcome": "done", "valid": 8, "refused": 0, "seconds": 66.5}
+{"at": "2026-12-23T02:34:36+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2022 blind 2", "outcome": "done", "valid": 8, "refused": 0, "seconds": 63.2}
+{"at": "2026-12-23T02:35:37+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2012 blind 3", "outcome": "done", "valid": 8, "refused": 0, "seconds": 61.0}
+{"at": "2026-12-23T02:36:29+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2016 blind 3", "outcome": "done", "valid": 8, "refused": 0, "seconds": 51.6}
+{"at": "2026-12-23T02:37:23+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2019 blind 3", "outcome": "done", "valid": 8, "refused": 0, "seconds": 53.5}
+{"at": "2026-12-23T02:38:22+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2022 blind 3", "outcome": "done", "valid": 8, "refused": 0, "seconds": 52.4}
+{"at": "2026-12-23T02:39:15+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2012 blind 4", "outcome": "done", "valid": 8, "refused": 0, "seconds": 52.8}
+{"at": "2026-12-23T02:40:25+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2016 blind 4", "outcome": "done", "valid": 8, "refused": 0, "seconds": 68.8}
+{"at": "2026-12-23T02:41:29+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2019 blind 4", "outcome": "done", "valid": 8, "refused": 0, "seconds": 63.0}
+{"at": "2026-12-23T02:42:45+00:00", "commit": "0ae0b21", "phase": "E", "name": "ask chatgpt-sol 2022 blind 4", "outcome": "done", "valid": 8, "refused": 0, "seconds": 72.8}
