@@ -103,6 +103,28 @@ def test_subscription_problems_are_explained(
         provider().complete(ASK)
 
 
+def test_windows_gets_long_rules_by_file_and_no_shell_text(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(subscription, "WINDOWS", True)
+    seen: list[str] = []
+    npm = r"C:\Users\me\AppData\Roaming\npm\claude.cmd"
+
+    def run(args: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        rules = args[args.index("--system-prompt-file") + 1]
+        seen.append((Path(kw["cwd"]) / rules).read_text(encoding="utf-8"))
+        return subprocess.CompletedProcess(args, 0, json.dumps({"result": "fine"}), "")
+
+    monkeypatch.setattr(subscription.subprocess, "run", run)
+    monkeypatch.setattr(subscription.shutil, "which", lambda name, path=None: npm)
+    quoted = [Message("system", 'Say "50%" & stop'), Message("user", "Hi")]
+    assert ClaudePlanProvider().complete(quoted, model="opus").text == "fine"
+    assert seen == ['Say "50%" & stop']
+    with pytest.raises(SubscriptionError, match="characters"):
+        ClaudePlanProvider().complete(quoted, model="opus & calc")
+    assert len(seen) == 1  # the second one never started
+
+
 def test_sign_in_is_read_from_the_vendor_app(monkeypatch: pytest.MonkeyPatch) -> None:
     FakeShell(monkeypatch, json.dumps({"loggedIn": True}))
     assert ClaudePlanProvider.signed_in() is True

@@ -250,8 +250,6 @@ class PaperDesk:
                 except (OSError, ValueError):
                     logger.exception("Space file %s could not be read and was left alone", path)
 
-    # Reading -------------------------------------------------------------------------------
-
     def _save(self, space: Space) -> None:
         atomic_write_text(self.dir / f"{space.id}.json", space.model_dump_json())
 
@@ -268,8 +266,6 @@ class PaperDesk:
         with self._lock:
             rows = sorted(self._spaces.values(), key=lambda s: s.created_at)
             return [s.model_copy(deep=True) for s in rows]
-
-    # User actions --------------------------------------------------------------------------
 
     def create(
         self,
@@ -444,8 +440,6 @@ class PaperDesk:
                 self._save_totals()
         self._record("space_removed", space, {"final_equity": round(space.value(), 2)})
 
-    # The loop ------------------------------------------------------------------------------
-
     def start(self, interval_seconds: float = 30.0) -> None:
         """Run `tick` in the background until `stop`."""
         if self._thread is not None:
@@ -545,8 +539,6 @@ class PaperDesk:
         self._quotes[symbol] = (now, quote)
         return quote
 
-    # Splits and dividends ------------------------------------------------------------------
-
     def actions_of(
         self, symbol: str, now: datetime, price: float, last: float | None
     ) -> list[CorporateAction]:
@@ -636,8 +628,6 @@ class PaperDesk:
                 space.log(now, "warning", f"{symbol}: no split was found, so {move:+.0%} is real")
                 out[symbol] = quote
         return out
-
-    # Marking and breakers ------------------------------------------------------------------
 
     def _mark(self, space: Space, quotes: dict[str, Quote], bars: Any, now: datetime) -> None:
         for symbol in {*space.holdings, space.spec.benchmark}:
@@ -738,8 +728,6 @@ class PaperDesk:
             if not any(o.symbol == s and o.side == "sell" for o in working)
         ]
 
-    # Deciding ------------------------------------------------------------------------------
-
     def _decide(self, space: Space, panel: Any, now: datetime) -> None:
         """Run the strategy over every bar closed since the last look, then queue trades."""
         times: list[datetime] = panel.timestamps
@@ -806,8 +794,6 @@ class PaperDesk:
                 "orders": len(plan),
             },
         )
-
-    # Filling -------------------------------------------------------------------------------
 
     def _fill_orders(self, space: Space, quotes: dict[str, Quote], now: datetime) -> None:
         halted = self.kill_switch.is_halted()
@@ -1121,8 +1107,6 @@ class PaperDesk:
                 "venue": space.venue,
             },
         )
-
-    # Records -------------------------------------------------------------------------------
 
     def _record(self, action: str, space: Space, payload: dict[str, object]) -> None:
         self.audit.append(

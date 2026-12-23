@@ -12,15 +12,11 @@ class LookAheadError(RuntimeError):
 
 
 class OrderSide(StrEnum):
-    """Order direction."""
-
     BUY = "buy"
     SELL = "sell"
 
 
 class OrderType(StrEnum):
-    """Supported order types."""
-
     MARKET = "market"
     LIMIT = "limit"
     STOP = "stop"
@@ -28,16 +24,12 @@ class OrderType(StrEnum):
 
 
 class TimeInForce(StrEnum):
-    """Order lifetime instruction."""
-
     DAY = "day"
     GTC = "gtc"
     IOC = "ioc"
 
 
 class OrderStatus(StrEnum):
-    """Persisted order state machine."""
-
     NEW = "new"
     ACCEPTED = "accepted"
     PARTIAL = "partial"
@@ -48,8 +40,6 @@ class OrderStatus(StrEnum):
 
 @dataclass(slots=True)
 class Order:
-    """Trading order submitted by an engine or execution adapter."""
-
     order_id: str
     symbol: str
     side: OrderSide
@@ -78,8 +68,6 @@ class Order:
 
 @dataclass(frozen=True, slots=True)
 class Fill:
-    """Executed fill produced by simulation or broker."""
-
     fill_id: str
     order_id: str
     symbol: str
@@ -141,8 +129,6 @@ class Signal:
 
 @dataclass(frozen=True, slots=True)
 class EquityPoint:
-    """Point-in-time portfolio valuation snapshot."""
-
     timestamp: datetime
     cash: float
     positions_value: float

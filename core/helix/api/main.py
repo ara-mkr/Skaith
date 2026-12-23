@@ -146,7 +146,6 @@ def check_database(database_url: str) -> DatabaseHealth:
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
-    """Construct the FastAPI app using provided or environment-loaded settings."""
     base = ensure_secret_key(settings or get_settings())
     resolved = with_stored_secrets(base, MANAGED_SECRET_KEYS)
     svc = Services(resolved)
@@ -155,7 +154,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logging.basicConfig(level=getattr(logging, resolved.helix_log_level, logging.INFO))
         logger.info(
-            "Starting quAIntitative API version=%s mode=%s features=%s",
+            "Starting Skaith API version=%s mode=%s features=%s",
             __version__,
             resolved.helix_mode,
             resolved.feature_flags(),
@@ -165,10 +164,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             svc.stop()
-        logger.info("Shutting down quAIntitative API")
+        logger.info("Shutting down Skaith API")
 
     app = FastAPI(
-        title="quAIntitative API",
+        title="Skaith API",
         version=__version__,
         description=(
             "Self-hosted AI quant trading system. Default mode is paper; "

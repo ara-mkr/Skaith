@@ -11,8 +11,6 @@ from helix.risk.limits import RiskDecision, RiskLimits, RiskState
 
 
 class RiskEngine:
-    """Evaluates every order against all configured limits before broker submission."""
-
     def __init__(
         self,
         limits: RiskLimits,

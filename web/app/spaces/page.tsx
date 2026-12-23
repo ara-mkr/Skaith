@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AiSpaceCards, NewAiSpace } from "@/components/AiSpaces";
+import { AiSpaceCards, NewAiSpace } from "@/components/ai-spaces";
 import { SpaceTable } from "@/components/SpaceTable";
 import { Button, ErrorNote, Loading, Page, Section, buttonClass } from "@/components/ui";
 import type { AiSpaceRow, SpaceRow } from "@/lib/api";

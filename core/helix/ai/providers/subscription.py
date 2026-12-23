@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -15,12 +16,20 @@ from pydantic import BaseModel
 from helix.ai.providers.adapters import schema_instruction, split_system
 from helix.ai.providers.base import LLMResponse, Message
 
+WINDOWS = os.name == "nt"
 # A desktop app started from the Finder does not inherit the shell's PATH.
-_EXTRA_PATHS = ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin")
+_EXTRA_PATHS = (
+    ("~/.local/bin", "~/AppData/Roaming/npm")
+    if WINDOWS
+    else ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin")
+)
 _KEEP_ENV = ("HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "TERM", "SHELL",
-             "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "COMSPEC",
+             "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES",
+             "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP",
              "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE")  # fmt: skip
 _KEEP_PREFIX = ("CLAUDE_", "ANTHROPIC_", "CODEX_", "OPENAI_")
+_NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # no black box flashing up on Windows
+_SHELL_SIGNS = re.compile(r'[&|<>^%!"\r\n]')
 
 
 class SubscriptionError(RuntimeError):
@@ -30,6 +39,12 @@ class SubscriptionError(RuntimeError):
 def search_path() -> str:
     extra = [str(Path(p).expanduser()) for p in _EXTRA_PATHS]
     return os.pathsep.join([os.environ.get("PATH", ""), *extra])
+
+
+def check_arguments(path: str, args: list[str]) -> None:
+    """npm installs a `.cmd` file on Windows, and Windows reads its arguments as shell text."""
+    if path.lower().endswith((".cmd", ".bat")) and any(_SHELL_SIGNS.search(a) for a in args):
+        raise SubscriptionError("That model name has characters Windows cannot pass on safely")
 
 
 def child_environment() -> dict[str, str]:
@@ -69,7 +84,9 @@ class SubscriptionProvider:
             return subprocess.run(  # noqa: S603
                 [path, *args],
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
+                errors="replace",
+                creationflags=_NO_CONSOLE,
                 timeout=15,
                 check=False,
                 env=child_environment(),
@@ -82,12 +99,15 @@ class SubscriptionProvider:
         path = self.path()
         if path is None:
             raise SubscriptionError(f"{self.label} is not installed on this computer")
+        check_arguments(path, args)
         try:
             done = subprocess.run(  # noqa: S603
                 [path, *args],
                 input=prompt,
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
+                errors="replace",
+                creationflags=_NO_CONSOLE,
                 timeout=self._timeout,
                 check=False,
                 cwd=folder,
@@ -144,8 +164,13 @@ class ClaudePlanProvider(SubscriptionProvider):
         args = ["-p", "--output-format", "json", "--model", model or self.default_model,
                 "--tools", "", "--safe-mode", "--restricted", "--strict-mcp-config",
                 "--no-session-persistence"]  # fmt: skip
-        args += ["--system-prompt", (system + schema_instruction(schema)).strip() or "Be helpful."]
+        rules = (system + schema_instruction(schema)).strip() or "Be helpful."
         with tempfile.TemporaryDirectory(prefix="quant-ai-") as folder:
+            if WINDOWS:  # too long and too full of quotes for a Windows command line
+                (Path(folder) / "rules.txt").write_text(rules, encoding="utf-8")
+                args += ["--system-prompt-file", "rules.txt"]
+            else:
+                args += ["--system-prompt", rules]
             raw = self._run(args, _transcript(chat), folder)
         try:
             data = json.loads(raw)

@@ -26,8 +26,6 @@ _TF_MULTIPLIER_SPAN: dict[Timeframe, tuple[int, str]] = {
 
 
 class PolygonDataSource:
-    """REST client for Polygon.io raw aggregate bars."""
-
     def __init__(self, api_key: str, *, client: httpx.Client | None = None) -> None:
         self._api_key = api_key
         self._client = client

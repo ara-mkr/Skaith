@@ -3,76 +3,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Loader2, Plus, X } from "lucide-react";
-import { Prose } from "@/components/Prose";
-import { Spark } from "@/components/charts";
-import { Button, ErrorNote, GradeMark, Loading } from "@/components/ui";
-import { api, post, type AIStatus, type ChatMessage, type Conversation, type Report } from "@/lib/api";
-import { ago, cn, pct, ratio } from "@/lib/format";
+import { ArrowUp, Plus } from "lucide-react";
+import { Button, ErrorNote, Loading } from "@/components/ui";
+import { api, post, type AIStatus, type Conversation } from "@/lib/api";
+import { ago, cn } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
-
-const IDEAS = [
-  "Buy QQQ when it dips but is still above its 200-day average. Is that any good?",
-  "Find me a strategy for ETFs that never fell more than 20%",
-  "Hold Bitcoin only while it trends up, with a 15% trailing stop",
-  "How are stocks, bonds and gold doing right now?",
-];
-
-function ReportCard({ id }: { id: string }) {
-  const { data } = useApi<Report>(`/research/runs/${id}`);
-  if (!data) return null;
-  const step = Math.max(1, Math.floor(data.curve.length / 60));
-  return (
-    <Link href={`/report?id=${id}`} className="block rounded-lg border border-line-strong p-4 hover:bg-panel">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{data.spec.name}</p>
-          <GradeMark grade={data.verdict.grade} className="text-[13.5px]" />
-        </div>
-        <Spark values={data.curve.filter((_, i) => i % step === 0).map((p) => p.strategy)} className="h-10 w-32 shrink-0" />
-      </div>
-      <p className="mt-2 text-[13.5px] text-soft">
-        Sharpe {ratio(data.strategy.sharpe)} against {ratio(data.benchmark.sharpe)} for {data.spec.benchmark}, {pct(data.strategy.cagr)} a year, worst fall{" "}
-        {pct(data.strategy.max_drawdown, 0)}. {data.checks.filter((c) => c.passed).length} of {data.checks.length} checks passed.
-      </p>
-      <p className="mt-1 text-[13.5px] font-medium">Open the full report</p>
-    </Link>
-  );
-}
-
-function Message({ m }: { m: ChatMessage }) {
-  if (m.role === "user") return <p className="ml-auto w-fit max-w-[80%] rounded-lg bg-raised px-4 py-2.5 whitespace-pre-wrap">{m.text}</p>;
-  return (
-    <div className="max-w-[68ch] space-y-3">
-      {m.steps.map((s, i) => (
-        <p key={i} className="flex items-center gap-2 text-[13.5px] text-muted">
-          {s.status === "running" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : s.status === "done" ? <Check className="size-3.5 text-up" aria-hidden /> : <X className="size-3.5 text-down" aria-hidden />}
-          <span className="text-soft">{s.label}</span>
-          {s.detail && <span className="truncate">{s.detail}</span>}
-        </p>
-      ))}
-      {m.status === "working" && !m.steps.length && <p className="working text-muted">Thinking</p>}
-      {m.text && (
-        <div className={m.status === "failed" ? "text-down" : "text-soft"}>
-          <Prose text={m.text} />
-        </div>
-      )}
-      {m.unverified.length > 0 && (
-        <p className="border-l-2 border-warn pl-3 text-[13.5px] text-warn">
-          {m.unverified.join(", ")} {m.unverified.length > 1 ? "do" : "does"} not appear in any test result. Do not rely on {m.unverified.length > 1 ? "them" : "it"}.
-        </p>
-      )}
-      {m.run_ids.map((id) => (
-        <ReportCard key={id} id={id} />
-      ))}
-      {m.search_ids.map((id) => (
-        <Link key={id} href={`/search?id=${id}`} className="block text-[13.5px] font-medium hover:underline">
-          See every idea it tried
-        </Link>
-      ))}
-    </div>
-  );
-}
+import { IDEAS } from "@/components/copilot/ideas";
+import { Message } from "@/components/copilot/Message";
 
 function Inner() {
   const params = useSearchParams();

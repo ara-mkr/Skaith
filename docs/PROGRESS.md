@@ -1,4 +1,4 @@
-# quAIntitative Build Progress
+# Skaith Build Progress
 
 All **10 phases (0 → 9)** and everything after them are merged into `main`.
 
@@ -34,7 +34,12 @@ All **10 phases (0 → 9)** and everything after them are merged into `main`.
 - The broker route has only been tested against a fake broker. It needs an Alpaca paper key and a few days of running before anyone relies on it.
 - Spaces have not yet run through a live market session.
 - The Mac app is not signed or notarised, which needs a paid Apple developer account.
-- The Windows build of the desktop app is untested. Linux is built and tested by GitHub on Ubuntu 22.04 only.
+- Linux is built and tested by GitHub on Ubuntu 22.04 only, and Windows on Windows Server 2025 only. Nobody has used the Windows app
+  on an ordinary Windows 10 or 11 computer yet.
+- The Windows installer is not signed, so Windows warns about it.
+- In a trial of 60 replayed spaces without AI, the app grew 3.6% a year against 10.3% for holding SPY, and random picks did as well as
+  its checks. AI ideas were no better once their larger share in the market was allowed for. Whole spaces run by ChatGPT
+  are still being tested. The README reports this under "Does it work?" and must be updated with that result.
 - No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining
@@ -44,3 +49,8 @@ These items require user API keys, a live VPS, Chromium, or elapsed calendar tra
 3. Headless Chromium Playwright execution and Lighthouse ≥ 90 check against a running stack.
 4. Fresh VPS provisioning test (< 15 min) + live `pg_dump` / restore verification following `docs/RUNBOOK.md`.
 5. Opening the repo in a live GitHub Codespace.
+
+## Layout tidy-up and new README
+The largest Python modules are now packages and the largest web components are folders; imports from outside are unchanged.
+Docstrings that only repeated a name were removed. `spaces/desk.py`, `api/main.py`, `api/services.py`, `web/lib/api.ts` and
+the chart components are still large: open pull requests change them, so split them after those merge.

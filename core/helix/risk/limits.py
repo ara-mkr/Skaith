@@ -9,8 +9,6 @@ from pydantic import BaseModel, Field
 
 
 class RiskLimits(BaseModel):
-    """Hard deterministic risk limits enforced before every order."""
-
     max_position_pct: float = Field(default=0.20, gt=0.0, le=1.0)
     max_order_notional: float = Field(default=25_000.0, gt=0.0)
     max_gross_exposure_pct: float = Field(default=1.0, gt=0.0)
@@ -29,8 +27,6 @@ class RiskLimits(BaseModel):
 
 @dataclass(slots=True)
 class RiskState:
-    """Current portfolio and operational state evaluated by `RiskEngine`."""
-
     equity: float
     day_start_equity: float
     peak_equity: float
@@ -42,8 +38,6 @@ class RiskState:
 
 @dataclass(frozen=True, slots=True)
 class RiskDecision:
-    """Deterministic approval or rejection outcome for a single order."""
-
     approved: bool
     reason: str
     triggered_kill_switch: bool = False

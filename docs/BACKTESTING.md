@@ -1,6 +1,6 @@
 # Backtesting
 
-quAIntitative uses a fast, event-driven backtesting engine (`helix.backtest`) built on contiguous NumPy `(T, S)` matrices.
+Skaith uses a fast, event-driven backtesting engine (`helix.backtest`) built on contiguous NumPy `(T, S)` matrices.
 
 ## Guarantees
 - **No look-ahead:** strategies receive data only through `ctx.data.get(..., as_of=ctx.now)`. Requesting `as_of > ctx.now` (or `bar_at_offset(sym, offset > 0)`) raises `LookAheadError`.

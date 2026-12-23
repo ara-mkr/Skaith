@@ -1,4 +1,4 @@
-# Fly.io configuration for quAIntitative API service.
+# Fly.io configuration for Skaith API service.
 # Deploy Postgres with `fly postgres create` and set secrets via `fly secrets set`.
 app = "helix-quant-api"
 primary_region = "iad"

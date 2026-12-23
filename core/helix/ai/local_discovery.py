@@ -21,7 +21,7 @@ def discover_local_models(
     owns = client is None
     http = client or httpx.Client(timeout=timeout_seconds)
     try:
-        # 1) Ollama /api/tags
+        # Ollama /api/tags
         ollama_ok = False
         try:
             resp = http.get(f"{ollama_base_url.rstrip('/')}/api/tags")
@@ -55,7 +55,7 @@ def discover_local_models(
             }
         )
 
-        # 2) Optional OpenAI-compatible server (LM Studio / vLLM / llama.cpp)
+        # Optional OpenAI-compatible server (LM Studio / vLLM / llama.cpp)
         if compat_base_url.strip():
             compat_ok = False
             try:

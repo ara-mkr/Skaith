@@ -112,8 +112,6 @@ class MissionKeeper:
                 except (OSError, ValueError):
                     logger.exception("AI space file %s could not be read and was left alone", path)
 
-    # Storage and reading -------------------------------------------------------------------
-
     def _save(self, m: Mission) -> None:
         atomic_write_text(self.dir / f"{m.id}.json", m.model_dump_json())
 
@@ -167,8 +165,6 @@ class MissionKeeper:
             )
             for m in self.list_missions()
         ]
-
-    # What the user can do ------------------------------------------------------------------
 
     def create(self, body: NewMission) -> Mission:
         most = min(MAX_CAPITAL, self.desk.largest_order())
@@ -309,8 +305,6 @@ class MissionKeeper:
             space = self.desk.get(s.space_id)
             if space.status != "halted" or (space.holdings and not space.orders):
                 self.desk.liquidate(s.space_id, reason)
-
-    # The money loop ------------------------------------------------------------------------
 
     def tick(self, now: datetime) -> None:
         """Update values, collect cash from closed sleeves, fund decisions, end what is over."""
@@ -498,8 +492,6 @@ class MissionKeeper:
             f"Now worth ${m.value:,.2f}, {change:+.1%} since it started.",
         )
         m.notified_return = change
-
-    # Thinking ------------------------------------------------------------------------------
 
     def run_cycle(self, mission_id: str, report: Reporter) -> dict[str, Any]:
         """One round: write ideas, let them compete, judge the survivors, decide."""

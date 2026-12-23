@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { FanChart, IdeaMap, TimeChart } from "@/components/charts";
-import { MARKET_NAMES, statusOf } from "@/components/AiSpaces";
+import { MARKET_NAMES, statusOf } from "@/components/ai-spaces";
 import { LifeLine } from "@/components/LifeLine";
 import { ModelPicker } from "@/components/TeamPicker";
 import { Rules } from "@/components/Rules";
@@ -178,7 +178,7 @@ function Round({ cycle, live = false }: { cycle: Cycle; live?: boolean }) {
   return (
     <div className="space-y-6">
       {cycle.decision && (
-        <p className="max-w-[72ch] border-l-2 border-strategy pl-4">
+        <p className="max-w-[72ch] border-l-2 border-brand pl-4">
           {cycle.decision} <span className="text-[13px] text-muted">Decided by {cycle.decided_by}.</span>
         </p>
       )}
@@ -463,7 +463,7 @@ function Inner() {
         </Section>
       )}
 
-      <div className="grid gap-x-12 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-12 lg:grid-cols-2">
         <Section title="Log">
           <ul className="max-h-80 space-y-2 overflow-y-auto pr-2">
             {s.events.map((e, i) => (

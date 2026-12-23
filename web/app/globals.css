@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
-/* Petrol slate surfaces. */
+/* Solid emerald is the brand, --up is money made, --down is money lost. Strategies are near-white. */
 :root {
   color-scheme: dark;
-  --ground: #0f181d;
-  --panel: #141f25;
-  --raised: #1b2931;
-  --line: #273740;
-  --line-strong: #3a4d58;
-  --ink: #e9eff1;
-  --soft: #b3c1c7;
-  --muted: #8b9ca4;
-  --strategy: #4a9bf0;
+  --ground: #070b0a;
+  --panel: #0d1412;
+  --raised: #16201d;
+  --line: #22302b;
+  --line-strong: #394a44;
+  --ink: #eef3f0;
+  --soft: #bccac3;
+  --muted: #8b9b94;
+  --brand: #12b374;
+  --strategy: #e6ece8;
   --up: #2fae8f;
-  --down: #e96f6b;
+  --down: #f0716c;
   --seal: #d9b45b;
   --warn: #e8a33d;
 }
@@ -28,11 +29,17 @@
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-muted: var(--muted);
+  --color-brand: var(--brand);
   --color-strategy: var(--strategy);
   --color-up: var(--up);
   --color-down: var(--down);
   --color-seal: var(--seal);
   --color-warn: var(--warn);
+}
+
+::selection {
+  background: #08704c;
+  color: #fff;
 }
 
 html,

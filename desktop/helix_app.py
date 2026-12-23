@@ -1,9 +1,11 @@
-"""quAIntitative desktop app: the trading engine and its interface in one native window."""
+"""Skaith desktop app: the trading engine and its interface in one native window."""
 
 from __future__ import annotations
 
 import logging
 import logging.handlers
+import mimetypes
+import multiprocessing
 import os
 import shutil
 import socket
@@ -15,10 +17,14 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-APP_NAME = "quAIntitative"
-OLD_NAME = "Helix"  # records made before the app was renamed live under this name
+APP_NAME = "Skaith"
+OLD_NAMES = ("Helix", "quAIntitative")  # earlier names, whose folders may hold records
 PREFERRED_PORT = 47615
-SETTINGS_TEMPLATE = """# quAIntitative settings. Restart the app after changing this file.
+IDEAL_SIZE = (1380, 880)
+WINDOWS_ID = "Skaith.Desktop"  # the same as in windows/skaith.iss
+WEBVIEW2_PAGE = "https://developer.microsoft.com/microsoft-edge/webview2/consumer/"
+TESTING = "--self-test" in sys.argv or "--window-test" in sys.argv
+SETTINGS_TEMPLATE = """# Skaith settings. Restart the app after changing this file.
 # API keys are better added inside the app, where they are stored encrypted.
 
 # paper: no real-money buying is possible.
@@ -38,14 +44,18 @@ def data_home() -> Path:
     if override := os.environ.get("HELIX_HOME"):
         return Path(override)
     if sys.platform == "darwin":
-        base, old = Path.home() / "Library" / "Application Support", OLD_NAME
+        base = Path.home() / "Library" / "Application Support"
     elif sys.platform == "win32":
-        base, old = Path(os.environ.get("APPDATA", str(Path.home()))), OLD_NAME
+        # Local, not roaming: price history is too big to copy between computers at every sign-in.
+        base = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData" / "Local")))
     else:
         base = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
-        old = OLD_NAME.lower()
     # Existing records stay where they are. Moving them could lose something; reading them cannot.
-    return base / old if (base / old).exists() else base / APP_NAME
+    for name in OLD_NAMES:
+        old = base / (name.lower() if name == "Helix" and sys.platform == "linux" else name)
+        if old.exists():
+            return old
+    return base / APP_NAME
 
 
 def resource(name: str) -> Path:
@@ -102,11 +112,53 @@ def notify_linux(title: str, body: str) -> None:
         )
 
 
+def notify_windows(title: str, body: str) -> int:
+    """Show a system notification. Text travels as variables, never as script source."""
+    toast = "Windows.UI.Notifications.ToastNotification"
+    script = (
+        "$ErrorActionPreference = 'Stop';"
+        f"[{toast}Manager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null;"
+        f"$xml = [{toast}Manager]::GetTemplateContent('ToastText02');"
+        "$lines = $xml.GetElementsByTagName('text');"
+        "$lines.Item(0).AppendChild($xml.CreateTextNode($env:SKAITH_TITLE)) | Out-Null;"
+        "$lines.Item(1).AppendChild($xml.CreateTextNode($env:SKAITH_BODY)) | Out-Null;"
+        f"[{toast}Manager]::CreateToastNotifier('{WINDOWS_ID}').Show([{toast}]::new($xml))"
+    )
+    system = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
+    done = subprocess.run(  # noqa: S603
+        [
+            str(system / "WindowsPowerShell" / "v1.0" / "powershell.exe"),
+            *("-NoProfile", "-NonInteractive", "-Command", script),
+        ],
+        check=False,
+        timeout=20,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        env={**os.environ, "SKAITH_TITLE": title, "SKAITH_BODY": body or " "},
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    if done.returncode:
+        logging.getLogger("helix").warning("Notification failed: %s", done.stderr[-400:])
+    return done.returncode
+
+
+def tell_windows(text: str, *, ask: bool = False) -> bool:
+    """A plain message box, for when there is no window yet. With `ask`, True means OK."""
+    import ctypes
+
+    ok_cancel, warning, front = 0x1, 0x30, 0x10000
+    style = warning | front | (ok_cancel if ask else 0)
+    return bool(ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, style) == 1)  # type: ignore[attr-defined]
+
+
 def notify_desktop(title: str, body: str) -> None:
     if sys.platform == "darwin":
         notify_macos(title, body)
     elif sys.platform == "linux":
         notify_linux(title, body)
+    elif sys.platform == "win32":
+        notify_windows(title, body)
 
 
 def prepare_linux_window() -> None:
@@ -114,8 +166,73 @@ def prepare_linux_window() -> None:
     os.environ.setdefault("QT_API", "pyside6")
     limit = Path("/proc/sys/kernel/apparmor_restrict_unprivileged_userns")
     blocked = limit.exists() and limit.read_text().strip() == "1"
-    if blocked and not Path("/etc/apparmor.d/quaintitative").exists():
+    if blocked and not Path("/etc/apparmor.d/skaith").exists():
         os.environ.setdefault("QTWEBENGINE_DISABLE_SANDBOX", "1")
+
+
+def prepare_windows() -> None:
+    """Undo three Windows defaults that would break a windowed app."""
+    import ctypes
+
+    # Without a console there is no output stream, and libraries that write to it would crash.
+    sys.stdout = sys.stdout or open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+    sys.stderr = sys.stderr or open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115
+    # File types come from the registry, where other programs often relabel scripts as plain text.
+    for kind, ending in (
+        ("text/javascript", ".js"),
+        ("text/css", ".css"),
+        ("image/svg+xml", ".svg"),
+        ("font/woff2", ".woff2"),
+        ("application/manifest+json", ".webmanifest"),
+    ):
+        mimetypes.add_type(kind, ending)
+    # Groups the window with its Start menu entry, and lets notifications carry the app's name.
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(WINDOWS_ID)  # type: ignore[attr-defined]
+
+
+def windows_room() -> tuple[int, int]:
+    """Free screen space without the taskbar, in the units that window sizes use."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+    area, get_work_area = wintypes.RECT(), 0x30
+    if not user32.SystemParametersInfoW(get_work_area, 0, ctypes.byref(area), 0):
+        return IDEAL_SIZE
+    scale = user32.GetDpiForSystem() / 96
+    return int((area.right - area.left) / scale), int((area.bottom - area.top) / scale)
+
+
+def window_shape(room: tuple[int, int]) -> dict[str, Any]:
+    """The ideal size, or the whole screen where that does not fit."""
+    width, height = (min(ideal, free) for ideal, free in zip(IDEAL_SIZE, room, strict=True))
+    return {
+        "width": width,
+        "height": height,
+        "min_size": (min(900, width), min(600, height)),
+        "maximized": (width, height) != IDEAL_SIZE,
+    }
+
+
+def windows_can_draw() -> bool:
+    """Without Microsoft's WebView2 the window falls back to Internet Explorer, which cannot."""
+    from webview.platforms import winforms
+
+    # The app is always dark, so its title bar is too, whatever the system's own theme.
+    winforms.BrowserView.BrowserForm.is_dark_theme = lambda _form: True
+    if winforms.renderer == "edgechromium":
+        return True
+    logging.getLogger("helix").error("WebView2 is missing")
+    if not TESTING and tell_windows(
+        f"{APP_NAME} needs Microsoft Edge WebView2, which is missing on this computer. "
+        "It is free.\n\nPress OK to open Microsoft's download page, install it, "
+        f"then start {APP_NAME} again.",
+        ask=True,
+    ):
+        import webbrowser
+
+        webbrowser.open(WEBVIEW2_PAGE)
+    return False
 
 
 def start_engine(home: Path, port: int) -> tuple[object, threading.Thread]:
@@ -182,6 +299,8 @@ def self_test(port: int) -> int:
 
 
 def main() -> int:
+    if sys.platform == "win32":
+        prepare_windows()
     home = data_home()
     home.mkdir(parents=True, exist_ok=True)
     set_up_logging(home)
@@ -190,7 +309,11 @@ def main() -> int:
         server, thread = start_engine(home, port)
     except Exception:
         logging.getLogger("helix").exception("Start-up failed")
-        notify_desktop(f"{APP_NAME} could not start", f"Details are in {home / 'helix.log'}")
+        problem, where = f"{APP_NAME} could not start", f"Details are in {home / 'helix.log'}"
+        if sys.platform == "win32" and not TESTING:
+            tell_windows(f"{problem}.\n\n{where}")
+        elif sys.platform != "win32":
+            notify_desktop(problem, where)
         return 1
     if "--self-test" in sys.argv:
         return self_test(port)
@@ -199,15 +322,15 @@ def main() -> int:
         prepare_linux_window()
     import webview
 
+    if sys.platform == "win32" and not windows_can_draw():
+        return 1
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
     webview.settings["ALLOW_DOWNLOADS"] = True
     window = webview.create_window(
         APP_NAME,
         f"http://127.0.0.1:{port}/",
-        width=1380,
-        height=880,
-        min_size=(900, 600),
-        background_color="#0f181d",
+        **window_shape(windows_room() if sys.platform == "win32" else IDEAL_SIZE),
+        background_color="#070b0a",
         text_select=True,
     )
     shown: list[str] = []
@@ -220,7 +343,11 @@ def main() -> int:
     server.should_exit = True  # type: ignore[attr-defined]
     thread.join(timeout=8)
     if "--window-test" in sys.argv:
-        print(f"window test: {shown[0] if shown else 'the window never opened'}")
+        said = shown[0] if shown else "the window never opened"
+        print(f"window test: {said}")
+        logging.getLogger("helix").info("window test: %s", said)
+        if sys.platform == "win32" and notify_windows("Test", 'A "quoted" & <odd> message'):
+            return 1
         return 0 if shown and shown[0] == "ok" else 1
     return 0
 
@@ -262,4 +389,5 @@ def look_at_window(window: Any) -> str:
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     raise SystemExit(main())

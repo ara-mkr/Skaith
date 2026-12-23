@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bell,
   CandlestickChart,
@@ -216,7 +216,11 @@ function useLiveNotices(unread: number | undefined) {
   }, [data, unread, toast]);
 }
 
+const never = () => () => {};
+const shortcutName = () => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K");
+
 function Frame({ children }: { children: React.ReactNode }) {
+  const shortcut = useSyncExternalStore(never, shortcutName, () => "");
   const path = usePathname();
   const { data, error, reload } = useApi<Overview>("/overview", 15_000);
   const [open, setOpen] = useState<"" | "palette" | "stop" | "notices">("");
@@ -239,8 +243,8 @@ function Frame({ children }: { children: React.ReactNode }) {
     <div className="flex h-dvh">
       <nav aria-label="Main" className="flex w-14 shrink-0 flex-col border-r border-line bg-panel py-4 lg:w-52">
         <Link href="/" className="mb-4 flex items-center justify-center gap-2 lg:justify-start lg:px-4" aria-label={`${APP_NAME}, go to the desk`}>
-          <BrandMark className="size-9 shrink-0" />
-          <Wordmark className="hidden h-[26px] lg:block" />
+          <BrandMark className="size-8 shrink-0 lg:hidden" />
+          <Wordmark className="hidden h-[30px] lg:block" />
         </Link>
         <ul className="flex-1 space-y-0.5 px-2">
           {NAV.map(({ href, label, icon: Icon }) => (
@@ -251,7 +255,7 @@ function Frame({ children }: { children: React.ReactNode }) {
                 aria-current={isActive(path, href) ? "page" : undefined}
                 className={cn(
                   "flex h-9 items-center gap-3 rounded-md px-3 font-medium transition-colors",
-                  isActive(path, href) ? "bg-raised text-ink" : "text-muted hover:text-ink",
+                  isActive(path, href) ? "bg-raised text-ink [&_svg]:text-brand" : "text-muted hover:text-ink",
                 )}
               >
                 <Icon className="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden />
@@ -285,7 +289,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           >
             <SearchIcon className="size-4" aria-hidden />
             <span className="hidden sm:inline">Search or ask</span>
-            <kbd className="ml-auto hidden font-sans text-[12px] sm:inline">⌘K</kbd>
+            <kbd className="ml-auto hidden font-sans text-[12px] sm:inline">{shortcut}</kbd>
           </button>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             {data && data.spaces > 0 && (

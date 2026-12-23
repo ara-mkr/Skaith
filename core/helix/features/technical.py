@@ -9,7 +9,6 @@ import numpy.typing as npt
 
 
 def rolling_return(closes: npt.NDArray[np.float64], window: int) -> float | None:
-    """Simple trailing return over `window` bars."""
     if window <= 0 or closes.size <= window:
         return None
     prev = float(closes[-window - 1])
@@ -45,7 +44,6 @@ def bollinger_zscore(closes: npt.NDArray[np.float64], window: int = 20) -> float
 
 
 def sma(closes: npt.NDArray[np.float64], window: int) -> float | None:
-    """Simple moving average over trailing `window` bars."""
     if window <= 0 or closes.size < window:
         return None
     return float(np.mean(closes[-window:]))

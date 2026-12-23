@@ -6,11 +6,11 @@ import "./globals.css";
 const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", axes: ["wdth"], display: "swap" });
 
 export const metadata: Metadata = {
-  title: "quAIntitative",
+  title: "Skaith",
   description: "Give an AI a little money and one job: grow it.",
 };
 
-export const viewport: Viewport = { themeColor: "#0f181d", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#070b0a", colorScheme: "dark" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

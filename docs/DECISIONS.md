@@ -162,9 +162,32 @@
 ## 2026-12-21 — Website and wordmark
 - **Site:** plain HTML, CSS and JavaScript in `site/`, with no build step. Its data (`site/data.js`) and screenshots come from two real rounds
   run on 21 December 2026. It shows what failed, including the AI's own ideas, and makes no claim about returns anyone earned.
-- **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. `desktop/brand/make_wordmark.py` draws it. The brain
-  icon stays as the app icon.
+- **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. It was replaced with the Skaith brand the same day.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
+
+## 2026-12-21 — Skaith
+- **Name:** quAIntitative becomes Skaith, a Scots word for harm. Chosen by the owner, with `skaith.dev` as the first home.
+- **Unchanged on purpose:** the `helix` Python package, `HELIX_` settings, the Mac bundle identifier and the port. Renaming them would
+  break settings files and scripts and gain nothing a user can see.
+- **Records:** the app looks for the folders of both earlier names first and uses what it finds in place.
+- **Linux:** the package is now `skaith` and replaces `quaintitative` when installed over it.
+- **Brand:** the logo files in `desktop/brand/` are the source. `sync.py` copies them into the app and draws the app icon. The brand is
+  one solid emerald, with no gradient. It was briefly burgundy, until the owner pointed out that red reads as losing. Red now appears only for losses, limits and
+  stop buttons. Strategies are drawn near-white, so a line's colour never hints at how well it did.
+
+## 2026-12-22 — Windows
+- **Window:** WebView2, which is part of Windows 11 and of most Windows 10 computers. Where it is missing the app says so and offers
+  Microsoft's page, because the fallback is Internet Explorer, which cannot draw the interface.
+- **Fit:** the window takes the whole screen where its usual size does not fit, and its title bar is always dark like the app.
+- **Installer:** Inno Setup, for the current user only, so it needs no administrator. There is no plain `.zip`: Windows marks unpacked
+  downloads as unsafe and then refuses to load the window's .NET libraries.
+- **Records** are in `%LOCALAPPDATA%\Skaith`. The roaming folder would copy the price history between computers at every sign-in.
+- **Keys** are encrypted as on the other systems. The key file is protected by the permissions of the user's own folder, because Windows
+  ignores the owner-only mode used elsewhere.
+- **AI subscriptions:** npm installs `claude` and `codex` as `.cmd` files, whose arguments Windows reads as shell text. Long instructions
+  go through a file, and a model name with shell characters is refused.
+- **Proof:** GitHub installs the package on Windows, opens the window, photographs it, closes it, uninstalls it and checks that the
+  records are still there. It also runs the engine's tests there.
 
 ## 2026-12-22 — Splits and dividends on the paper desk
 - **Problem:** the desk trades on raw quotes, so a 2-for-1 split looked like losing half the money: the space stopped itself, sold and booked

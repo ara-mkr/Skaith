@@ -80,7 +80,7 @@ jobs:
       - name: Verify API health and dashboard response
         run: |
           curl -fsS http://127.0.0.1:8000/health | grep '"status":"ok"'
-          curl -fsS http://127.0.0.1:3000/ | grep "quAIntitative"
+          curl -fsS http://127.0.0.1:3000/ | grep "Skaith"
       - name: Dump logs on failure
         if: failure()
         run: docker compose logs

@@ -21,8 +21,6 @@ def _parse_iso_utc(raw: str) -> datetime:
 
 
 class AlpacaNewsSource:
-    """Alpaca News API v1beta1 client."""
-
     def __init__(
         self,
         api_key: str,
@@ -117,8 +115,6 @@ class AlpacaNewsSource:
 
 
 class FinnhubNewsSource:
-    """Optional Finnhub company news adapter."""
-
     def __init__(self, api_key: str, *, client: httpx.Client | None = None) -> None:
         self._api_key = api_key
         self._client = client
@@ -178,8 +174,6 @@ class FinnhubNewsSource:
 
 
 class PolygonNewsSource:
-    """Optional Polygon.io reference news adapter."""
-
     def __init__(self, api_key: str, *, client: httpx.Client | None = None) -> None:
         self._api_key = api_key
         self._client = client

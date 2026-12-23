@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launch quAIntitative as a standalone desktop app window on macOS.
+# Launch Skaith as a standalone desktop app window on macOS.
 URL="${HELIX_URL:-http://127.0.0.1:3000}"
 
 if [ -d "/Applications/Google Chrome.app" ]; then

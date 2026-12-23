@@ -1,4 +1,4 @@
-"""Tests for the quAIntitative CLI scaffold."""
+"""Tests for the Skaith CLI scaffold."""
 
 from __future__ import annotations
 
