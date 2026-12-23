@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Job } from "@/lib/api";
+import { REFRESH_EVENT } from "@/lib/commands";
 
 export interface Loaded<T> {
   data: T | null;
@@ -14,6 +15,7 @@ export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const wanted = useRef(path);
+  const waiting = useRef(false);
   useEffect(() => {
     wanted.current = path;
   }, [path]);
@@ -34,12 +36,26 @@ export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
     setData(null);
     setError("");
     void reload();
+  }, [reload]);
+
+  useEffect(() => {
     if (!ms) return;
+    waiting.current = false;
     const timer = setInterval(() => {
-      if (!document.hidden) void reload();
+      if (document.hidden || waiting.current) return; // a slow answer must not pile up requests
+      waiting.current = true;
+      void reload().finally(() => {
+        waiting.current = false;
+      });
     }, ms);
     return () => clearInterval(timer);
   }, [reload, ms]);
+
+  useEffect(() => {
+    const again = () => void reload();
+    window.addEventListener(REFRESH_EVENT, again);
+    return () => window.removeEventListener(REFRESH_EVENT, again);
+  }, [reload]);
 
   return { data, error, reload };
 }
@@ -71,15 +87,15 @@ export function useJob(onDone: (job: Job) => void) {
   return { job, active, follow: setJob };
 }
 
-export function useWidth<E extends HTMLElement>() {
+export function useSize<E extends HTMLElement>() {
   const ref = useRef<E | null>(null);
-  const [width, setWidth] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  return [ref, width] as const;
+  return [ref, size.width, size.height] as const;
 }

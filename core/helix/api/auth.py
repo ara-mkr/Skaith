@@ -16,12 +16,10 @@ _HASHER = PasswordHasher()
 
 
 def hash_password(password: str) -> str:
-    """Hash a plaintext password using Argon2id."""
     return _HASHER.hash(password)
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    """Verify a plaintext password against an Argon2id hash."""
     try:
         return _HASHER.verify(password_hash, password)
     except VerifyMismatchError:
@@ -29,7 +27,6 @@ def verify_password(password: str, password_hash: str) -> bool:
 
 
 def verify_totp(secret: str, code: str) -> bool:
-    """Verify a 6-digit RFC 6238 TOTP code."""
     if not secret.strip():
         return True
     return pyotp.TOTP(secret.strip()).verify(code.strip(), valid_window=1)

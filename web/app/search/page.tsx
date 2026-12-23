@@ -13,13 +13,14 @@ function Inner() {
   const id = useSearchParams().get("id");
   const { data, error, reload } = useApi<Search>(id ? `/research/searches/${id}` : null);
   if (!data)
-    return <Page title="Search">{error || !id ? <ErrorNote retry={reload}>{error || "No search was chosen."}</ErrorNote> : <Loading />}</Page>;
+    return <Page title="Search" back={{ href: "/research", label: "Research" }}>{error || !id ? <ErrorNote retry={reload}>{error || "No search was chosen."}</ErrorNote> : <Loading />}</Page>;
   return (
     <Page
+      back={{ href: "/research", label: "Research" }}
       title={data.met_goal ? "Found a candidate" : "Nothing good enough yet"}
       actions={
         data.winner_run_id && (
-          <Link className={buttonClass("primary")} href={`/report?id=${data.winner_run_id}`}>
+          <Link className={buttonClass("primary", true)} href={`/report?id=${data.winner_run_id}`}>
             See the best one&apos;s report
           </Link>
         )
@@ -57,7 +58,7 @@ function Inner() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[13px] text-muted">Greyed ideas score no better than luck would.</p>
+        <p className="mt-2 text-body text-muted">Greyed ideas score no better than luck would.</p>
       </Section>
     </Page>
   );

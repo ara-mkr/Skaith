@@ -1,6 +1,6 @@
-# quAIntitative — Master Build Plan
+# Skaith — Master Build Plan
 
-> This is the plan an AI coding agent (Gemini, Claude, GPT, or Codex) follows to build quAIntitative end to end.
+> This is the plan an AI coding agent (Gemini, Claude, GPT, or Codex) follows to build Skaith end to end.
 > Read `AGENTS.md` first for the working rules. Then build the phases **in order**. Every phase ends with
 > **acceptance checks**. A phase is not done until every check passes and is committed.
 
@@ -8,7 +8,7 @@
 
 ## 0. What we are building
 
-quAIntitative is a self-hosted AI quant trading system. It pulls market data, news and filings, builds features,
+Skaith is a self-hosted AI quant trading system. It pulls market data, news and filings, builds features,
 runs strategies (rules, ML, and LLM-assisted analysis), and backtests them honestly: realistic fills, fees,
 slippage, no look-ahead, walk-forward validation, and overfitting statistics. Strategies that survive go to
 **paper trading** on a real broker. After that, and only after the user flips a manual switch, they go to **live

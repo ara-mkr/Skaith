@@ -18,8 +18,6 @@ from helix.risk.limits import RiskState
 
 @dataclass(frozen=True, slots=True)
 class TickSummary:
-    """Result summary for a single live/paper scheduler tick."""
-
     timestamp: datetime
     halted: bool
     orders_processed: int

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { useWidth } from "@/lib/hooks";
+import { useSize } from "@/lib/hooks";
 import { cn, pct } from "@/lib/format";
 
 export interface Series {
@@ -18,7 +18,8 @@ interface TimeChartProps {
   series: Series[];
   format: (v: number) => string;
   timeLabel: (iso: string) => string;
-  height?: number;
+  /** Pixels, or "fill" to take the height left in a flex column. */
+  height?: number | "fill";
   log?: boolean;
   zero?: boolean;
   /** Share of the width, at the right edge, that is covered by the seal. */
@@ -55,19 +56,20 @@ export function TimeChart({
   series,
   format,
   timeLabel,
-  height = 300,
+  height: tall = 300,
   log = false,
   zero = false,
   sealed,
   marks = [],
 }: TimeChartProps) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width, measured] = useSize<HTMLDivElement>();
+  const height = tall === "fill" ? measured : tall;
   const [hover, setHover] = useState<number | null>(null);
   const clip = useId();
   const n = times.length;
   const plotW = Math.max(0, width - PAD.left - PAD.right);
   const dataW = plotW * (1 - (sealed?.share ?? 0));
-  const plotH = height - PAD.top - PAD.bottom;
+  const plotH = Math.max(0, height - PAD.top - PAD.bottom);
 
   const { lo, hi, ticks } = useMemo(() => {
     let a = Infinity;
@@ -111,8 +113,8 @@ export function TimeChart({
   }
 
   return (
-    <figure>
-      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px]">
+    <figure className={tall === "fill" ? "flex min-h-0 flex-1 flex-col" : undefined}>
+      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
         <span className="flex flex-wrap gap-x-5">
           {series.map((s) => (
             <span key={s.key} className="inline-flex items-baseline gap-2 text-soft">
@@ -124,8 +126,8 @@ export function TimeChart({
         </span>
         <span className="text-muted">{n ? timeLabel(times[at]) : ""}</span>
       </figcaption>
-      <div ref={ref} className="relative" style={{ height }}>
-        {width > 0 && n > 0 && (
+      <div ref={ref} className={cn("relative", tall === "fill" && "min-h-0 flex-1 overflow-hidden")} style={tall === "fill" ? undefined : { height }}>
+        {width > 0 && height > 0 && n > 0 && (
           <svg
             width={width}
             height={height}
@@ -151,14 +153,14 @@ export function TimeChart({
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={PAD.left + dataW} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
-                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
                   {format(t)}
                 </text>
               </g>
             ))}
             {times.map((t, i) =>
               i % labelEvery === 0 && x(i) < PAD.left + dataW - 40 ? (
-                <text key={t + i} x={x(i)} y={height - 8} textAnchor={i ? "middle" : "start"} fontSize={11.5} fill="var(--muted)">
+                <text key={t + i} x={x(i)} y={height - 8} textAnchor={i ? "middle" : "start"} fontSize={11} fill="var(--muted)">
                   {n > 400 || Date.parse(times[n - 1]) - Date.parse(times[0]) > 3 * 365 * 864e5 ? t.slice(0, 4) : timeLabel(t).replace(/ \d{4}$/, "")}
                 </text>
               ) : null,
@@ -168,7 +170,7 @@ export function TimeChart({
               return i > 0 ? (
                 <g key={m.label}>
                   <line x1={x(i)} x2={x(i)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--line-strong)" strokeWidth={1} />
-                  <text x={x(i) - 6} y={PAD.top + 10} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                  <text x={x(i) - 6} y={PAD.top + 10} textAnchor="end" fontSize={11} fill="var(--muted)">
                     {m.label}
                   </text>
                 </g>
@@ -192,7 +194,7 @@ export function TimeChart({
               <g pointerEvents="none">
                 <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--soft)" strokeWidth={1} />
                 {series.map((s) => (
-                  <circle key={s.key} cx={x(hover)} cy={y(s.values[hover])} r={4} fill={s.color} stroke="var(--panel)" strokeWidth={2} />
+                  <circle key={s.key} cx={x(hover)} cy={y(s.values[hover])} r={4} fill={s.color} stroke="var(--ground)" strokeWidth={2} />
                 ))}
               </g>
             )}
@@ -219,7 +221,7 @@ export function YearBars({
   rows: { year: number; strategy: number; benchmark: number }[];
   names: [string, string];
 }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const height = 220;
   const all = rows.flatMap((r) => [r.strategy, r.benchmark, 0]);
@@ -234,7 +236,7 @@ export function YearBars({
   const every = Math.ceil(34 / Math.max(slot, 1));
   return (
     <figure>
-      <figcaption className="mb-1 flex justify-between text-[13px] text-soft">
+      <figcaption className="mb-1 flex justify-between text-body text-soft">
         <span className="flex gap-5">
           {names.map((n, i) => (
             <span key={n} className="inline-flex items-center gap-2">
@@ -252,7 +254,7 @@ export function YearBars({
             {niceTicks(lo, hi, 4).map((t) => (
               <g key={t}>
                 <line x1={left} x2={width} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} />
-                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
                   {pct(t, 0)}
                 </text>
               </g>
@@ -274,7 +276,7 @@ export function YearBars({
                     />
                   ))}
                   {i % every === 0 && (
-                    <text x={cx} y={height - 6} textAnchor="middle" fontSize={11.5} fill="var(--muted)">
+                    <text x={cx} y={height - 6} textAnchor="middle" fontSize={11} fill="var(--muted)">
                       {slot > 34 ? r.year : `'${String(r.year).slice(2)}`}
                     </text>
                   )}
@@ -297,7 +299,7 @@ export function MonthGrid({ rows }: { rows: { year: number; month: number; strat
   const scale = Math.max(0.01, ...rows.map((r) => Math.abs(r.strategy)).sort((a, b) => a - b).slice(0, Math.ceil(rows.length * 0.95)).slice(-1));
   return (
     <div className="overflow-x-auto">
-      <table className="type-narrow w-full min-w-[640px] border-separate border-spacing-[2px] text-center text-[12px]">
+      <table className="type-narrow w-full min-w-[640px] border-separate border-spacing-[2px] text-center text-meta">
         <thead className="text-muted">
           <tr>
             <th className="w-12 text-left font-medium">Year</th>
@@ -353,7 +355,7 @@ export function Spark({ values, className, tint = "var(--strategy)" }: { values:
 
 /** Every idea a search tried, against the best score luck alone would reach. */
 export function LuckChart({ sharpes, luck }: { sharpes: number[]; luck: number }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const height = 170;
   const lo = Math.min(0, ...sharpes);
   const hi = Math.max(luck, ...sharpes) * 1.05;
@@ -388,7 +390,7 @@ export function LuckChart({ sharpes, luck }: { sharpes: number[]; luck: number }
             })}
           <line x1={0} x2={width} y1={base} y2={base} stroke="var(--line-strong)" />
           {niceTicks(lo, hi, 6).map((t) => (
-            <text key={t} x={x(t)} y={height - 8} textAnchor="middle" fontSize={11.5} fill="var(--muted)">
+            <text key={t} x={x(t)} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">
               {t.toFixed(1)}
             </text>
           ))}
@@ -413,7 +415,7 @@ export function RangeStrip({ low, mid, high, now, format }: { low: number; mid: 
           <div className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-panel bg-ink" style={{ left: at(now) }} />
         )}
       </div>
-      <div className="flex justify-between text-[12.5px] text-muted">
+      <div className="flex justify-between text-meta text-muted">
         <span>{format(low)}</span>
         <span>{format(mid)} typical</span>
         <span>{format(high)}</span>
@@ -434,7 +436,7 @@ export function FanChart({
   floor: number;
   format: (v: number) => string;
 }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const height = 250;
   const n = fan.length;
@@ -456,7 +458,7 @@ export function FanChart({
   const f = fan[at];
   return (
     <figure>
-      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px]">
+      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
         <span className="flex flex-wrap gap-x-5 text-soft">
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="h-[3px] w-4 rounded-full bg-strategy" /> Middle <b className="font-semibold text-ink">{format(f.p50 * start)}</b>
@@ -500,7 +502,7 @@ export function FanChart({
             {niceTicks(min, max, 5).map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={y(t)} y2={y(t)} stroke="var(--line)" />
-                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
+                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
                   {format(t)}
                 </text>
               </g>
@@ -511,7 +513,7 @@ export function FanChart({
             {showFloor && (
               <g>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={y(floor)} y2={y(floor)} stroke="var(--down)" strokeWidth={1.5} />
-                <text x={PAD.left + 6} y={y(floor) - 6} fontSize={11.5} fill="var(--down)">
+                <text x={PAD.left + 6} y={y(floor) - 6} fontSize={11} fill="var(--down)">
                   Shut down
                 </text>
               </g>
@@ -520,88 +522,16 @@ export function FanChart({
             {hover !== null && (
               <g pointerEvents="none">
                 <line x1={x(at)} x2={x(at)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--soft)" />
-                <circle cx={x(at)} cy={y(f.p50 * start)} r={4} fill="var(--strategy)" stroke="var(--panel)" strokeWidth={2} />
+                <circle cx={x(at)} cy={y(f.p50 * start)} r={4} fill="var(--strategy)" stroke="var(--ground)" strokeWidth={2} />
               </g>
             )}
             {fan.map((_, i) =>
               i % 3 === 0 ? (
-                <text key={i} x={x(i)} y={height - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11.5} fill="var(--muted)">
+                <text key={i} x={x(i)} y={height - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize={11} fill="var(--muted)">
                   {i === 0 ? "Today" : `${i} months`}
                 </text>
               ) : null,
             )}
-          </svg>
-        )}
-      </div>
-    </figure>
-  );
-}
-
-/** Tested ideas by growth and worst fall. The models' own ideas stand out from the rest. */
-export function IdeaMap({ ideas }: { ideas: { name: string; mine: boolean; winner: boolean; cagr: number; fall: number }[] }) {
-  const [ref, width] = useWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
-  const height = 260;
-  const left = 50;
-  const falls = ideas.map((i) => Math.abs(i.fall));
-  const maxX = Math.max(0.1, ...falls) * 1.06;
-  const lo = Math.min(0, ...ideas.map((i) => i.cagr)) * 1.1;
-  const hi = Math.max(0.05, ...ideas.map((i) => i.cagr)) * 1.1;
-  const x = (v: number) => left + (v / maxX) * Math.max(0, width - left - 14);
-  const y = (v: number) => 12 + ((hi - v) / (hi - lo)) * (height - 52);
-  const order = ideas.map((_, i) => i).sort((a, b) => Number(ideas[a].mine) - Number(ideas[b].mine) || Number(ideas[a].winner) - Number(ideas[b].winner));
-  const h = hover === null ? null : ideas[hover];
-  return (
-    <figure>
-      <figcaption className="mb-1 flex min-h-5 flex-wrap justify-between gap-x-6 text-[13px] text-soft">
-        <span className="flex gap-5">
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden className="size-2.5 rounded-full bg-strategy" /> Written by its models
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden className="size-2.5 rounded-full bg-muted/60" /> Textbook and generated
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden className="size-2.5 rounded-full border-2 border-ink" /> Won its market
-          </span>
-        </span>
-        <span className="text-ink">{h ? `${h.name}: ${pct(h.cagr)} a year, worst fall ${pct(Math.abs(h.fall), 0)}` : ""}</span>
-      </figcaption>
-      <div ref={ref} style={{ height }}>
-        {width > 0 && (
-          <svg width={width} height={height} role="img" aria-label={`${ideas.length} tested ideas by yearly growth and worst fall. The table below lists them.`} onPointerLeave={() => setHover(null)}>
-            {niceTicks(lo, hi, 5).map((t) => (
-              <g key={t}>
-                <line x1={left} x2={width - 14} y1={y(t)} y2={y(t)} stroke={t === 0 ? "var(--line-strong)" : "var(--line)"} />
-                <text x={left - 8} y={y(t) + 4} textAnchor="end" fontSize={11.5} fill="var(--muted)">
-                  {pct(t, 0)}
-                </text>
-              </g>
-            ))}
-            {niceTicks(0, maxX, 6).map((t) => (
-              <text key={t} x={x(t)} y={height - 22} textAnchor="middle" fontSize={11.5} fill="var(--muted)">
-                {pct(t, 0)}
-              </text>
-            ))}
-            <text x={left} y={height - 4} fontSize={11.5} fill="var(--muted)">
-              Worst fall (left is safer). Up is more growth a year.
-            </text>
-            {order.map((i) => {
-              const d = ideas[i];
-              return (
-                <g key={i} onPointerEnter={() => setHover(i)}>
-                  <circle cx={x(Math.abs(d.fall))} cy={y(d.cagr)} r={13} fill="transparent" />
-                  <circle
-                    cx={x(Math.abs(d.fall))}
-                    cy={y(d.cagr)}
-                    r={d.winner ? 6 : 4.5}
-                    fill={d.mine ? "var(--strategy)" : "color-mix(in srgb, var(--muted) 60%, var(--panel))"}
-                    stroke={d.winner || hover === i ? "var(--ink)" : "var(--panel)"}
-                    strokeWidth={d.winner || hover === i ? 2 : 1.5}
-                  />
-                </g>
-              );
-            })}
           </svg>
         )}
       </div>

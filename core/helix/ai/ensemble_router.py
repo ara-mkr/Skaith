@@ -142,7 +142,6 @@ def run_ensemble(
     *,
     context: str = "",
 ) -> EnsembleResult:
-    """Execute `question` through the configured single or dual-model routing strategy."""
     sys_prompt = build_quant_system_prompt("research_assistant")
     user_content = f"Context: {context}\nQuestion: {question}" if context else question
     base_msgs = [

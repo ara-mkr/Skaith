@@ -111,8 +111,6 @@ class SpecStrategy:
             need.append(spec.sizing.vol_window + 2)
         return max(need)
 
-    # -- signal evaluation -------------------------------------------------------------------
-
     @staticmethod
     def _operand(view: FeatureView, side: Operand | float, now: datetime, ago: int) -> Array:
         if isinstance(side, Operand):
@@ -241,7 +239,7 @@ class SpecStrategy:
         targets = dict(state.targets)
         reasons: dict[str, str] = {}
 
-        # 1) Protective exits run on every bar, whatever the review schedule.
+        # Protective exits run on every bar, whatever the review schedule.
         for sym, h in list(state.holdings.items()):
             px = float(price[pos[sym]])
             if not np.isfinite(px):
@@ -264,7 +262,7 @@ class SpecStrategy:
                 if sym not in state.blocked:
                     state.blocked.append(sym)
 
-        # 2) Regime filter overrides everything.
+        # Regime filter overrides everything.
         risk_on = True
         if spec.regime:
             i = pos[spec.regime.symbol]
@@ -300,8 +298,6 @@ class SpecStrategy:
                 state.holdings[sym] = Holding(entry_close=px, peak_close=px)
         state.targets = targets
         return Decision(targets=dict(targets), reasons=reasons, rebalanced=review)
-
-    # -- backtest adapter --------------------------------------------------------------------
 
     def on_bar(self, ctx: Any, bars: Any) -> list[Signal]:
         """Backtest entry point: decide, then hand targets to the engine."""

@@ -15,8 +15,6 @@ MANUAL_RESET_PHRASE = "RESET"
 
 
 class KillSwitchState(BaseModel):
-    """Persisted kill-switch flag stored on disk."""
-
     halted: bool
     reason: str = ""
     triggered_at: datetime | None = None

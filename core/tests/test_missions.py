@@ -126,9 +126,6 @@ def total(pot: Pot, mission_id: str) -> float:
     return m.cash + sum(pot.world.desk.get(s.space_id).value() for s in m.sleeves)
 
 
-# Money ---------------------------------------------------------------------------------------
-
-
 def test_the_pot_funds_a_strategy_and_the_totals_agree(pot: Pot, report: EvidenceReport) -> None:
     mid = pot.open()
     m = pot.fund(mid, report, 0.6)
@@ -312,9 +309,6 @@ def test_a_round_cancelled_before_it_started_is_forgotten(pot: Pot) -> None:
     assert pot.launched == [mid, mid]
 
 
-# Thinking ------------------------------------------------------------------------------------
-
-
 def test_noise_earns_no_money_and_the_round_is_written_down(tmp_path: Path) -> None:
     batch = {
         "view": "Trends persist.",
@@ -357,6 +351,14 @@ def passing(pot: Pot, monkeypatch: pytest.MonkeyPatch) -> None:
         assert out is not None
         return out.model_copy(update={"growth": 0.05})
 
+    # Each round draws its own ideas. About one draw in nine makes no money at all on this made-up
+    # history, and then staying in cash is right, so use a draw that has a winner.
+    search = pot.keeper.search.run
+    monkeypatch.setattr(
+        pot.keeper.search,
+        "run",
+        lambda goal, **kw: search(goal.model_copy(update={"seed": 1}), **kw),
+    )
     monkeypatch.setattr(pot.world.desk.lab, "evaluate", kind)
     monkeypatch.setattr("helix.research.search.rehearse", trial)
 
@@ -444,9 +446,6 @@ def test_a_space_that_ends_while_thinking_funds_nothing(
     monkeypatch.setattr(pot.keeper, "_think", slow)
     m = pot.think(mid)
     assert m.plan == [] and m.status == "cashed_out" and len(m.cycles) == 1
-
-
-# The search and the odds ---------------------------------------------------------------------
 
 
 def test_the_rehearsal_cannot_see_the_future() -> None:

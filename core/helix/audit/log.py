@@ -19,8 +19,6 @@ def sha256_text(text: str) -> str:
 
 
 class AuditEvent(BaseModel):
-    """Single immutable audit record."""
-
     timestamp: datetime
     category: AuditCategory
     action: str
@@ -28,8 +26,6 @@ class AuditEvent(BaseModel):
 
 
 class AuditLog:
-    """Append-only JSONL audit logger."""
-
     def __init__(self, audit_dir: Path, filename: str = "audit.jsonl") -> None:
         self.audit_dir = Path(audit_dir)
         self.audit_dir.mkdir(parents=True, exist_ok=True)

@@ -36,10 +36,10 @@ a bad or manipulated answer can at worst fail validation.
 
 # Server deployments
 
-quAIntitative controls trading workflows and API credentials. Treat any exposed instance as a production financial system.
+Skaith controls trading workflows and API credentials. Treat any exposed instance as a production financial system.
 
 ## Defense-in-Depth Layers
-1. **Zero-Custody Funding:** quAIntitative never collects credit card details, ACH credentials, or customer deposits. Fund accounts directly inside regulated brokerages (Alpaca, Interactive Brokers, Kraken, Coinbase) and connect **trade-only** API keys with withdrawals **disabled**.
+1. **Zero-Custody Funding:** Skaith never collects credit card details, ACH credentials, or customer deposits. Fund accounts directly inside regulated brokerages (Alpaca, Interactive Brokers, Kraken, Coinbase) and connect **trade-only** API keys with withdrawals **disabled**.
 2. **Hardcoded Live Lock:** Real-money trading requires all three gates simultaneously: `HELIX_MODE=live`, a passed Phase 9 promotion report, and the exact confirmation phrase `"I UNDERSTAND THIS USES REAL MONEY"`.
 3. **API Firewall Middleware (`core/helix/api/security.py`):**
    - Optional CIDR IP allowlist (`HELIX_ALLOWED_IPS="100.64.0.0/10,127.0.0.1/32"` — ideal for Tailscale).
@@ -68,3 +68,7 @@ quAIntitative controls trading workflows and API credentials. Treat any exposed 
   variables, none of which holds a broker key or this app's secret.
 - What is sent to a hosted model: your question or the pot's figures, market prices, strategy rules and test results. Never keys,
   account numbers or your name.
+
+## Microphone
+The app's own page may ask for the microphone, and the browser still asks the person. Voice endpoints answer only requests from the same
+computer, not through a proxy. `deploy/Caddyfile` keeps the microphone off for hosted copies. Sound is never written to disk or logged.

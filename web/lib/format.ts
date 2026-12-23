@@ -62,14 +62,11 @@ export function day(iso: string): string {
   });
 }
 
-/** Moments in time are shown in the viewer's own time zone. */
+/** Moments in time are shown in the viewer's own time zone. Joined by hand: Safari's engine writes "at" between them. */
 export function moment(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const at = new Date(iso);
+  const date = at.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${date}, ${at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 export function ago(iso: string): string {

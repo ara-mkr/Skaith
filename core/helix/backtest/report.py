@@ -46,7 +46,6 @@ def _svg_polyline(values: list[float], *, width: int = 860, height: int = 180) -
 def build_report_dict(
     result: BacktestResult, metrics: BacktestMetrics | None = None
 ) -> dict[str, object]:
-    """Build a JSON-serializable report dictionary."""
     m = metrics or compute_metrics(result)
     return {
         "strategy_name": result.strategy_name,
@@ -91,7 +90,6 @@ def build_report_dict(
 
 
 def render_report_json(result: BacktestResult, metrics: BacktestMetrics | None = None) -> str:
-    """Serialize a backtest report to JSON."""
     return json.dumps(build_report_dict(result, metrics), indent=2)
 
 
@@ -146,7 +144,7 @@ def render_report_html(result: BacktestResult, metrics: BacktestMetrics | None =
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>quAIntitative Backtest — {title}</title>
+<title>Skaith Backtest — {title}</title>
 <style>
   body {{
     background:#09090b; color:#f4f4f5;
@@ -167,7 +165,7 @@ def render_report_html(result: BacktestResult, metrics: BacktestMetrics | None =
 </style>
 </head>
 <body>
-  <h1>quAIntitative — {title}</h1>
+  <h1>Skaith — {title}</h1>
   <p style="color:#a1a1aa;font-size:12px;">
     Cost model: {html.escape(result.config.cost_model.name)}
     · Timeframe: {result.config.timeframe.value}

@@ -1,0 +1,9 @@
+{
+ "an oracle wins hugely, the honest rule does not": {
+  "passed": true,
+  "since": "2021-01-04",
+  "oracle_multiple": 342.95,
+  "by_hand": 353.46,
+  "honest_multiple": 1.36
+ }
+}

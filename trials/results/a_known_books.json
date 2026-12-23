@@ -1,0 +1,29 @@
+{
+ "fills and books rebuilt: dual_momentum": {
+  "passed": true,
+  "fills": 612,
+  "checked_by_hand": 50,
+  "wrong": "0",
+  "worst_daily_gap": "0.0e+00",
+  "lowest_cash_or_holding": "0.0e+00",
+  "days": 8531
+ },
+ "fills and books rebuilt: breakout_55": {
+  "passed": true,
+  "fills": 744,
+  "checked_by_hand": 50,
+  "wrong": "0",
+  "worst_daily_gap": "0.0e+00",
+  "lowest_cash_or_holding": "0.0e+00",
+  "days": 8531
+ },
+ "fills and books rebuilt: crypto_trend": {
+  "passed": true,
+  "fills": 396,
+  "checked_by_hand": 50,
+  "wrong": "0",
+  "worst_daily_gap": "0.0e+00",
+  "lowest_cash_or_holding": "0.0e+00",
+  "days": 4478
+ }
+}

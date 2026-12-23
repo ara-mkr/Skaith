@@ -1,5 +1,3 @@
-"""Shared feature engineering pipeline exported by `helix.features`."""
-
 from helix.features.cross_sectional import (
     cross_sectional_rank,
     cross_sectional_zscore,

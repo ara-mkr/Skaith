@@ -51,7 +51,7 @@ def test_ensemble_cascade_blend_and_vote() -> None:
     }
     resolver = providers.get
 
-    # 1) Cascade escalates when primary reply is too short.
+    # Cascade escalates when primary reply is too short.
     casc = run_ensemble(
         "Propose momentum test",
         EnsembleConfig(
@@ -67,7 +67,7 @@ def test_ensemble_cascade_blend_and_vote() -> None:
     assert len(casc.steps) == 2
     assert "Detailed" in casc.final_reply
 
-    # 2) Blend runs drafter -> red-team critic.
+    # Blend runs drafter -> red-team critic.
     blend = run_ensemble(
         "Review strategy",
         EnsembleConfig(
@@ -82,7 +82,7 @@ def test_ensemble_cascade_blend_and_vote() -> None:
     assert blend.steps[1].role == "red_team_critic"
     assert blend.total_input_tokens == 30
 
-    # 3) Vote computes agreement score across parallel responses.
+    # Vote computes agreement score across parallel responses.
     vote = run_ensemble(
         "Compare ideas",
         EnsembleConfig(
@@ -95,7 +95,7 @@ def test_ensemble_cascade_blend_and_vote() -> None:
     assert vote.agreement_score is not None and 0.0 < vote.agreement_score <= 1.0
     assert "[deep:m1]" in vote.final_reply and "[alt:m2]" in vote.final_reply
 
-    # 4) Offline fallback when no providers resolve.
+    # Offline fallback when no providers resolve.
     off = run_ensemble(
         "How should I size with Kelly?",
         EnsembleConfig(strategy="blend"),

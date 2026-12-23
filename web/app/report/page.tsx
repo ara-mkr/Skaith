@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { ReportView } from "@/components/ReportView";
+import { ReportView } from "@/components/report";
 import { ErrorNote, Loading, Page } from "@/components/ui";
 import type { Report } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
@@ -14,8 +14,8 @@ function Inner() {
   useEffect(() => setReport(data), [data]);
   if (report) return <ReportView report={report} onChange={setReport} />;
   return (
-    <Page title="Report">
-      {error || !id ? <ErrorNote retry={reload}>{error || "No report was chosen."}</ErrorNote> : <Loading label="Opening the report" />}
+    <Page title="Report" back={{ href: "/research", label: "Research" }}>
+      {error || !id ? <ErrorNote retry={reload}>{error || "No report was chosen."}</ErrorNote> : <Loading label="Opening the report" shape="report" />}
     </Page>
   );
 }

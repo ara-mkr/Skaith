@@ -1,0 +1,94 @@
+{
+ "as_shipped": {
+  "growth": 0.036231391847108,
+  "fall": -0.15556892388614052,
+  "sharpe": 0.3518059815138569,
+  "sharpe0": 0.6708194197662488,
+  "sortino": 0.4920748903077753,
+  "volatility": 0.055344272420357526
+ },
+ "idle_cash_earns_bills": {
+  "growth": 0.04814399694676896,
+  "fall": -0.13325758144813793,
+  "sharpe": 0.5585477196606158,
+  "sharpe0": 0.8774768675547288,
+  "sortino": 0.7844304341421242,
+  "volatility": 0.055338280792905474
+ },
+ "excess_sharpe_if_cash_earns": {
+  "value": 0.03359363166911333,
+  "low": -0.3115496980231014,
+  "high": 0.3823370583154808
+ },
+ "excess_growth_if_cash_earns": {
+  "value": -0.054961601708054086,
+  "low": -0.11519630899777106,
+  "high": 0.005337081123924315
+ },
+ "spy_share_for_same_risk": 0.2967958203176744,
+ "spy_and_bills_same_risk": {
+  "growth": 0.046206926073748544,
+  "fall": -0.1827382572663937
+ },
+ "bills_alone": 0.01780767572603903,
+ "funded_kinds": [
+  [
+   "Dip buying",
+   41
+  ],
+  [
+   "Pullback",
+   25
+  ],
+  [
+   "Balanced risk portfolio",
+   21
+  ],
+  [
+   "Short-term pullback",
+   11
+  ],
+  [
+   "Cross-asset dual momentum",
+   6
+  ],
+  [
+   "Rotation",
+   5
+  ],
+  [
+   "Crypto trend",
+   3
+  ],
+  [
+   "Trend",
+   3
+  ]
+ ],
+ "how_they_ended": [
+  [
+   "still running",
+   88
+  ],
+  [
+   "Did much worse than its backtest",
+   20
+  ],
+  [
+   "Down 12.9% today ",
+   3
+  ],
+  [
+   "Down 9.8% today ",
+   2
+  ],
+  [
+   "Down 8.2% today ",
+   1
+  ],
+  [
+   "Down 8.3% today ",
+   1
+  ]
+ ]
+}

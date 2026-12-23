@@ -13,8 +13,6 @@ import numpy.typing as npt
 
 @dataclass(frozen=True, slots=True)
 class FoldSplit:
-    """Single purged and embargoed train/test index split."""
-
     train_indices: npt.NDArray[np.int64]
     test_indices: npt.NDArray[np.int64]
     test_groups: tuple[int, ...]
