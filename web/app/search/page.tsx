@@ -17,7 +17,7 @@ function Inner() {
   return (
     <Page
       back={{ href: "/research", label: "Research" }}
-      title={data.met_goal ? "Found a candidate" : "Nothing good enough yet"}
+      title={data.met_goal ? "Found a candidate" : "No candidate found"}
       actions={
         data.winner_run_id && (
           <Link className={buttonClass("primary", true)} href={`/report?id=${data.winner_run_id}`}>

@@ -16,7 +16,7 @@ const MOST = 250_000;
 export function NewAiSpace({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { data: settings } = useApi<AppSettings>("/settings");
-  const [name, setName] = useState("Seed money");
+  const [name, setName] = useState("AI space");
   const [capital, setCapital] = useState("100");
   const [style, setStyle] = useState<StyleId>("balanced");
   const [floor, setFloor] = useState("10");
@@ -58,8 +58,8 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
         }}
       >
         <p className="max-w-[62ch] text-soft">
-          It writes strategies, tests them on decades of real prices and trades the ones that hold up. If it falls to its floor, it is
-          shut down for good. The money is simulated and the prices are real.
+          The AI writes strategies, tests them on decades of real prices and trades the ones that pass its checks. The space closes
+          permanently if its value falls to the floor. The money is simulated and the prices are real.
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Name">
@@ -68,14 +68,14 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
           <Field label="Starting money ($)" hint={`Up to ${money(most)}, the largest single order allowed.`}>
             <input className={inputClass} type="number" min={50} max={most} step="any" value={capital} required onChange={(e) => setCapital(e.target.value)} />
           </Field>
-          <Field label="Shut down when this is left (%)" hint={`At ${money((Number(capital) || 0) * (Number(floor) / 100))}. It cannot borrow, so it never owes.`}>
+          <Field label="Floor (% of the start)" hint={`Closes at ${money((Number(capital) || 0) * (Number(floor) / 100))}. It never borrows.`}>
             <input className={inputClass} type="number" min={5} max={90} value={floor} required onChange={(e) => setFloor(e.target.value)} />
           </Field>
         </div>
 
         {settings && (
           <fieldset className="space-y-4">
-            <legend className="mb-2 font-semibold">Who runs it</legend>
+            <legend className="mb-2 font-semibold">Models</legend>
             <ModelPicker
               label="Lead model"
               ai={settings.ai}
@@ -95,14 +95,14 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
               </div>
             ) : (
               <Button small onClick={() => setPair(true)}>
-                <Plus className="size-4" aria-hidden /> Connect a second model
+                <Plus className="size-4" aria-hidden /> Add a second model
               </Button>
             )}
           </fieldset>
         )}
 
         <fieldset>
-          <legend className="mb-2 font-semibold">How hard it pushes</legend>
+          <legend className="mb-2 font-semibold">Risk level</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {STYLES.map((o) => (
               <label key={o.id} className={cn("rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand", style === o.id ? "border-ink bg-raised" : "border-line-strong hover:bg-raised/60")}>
@@ -115,7 +115,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 font-semibold">What it may trade</legend>
+          <legend className="mb-2 font-semibold">Markets</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             {(Object.keys(MARKET_NAMES) as Market[]).map((m) => (
               <label key={m} className="flex items-center gap-2">

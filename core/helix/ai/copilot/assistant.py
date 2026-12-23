@@ -24,7 +24,7 @@ from helix.data.history import DataUnavailableError
 from helix.fsio import atomic_write_text
 from helix.research.catalog import CATALOG
 from helix.research.evidence import EvidenceLab
-from helix.research.jobs import JobRunner
+from helix.research.jobs import JobCancelledError, JobRunner
 from helix.research.search import SearchGoal, StrategySearch
 from helix.research.spec import StrategySpec
 
@@ -58,6 +58,7 @@ class Copilot:
         self._lessons = lessons
         self._lock = threading.RLock()
         self._live: dict[str, Conversation] = {}
+        self._jobs: dict[str, str] = {}  # conversation to the job that is answering it
 
     def _path(self, conversation_id: str) -> Path:
         return self.dir / f"{Path(conversation_id).name}.json"
@@ -97,8 +98,31 @@ class Copilot:
                 raise ValueError("Wait for the current answer to finish first")
             self._path(conversation_id).unlink(missing_ok=True)
 
-    def ask(self, text: str, conversation_id: str | None = None) -> Conversation:
-        """Store the question, start answering in the background, return immediately."""
+    def stop(self, conversation_id: str) -> Conversation:
+        """End the answer in progress at once. Work already under way finishes unseen."""
+        with self._lock:
+            convo = self._live.pop(conversation_id, None)
+            if convo is None:
+                return self.get(conversation_id)  # it finished first
+            kept = convo.model_copy(deep=True)
+            reply = kept.messages[-1]
+            reply.status, reply.text = "done", "Stopped before it finished."
+            for step in reply.steps:
+                if step.status == "running":
+                    step.status = "failed"
+            self._save(kept)
+            job = self._jobs.pop(conversation_id, None)
+        if job:
+            self.jobs.cancel(job)
+        return kept
+
+    def ask(
+        self, text: str, conversation_id: str | None = None, *, replace: bool = False
+    ) -> Conversation:
+        """Store the question, start answering in the background, return immediately.
+
+        With `replace`, the last question and its answer make way for this one.
+        """
         now = datetime.now(tz=UTC)
         with self._lock:
             if conversation_id and conversation_id in self._live:
@@ -113,6 +137,9 @@ class Copilot:
                     updated_at=now,
                 )
             )
+            if replace:
+                asked = [i for i, m in enumerate(convo.messages) if m.role == "user"]
+                del convo.messages[asked[-1] if asked else 0 :]
             convo.messages.append(
                 ChatMessage(id=uuid.uuid4().hex[:8], role="user", text=text, created_at=now)
             )
@@ -122,7 +149,10 @@ class Copilot:
             convo.messages.append(reply)
             self._live[convo.id] = convo
             self._save(convo)
-        self.jobs.submit("copilot", convo.title, lambda report: self._answer(convo, reply, report))
+            job = self.jobs.submit(
+                "copilot", convo.title, lambda report: self._answer(convo, reply, report)
+            )
+            self._jobs[convo.id] = job.id
         return convo.model_copy(deep=True)
 
     def _answer(
@@ -139,6 +169,8 @@ class Copilot:
             else:
                 self._answer_with_model(convo, reply, choice, report)
             reply.status = "done"
+        except JobCancelledError:
+            raise
         except Exception as exc:
             reply.status = "failed"
             for step in reply.steps:
@@ -148,8 +180,11 @@ class Copilot:
             logger.warning("Copilot turn failed: %s", type(exc).__name__)
         finally:
             with self._lock:
-                self._live.pop(convo.id, None)
-                self._save(convo)
+                # A stopped answer has already been saved, and the talk may have moved on since.
+                if self._live.get(convo.id) is convo:
+                    del self._live[convo.id]
+                    self._jobs.pop(convo.id, None)
+                    self._save(convo)
         return {"conversation_id": convo.id}
 
     def _over_budget(self, provider: str) -> bool:

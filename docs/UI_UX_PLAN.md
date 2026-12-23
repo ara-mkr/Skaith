@@ -726,16 +726,16 @@ green is rare (section 3.1), the neutrals do the work, and the layout is specifi
 
 One branch and pull request each.
 
-- [ ] Desk
-- [ ] Space
-- [ ] AI space
+- [x] Desk
+- [x] Space
+- [x] AI space
 - [x] Research
 - [x] Report
 - [x] Chart
-- [ ] Copilot
-- [ ] Activity
+- [x] Copilot
+- [x] Activity
 - [x] Settings
-- [ ] First run
+- [x] First run
 
 ### Phase 4: finish
 

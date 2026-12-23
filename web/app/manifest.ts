@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Skaith",
     short_name: "Skaith",
-    description: "Give an AI a little money and one job: grow it.",
+    description: "AI trading strategies, tested on real prices.",
     start_url: "/",
     display: "standalone",
     background_color: "#0b0e0d",

@@ -9,9 +9,9 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
   const r = space.review;
   if (!r)
     return (
-      <div className="rounded-lg border border-down/50 p-5">
-        <p className="type-wide font-semibold">Stopped itself. {space.status_reason}</p>
-        <p className="mt-1 text-soft">Working out what went wrong and testing possible fixes.</p>
+      <div className="px-6 py-4">
+        <p className="font-semibold">Stopped at its limit. {space.status_reason}</p>
+        <p className="mt-1 text-soft">The losses are being reviewed and possible fixes tested.</p>
         <Button small look="quiet" className="mt-3" onClick={onReview}>
           Run the review again
         </Button>
@@ -19,13 +19,13 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
     );
   const waiting = r.restart_after && Date.parse(r.restart_after) > Date.now();
   return (
-    <div className="rounded-lg border border-line-strong bg-panel p-6">
-      <p className="text-soft">Stopped itself. {space.status_reason}</p>
+    <div className="px-6 py-4">
+      {space.status === "halted" && <p className="text-soft">Stopped at its limit. {space.status_reason}</p>}
       <h2 className="type-wide mt-1 text-section font-semibold">{r.headline}</h2>
       <p className="mt-1 max-w-[70ch] text-soft">{r.explanation}</p>
       <div className="mt-5 grid gap-8 md:grid-cols-2">
         <div>
-          <h3 className="mb-2 font-semibold">What caused it</h3>
+          <h3 className="mb-2 font-semibold">Causes</h3>
           <ul className="space-y-2">
             {r.causes.map((c) => (
               <li key={c.title}>
@@ -45,18 +45,18 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
           <p className="mt-2 text-body text-muted">Figures come from recorded trades. Written by {r.written_by}.</p>
         </div>
       </div>
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-4 empty:hidden">
         {r.replacement_run_id && (
-          <Link href={`/report?id=${r.replacement_run_id}`} className={buttonClass("primary")}>
-            See the tested fix
+          <Link href={`/report?id=${r.replacement_run_id}`} className={buttonClass("primary", true)}>
+            Open the tested fix
           </Link>
         )}
-        {r.decision === "restart" ? (
-          <Button onClick={() => onRestart(false)} disabled={!!waiting}>
+        {space.status !== "halted" ? null : r.decision === "restart" ? (
+          <Button small onClick={() => onRestart(false)} disabled={!!waiting}>
             {waiting ? `Can restart after ${moment(r.restart_after ?? "")}` : "Restart"}
           </Button>
         ) : (
-          <Button look="danger" onClick={() => onRestart(true)}>
+          <Button small look="danger" onClick={() => onRestart(true)}>
             Restart anyway
           </Button>
         )}

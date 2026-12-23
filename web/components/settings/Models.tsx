@@ -58,7 +58,7 @@ export function Models({ data, save }: { data: AppSettings; save: Save }) {
         </ul>
       </Section>
 
-      <Section title="Without a key" note="A subscription is used through the company's own app on this computer and counts towards your plan's limits. A model on this computer is free.">
+      <Section title="Subscriptions and local models" note="A subscription is used through the company's own app on this computer and counts towards your plan's limits. A model on this computer is free.">
         <ul className="border-t border-line">
           {free.map((p) => (
             <Row

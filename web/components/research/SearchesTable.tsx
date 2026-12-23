@@ -28,7 +28,7 @@ export function SearchesTable({ searches }: { searches: SearchRow[] }) {
           <tr key={s.id} className={cn(table.row, "hover:bg-raised")} onClick={() => router.push(`/search?id=${s.id}`)}>
             <td className="font-semibold whitespace-nowrap">
               <Link href={`/search?id=${s.id}`} onClick={(e) => e.stopPropagation()} className="cursor-default">
-                {s.met_goal ? "Found a candidate" : "Nothing good enough"}
+                {s.met_goal ? "Found a candidate" : "No candidate found"}
               </Link>
             </td>
             <td className="max-w-0 truncate text-soft" title={s.symbols.join(", ")}>

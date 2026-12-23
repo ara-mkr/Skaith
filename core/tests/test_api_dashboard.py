@@ -82,7 +82,9 @@ def test_dashboard_rest_and_websocket_endpoints(
     assert client.get("/api/v1/ai/spend").json()["spend_by_provider"]["openai"] == pytest.approx(
         0.012
     )
-    assert len(client.get("/api/v1/audit").json()["events"]) == 1
+    audit = client.get("/api/v1/audit").json()
+    assert len(audit["events"]) == audit["total"] == 1
+    assert client.get("/api/v1/audit?limit=0").status_code == 422
 
     # Encrypted secret update never echoes value back.
     upd = client.put("/api/v1/settings/keys", json={"key": "OPENAI_API_KEY", "value": "dummy-val"})
