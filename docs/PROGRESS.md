@@ -21,6 +21,20 @@ All **10 phases (0 → 9)** and everything after them are merged into `main`.
 | AI Multi-Model Router — Ensemble, Local Discovery & Subscriptions | `feat-ai-router-ensemble` | — | Done; included in the next row |
 | Real data, evidence engine, copilot, spaces, reviews, broker route, new interface, Mac app | `feat-pro-terminal` | See GitHub | Done; see the open items below |
 | AI spaces, model pairs, subscriptions, OpenRouter, new name | `feat-ai-spaces` | See GitHub | Done; see the open items below |
+| Trading by hand, coach and voice | `claude/voice-coach-dd6c71` | See GitHub | Done; see `docs/COACH.md` and the open items below |
+
+## Merged together on 2026-12-22
+The rename, the Windows app, the website, trading by hand, the trial results and the app redesign (phases 1, 2, and Research and
+Settings from phase 3) were combined and merged into `main`. They were checked on a Mac only: GitHub Actions was not starting jobs
+because of an account billing problem, so the Linux and Windows builds have not run on the combined code.
+
+- `skaith.dev` is still not bought, so the README does not link to it.
+- The README's screenshots are from before the redesign.
+
+## Open after trading by hand
+- Claps, "Hey <name>" and interrupting were tested in Chrome with a recorded microphone, not with a person in a room.
+- The microphone inside the Mac and Linux apps has not been tried with a real voice.
+- Stops are not checked while the app is closed.
 
 ## Open after `feat-ai-spaces`
 - AI spaces have run real rounds with real models and prices, but no space has yet lived through weeks of trading. The
@@ -34,7 +48,12 @@ All **10 phases (0 → 9)** and everything after them are merged into `main`.
 - The broker route has only been tested against a fake broker. It needs an Alpaca paper key and a few days of running before anyone relies on it.
 - Spaces have not yet run through a live market session.
 - The Mac app is not signed or notarised, which needs a paid Apple developer account.
-- The Windows build of the desktop app is untested. Linux is built and tested by GitHub on Ubuntu 22.04 only.
+- Linux is built and tested by GitHub on Ubuntu 22.04 only, and Windows on Windows Server 2025 only. Nobody has used the Windows app
+  on an ordinary Windows 10 or 11 computer yet.
+- The Windows installer is not signed, so Windows warns about it.
+- In a trial of 60 replayed spaces without AI, the app grew 3.6% a year against 10.3% for holding SPY, and random picks did as well as
+  its checks. AI ideas were no better once their larger share in the market was allowed for. Whole spaces run by ChatGPT
+  are still being tested. The README reports this under "Does it work?" and must be updated with that result.
 - No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining
@@ -66,11 +85,29 @@ screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names
 On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
 remembers the size and the screen, not the position.
 
-- **Phase 3, Report** (`ui/phase-3-report`): the verdict first and largest, one line of advice, then every check with the failures
-  first. The drawdown sits under the growth chart on the same dates, with one crosshair for both. The figures show how far the
-  strategy is from its benchmark. The toolbar takes over the verdict once it has scrolled away.
-- Next is phase 3, the screens, one at a time. The research cards, the single settings column and the AI space cards are still
-  there on purpose until then.
+- Next is phase 3, the screens, one at a time. The AI space cards are still there on purpose until then.
 - From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
 - From section 4.5, not done yet: the Dock badge and the optional menu bar item.
 - The Linux menus are built from the same list but have not been opened on Linux.
+
+### Phase 3, the screens
+One branch for each screen, all starting from `ui/phase-2`.
+
+- **Research** (`ui/phase-3-research`): one sortable table in place of the eight cards, with strategies, reports and searches as
+  views in the toolbar. The chosen strategy is explained in the inspector. `Enter` tests it and `⌘D` edits a copy. Each row's line
+  shares one time axis, shows the benchmark behind it, and hatches the data that is still sealed. A test that is running is picked
+  up again when you come back to the screen. `web/components/ui/sort.tsx` sorts any table and remembers the order.
+- `⌘D` is not in the Mac menu bar yet, because `desktop/` was still changing on `ui/phase-2`.
+
+### Phase 3, Report
+The verdict comes first and largest, with one line of advice and then every check, the failures first. The drawdown sits under the
+growth chart on the same dates, with one crosshair for both. The figures show how far the strategy is from its benchmark. The toolbar
+takes over the verdict once it has scrolled away.
+
+### Phase 3, Settings
+`ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the
+status bar opens the setting it talks about. Every model and the broker is a row with its state. A key field is only there while a
+key is being typed, and saving one tests it at once. Appearance has row height, a blue and orange palette, and reduced motion.
+
+- Hide balances (section 5.9) waits for phase 4, because every figure in the app has to follow it.
+- Desk limits have a category of their own, which section 5.9 does not list.

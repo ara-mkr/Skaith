@@ -134,7 +134,8 @@ class SecurityFirewallMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault(
             "Permissions-Policy",
-            "camera=(), microphone=(), geolocation=(), payment=()",
+            # The microphone is for this app's own page only, and the browser still asks first.
+            "camera=(), microphone=(self), geolocation=(), payment=()",
         )
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")

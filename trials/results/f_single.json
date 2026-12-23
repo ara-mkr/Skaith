@@ -1,0 +1,104 @@
+[
+ {
+  "area": "Single space",
+  "what": "refuses under $100",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Single space",
+  "what": "opens from a report",
+  "ok": true,
+  "seen": "{'id': 'sp-1283dd3bf7', 'name': 'Coin', 'strategy': 'Hold bitcoin', 'universe': ['BTC/USD'], 'benchmark': 'BTC/USD', 'grade': 'fail', 'source_run_id': '20261222062751-32259a', 'status': 'running', 'status_reason': '', 'venue': 'simulated', 'capital': 500.0, 'equity': 500.0, 'cash': 500.0, 'total_ret"
+ },
+ {
+  "area": "Single space",
+  "what": "buys on live prices",
+  "ok": true,
+  "seen": "[{'at': '2026-12-22T06:29:18.572540Z', 'kind': 'fill', 'text': 'Bought 0.0111 BTC/USD at 44,903.49'}, {'at': '2026-12-22T06:28:18.041510Z', 'kind': 'decision', 'text': '20 Dec close: target BTC/USD 100%'}]"
+ },
+ {
+  "area": "Single space",
+  "what": "pays realistic costs",
+  "ok": true,
+  "seen": "({'id': 'bc86206877', 'symbol': 'BTC/USD', 'side': 'buy', 'quantity': 0.011104454706751742, 'price': 44903.49, 'cost': 1.3712291199202193, 'filled_at': '2026-12-22T06:29:18.572540Z', 'decided_at': '2026-12-22T06:28:18.041510Z', 'decision_price': 44901.59, 'reason': 'always held', 'realized_pnl': Non"
+ },
+ {
+  "area": "Single space",
+  "what": "does not buy twice after a crash",
+  "ok": true,
+  "seen": "1"
+ },
+ {
+  "area": "Single space",
+  "what": "live checklist says no",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Single space",
+  "what": "live checklist names what is missing",
+  "ok": true,
+  "seen": "['sealed', 'drawdown', 'paper', 'stocks', 'mode', 'passcode', 'broker']"
+ },
+ {
+  "area": "Single space",
+  "what": "real money refused without a passcode",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Single space",
+  "what": "real money refused with passcode and phrase",
+  "ok": true,
+  "seen": "(409, {'detail': 'Not ready for real money: passed on sealed data, bearable worst case, 30 days of paper trading, as expected, stocks and etfs only, real-money mode switched on, broker connected'})"
+ },
+ {
+  "area": "Single space",
+  "what": "wrong passcode refused",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Single space",
+  "what": "broker route refused without keys",
+  "ok": true,
+  "seen": "{'detail': 'Add your Alpaca paper keys in Settings'}"
+ },
+ {
+  "area": "Single space",
+  "what": "live venue cannot be asked for directly",
+  "ok": true,
+  "seen": "422"
+ },
+ {
+  "area": "Kill switch",
+  "what": "sells everything when asked",
+  "ok": true,
+  "seen": "[]"
+ },
+ {
+  "area": "Kill switch",
+  "what": "funds nothing while on",
+  "ok": true,
+  "seen": "[]"
+ },
+ {
+  "area": "Kill switch",
+  "what": "needs the exact word to reset",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Kill switch",
+  "what": "resets with it",
+  "ok": true,
+  "seen": ""
+ },
+ {
+  "area": "Kill switch",
+  "what": "space can be removed after",
+  "ok": true,
+  "seen": ""
+ }
+]

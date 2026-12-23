@@ -1,0 +1,7 @@
+extend = "../core/pyproject.toml"
+
+[lint]
+ignore = ["S", "E731", "N"]
+
+[lint.isort]
+known-first-party = ["helix", "trials"]

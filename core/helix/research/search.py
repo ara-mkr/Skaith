@@ -298,6 +298,8 @@ class StrategySearch:
         # Ideas on fewer symbols can have an earlier seal. The earliest one binds everybody.
         cutoff = min(self.lab.holdout_cutoff(spec, bars) for spec in specs)
         research = bars.filter(pl.col("event_time") < cutoff)
+        if missing := sorted(set(everything) - set(research["symbol"].unique())):
+            raise ValueError(f"{', '.join(missing)} had no prices before the sealed period")
         panel = prepare_panel(research, make_config(specs[0]))
         bpy = panel.bars_per_year
 

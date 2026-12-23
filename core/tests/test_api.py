@@ -53,9 +53,11 @@ def test_root_endpoint() -> None:
     }
 
 
-def test_check_database_handles_bad_urls_gracefully() -> None:
+def test_check_database_handles_bad_urls_gracefully(tmp_path: Path) -> None:
     """Malformed or unreachable database URLs return unavailable without leaking secrets."""
     assert check_database("not-a-valid-url").status == "unavailable"
-    unwritable = check_database("sqlite:////dev/null/impossible/helix.db")
+    blocked = tmp_path / "a-file"
+    blocked.touch()
+    unwritable = check_database(f"sqlite:///{blocked.as_posix()}/impossible/helix.db")
     assert unwritable.dialect == "sqlite"
     assert unwritable.status == "unavailable"

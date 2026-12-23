@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Columns2, Download, Minus, Square, Trash2 } from "lucide-react";
@@ -11,7 +12,7 @@ import {
   type IndicatorState,
   type UserLevel,
 } from "@/components/chart/ChartPane";
-import { Button, Page, Select, Tabs } from "@/components/ui";
+import { Button, Page, Select, Tabs, buttonClass } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { cn, pctChange, price, tone } from "@/lib/format";
@@ -232,6 +233,9 @@ export function TradingChart() {
           onChange={(compare) => patch(active, { compare: compare || null })}
           options={[{ id: "", label: "No comparison" }, ...["SPY", "QQQ", "TLT", "GLD", "BTC/USD"].filter((s) => s !== pane.symbol).map((s) => ({ id: s, label: s }))]}
         />
+        <Link href={`/trade?symbol=${encodeURIComponent(pane.symbol)}`} className={buttonClass("plain", true)}>
+          Trade it by hand
+        </Link>
         <div className="ml-auto flex items-center gap-1">
           <Button small look="quiet" aria-pressed={drawing} title="Draw a price line" aria-label="Draw a price line" onClick={() => setDrawing(!drawing)} className={drawing ? "bg-raised text-ink" : ""}>
             <Minus className="size-4" />

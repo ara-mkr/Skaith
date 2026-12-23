@@ -42,6 +42,7 @@ MENUS: list[tuple[str, list[Item | None]]] = [
         "Go",
         [
             Item("Desk", "go:/", "1"),
+            Item("Trade", "go:/trade"),
             Item("Copilot", "go:/copilot", "2"),
             Item("Research", "go:/research", "3"),
             Item("Chart", "go:/chart", "4"),

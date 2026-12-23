@@ -1,0 +1,25 @@
+#!/bin/sh
+# Start or resume the forward test from its own frozen copy: trials/forward.sh [start|stop|status]
+# Everything lives in ~/skaith-forward-trial, apart from the app's own data.
+set -e
+home="$HOME/skaith-forward-trial"
+here=$(cd "$(dirname "$0")" && pwd)
+case "${1:-status}" in
+start)
+  if [ ! -d "$home/code" ]; then
+    mkdir -p "$home/code" "$home/data"
+    git -C "$here/.." archive HEAD core trials | tar -x -C "$home/code"
+    git -C "$here/.." rev-parse HEAD > "$home/COMMIT"
+    (cd "$home/code/core" && uv sync --frozen --no-dev --quiet)
+  fi
+  cd "$home/code"
+  export HELIX_MODE=paper HELIX_ENABLE_FREE_FEEDS=true POLARS_MAX_THREADS=2 OMP_NUM_THREADS=1
+  export HELIX_DATA_DIR="$home/data/unused"
+  nohup core/.venv/bin/python -m trials.forward run "$home/data" >> "$home/log.txt" 2>&1 &
+  echo $! > "$home/PID"; echo "started, process $(cat "$home/PID")" ;;
+stop) kill "$(cat "$home/PID")" && echo "stopping" ;;
+status)
+  cd "$home/code" && core/.venv/bin/python -m trials.forward status "$home/data"
+  ps -p "$(cat "$home/PID")" -o pid,etime,rss || echo "NOT RUNNING"
+  tail -3 "$home/data/events.jsonl" ;;
+esac

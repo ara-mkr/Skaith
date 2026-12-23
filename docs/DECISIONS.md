@@ -60,6 +60,48 @@
 - **Problem:** Installing full Playwright Chromium binaries inside CI slows every PR and isn't pre-installed locally.
 - **Fix:** Added `web/playwright.config.ts` and `web/tests/dashboard.spec.ts` covering all 7 routes and the kill-switch modal; live Chromium E2E and Lighthouse ≥ 90 audits remain documented as ready to execute against a running stack.
 
+## 2026-12-22 — Website: plain, serious headlines
+- **The casual voice is gone**, at the owner's request: "Give an AI some money and one job: grow it" is now "AI trading strategies, tested on
+  real prices". A headline names what the section shows, or states its result. No slogans, and no "it" that needs the line before.
+- **Bad results stay in the headlines**, such as "Holding the market did better".
+
+## 2026-12-22 — Website: checked against the AI slop catalogue
+- **What was checked:** `site/` against section 13 of `docs/UI_UX_PLAN.md`, leaving out the rules that only suit the app. The look stays:
+  particle art, floating pills, large headlines.
+- **One type scale.** Text sizes are the variables at the top of `site/style.css` (13, 15, 17, 20 and 24px, then headings). Use those, not a new size.
+- **`--edge` is for outlines that show where a control is** (3:1 or better). `--line` is for hairlines between things.
+- **Pictures no longer slide up as they appear.** Movement is kept for the dust, the coins and the glass, which show something.
+- **Two claims were wrong and are fixed.** The product page said only three kinds of traffic leave the computer, but alerts can go to Telegram
+  too. The front page said the AI thinks on your machine, which is only so with a local model.
+- **Kept on purpose:** green for both the brand and "written by AI" in the story, the months that count up over the coins (each is a
+  real step of the simulation), the "Sign in" page that says there are no accounts, and the marked gaps in the legal drafts.
+- **Second pass, on the front page story.** With reduced motion the camera jumps to its angle and a picture is drawn only when something has
+  changed. Before, the bars of "Numbers" stayed tilted across the figures after "3D". Names on the scatter are placed in the clearest
+  space near their ball, with a line to it, and the 3D floor is sized so that its axis names stay above the chapter bar.
+
+## 2026-12-22 — Website: separate pages, floating navigation, one flick one stop
+- **Pages, not anchors.** The front page is short. Product, How it works, Checks, Results and Pricing each have their own page with charts and
+  diagrams. Edit `site/tools/pages/*.html`, then run `python3 site/tools/build.py`, which adds the shared header and footer. The built pages are
+  committed, so the host still needs no build step.
+- **Charts are drawn once** by `site/tools/charts.py` from `site/data.js`, as plain SVG that works without scripts. Drawings that show an idea
+  and not data are labelled as illustrations.
+- **Two floating pills:** places on the left, sign in and download on the right. There are no accounts, so "Sign in" says so.
+- **The opening story has brakes.** Each scene and each of the seven ways to see the strategies is a stop, and one flick of the wheel or finger
+  moves one stop. Keyboard, chapter buttons, "Skip" and reduced motion are not held back.
+- **Footer:** links on top, the eye and the name in dust below (`site/footer.js`). Dust parts for the pointer and underlines the link pointed at.
+- **Prices for Max, Team and Quant are suggestions** and are shown as planned.
+
+## 2026-12-21 — Website: solid green, the logo from dust, ready for a host
+- **Solid emerald** (`#12b374`) everywhere the brand appears. No gradients or gloss.
+- **The logo forms from dust** in "How it works" (`site/mark.js`). One scroll position drives every point in the shader, so it costs almost nothing
+  and can be scrolled both ways. The final frame is the real SVG.
+- **Any amount.** The copy no longer says you give $100. The odds still use $100 as an example, so that one coin is one dollar.
+- **Speed:** nothing draws off screen, layouts wait until a window drag settles, menu pictures load when the menu opens, and small machines get
+  a quarter of the points, no 3D coins and no film.
+- **Security:** `site/_headers` allows only same-origin files, with no inline script or style. `site/tools/serve.py` sends the same headers
+  locally. The host must read `_headers` (Cloudflare Pages, Netlify); GitHub Pages does not.
+- **Legal pages are drafts** with marked gaps. A lawyer should read them before anything is sold. No cookies or trackers, so no banner.
+
 ## 2026-12-21 — Terminal UI Redesign (TradingView / Vela Dark Palette, zero glow)
 - **Problem:** The initial Phase 8 dashboard used generic `#09090b`/`#0f0f12` zinc cards with glowing emerald/rose/amber/purple badges, a wide `w-52` sidebar, and a boxed 460px chart page.
 - **Fix:** Replaced the entire dashboard shell and all 7 routes with the flat TradingView/Vela dark palette (`#131722` canvas, `#161A25` panels, `#1E222D` elevated surfaces, `#2A2E39` 1px hairlines, `#2962FF` single cobalt accent, `#089981`/`#F23645` semantic market colors), `Inter` + `JetBrains Mono` typography (`tabular-nums`), a compact collapsible `48px` icon rail, `40px` utility bar with instant `⌘K` symbol/command palette, full-bleed `/chart` terminal workbench (left drawing/tool strip, OHLCV crosshair legend, EMA/SMA/BB/VWAP/RSI/Sentiment overlays, horizontal price levels, bottom Strategy Tester/Audit/Levels drawer, right Watchlist/AI Analyst/Signals dock), interactive `lightweight-charts` equity vs benchmark & drawdown reports, monthly return heatmap, interactive Phase 9 Promotion Gate evaluator, and editable Risk Limits form with `confirm_loosen` guard.
@@ -159,10 +201,28 @@
   window and reads the page in it.
 - **Pricing** is a proposal in `docs/PRICING.md`. Nothing is for sale.
 
+## 2026-12-21 — Website, second version, and a new wordmark
+- **Every point is data.** The site draws 136,843 points on the GPU, one for each real market day in the 22 markets the app stores. They first
+  form each market's price history, then gather into the 118 real ideas. In scenes about the survivors, more points go to the ideas that
+  survived: the number of balls is data, the number of points in a ball is not.
+- **No prices are published.** They come from Yahoo and are not ours to republish. `site/days.bin.gz` holds only the shape of each series, scaled
+  0 to 255 within its own market, and the size of each day's move. `site/tools/days.py` makes it.
+- **See it your way:** the same ideas as a scatter, ranking, groups, 3D or plain numbers. It is on the site and on the AI space page
+  (`web/components/IdeaViews.tsx`), always with a table beside it.
+- **The coins are the odds.** Three piles show the 1 in 20 worst, the middle and the 1 in 20 best of the 4,000 simulated years, month by month,
+  one coin for each dollar. They replaced a fan chart and a slider that only showed the shutdown.
+- **Pictures:** real app screens, and Blender renders of real quarterly Bitcoin candles and of the app on a laptop. No people, no customers.
+- **Libraries:** three.js and Lenis are vendored, not loaded from elsewhere. `site/tools/vendor.sh` rebuilds them. There is still no build step.
+  Without WebGL 2 the page shows stills. With reduced motion nothing glides and scrolling is the browser's own.
+- **Wordmark:** the A is one climbing stroke against one upright, and the I is a candlestick: a strong up day with 70% body, a short wick on
+  top and a longer one below. It replaces the A with a dot, which looked like TradingView's. The brain icon stays as the app icon.
+
 ## 2026-12-21 — Website and wordmark
 - **Site:** plain HTML, CSS and JavaScript in `site/`, with no build step. Its data (`site/data.js`) and screenshots come from two real rounds
   run on 21 December 2026. It shows what failed, including the AI's own ideas, and makes no claim about returns anyone earned.
 - **Wordmark:** outlines based on Archivo (OFL). The A has a dot instead of a bar. It was replaced with the Skaith brand the same day.
+- **Wordmark:** outlines based on Archivo (OFL), drawn by `desktop/brand/make_wordmark.py`. Its A was replaced, see above. The brain icon
+  stays as the app icon.
 - **Comments** were cut to one sentence each. The reasons behind the design live in this file.
 
 ## 2026-12-21 — Skaith
@@ -175,6 +235,66 @@
   one solid emerald, with no gradient. It was briefly burgundy, until the owner pointed out that red reads as losing. Red now appears only for losses, limits and
   stop buttons. Strategies are drawn near-white, so a line's colour never hints at how well it did.
 
+## 2026-12-22 — Windows
+- **Window:** WebView2, which is part of Windows 11 and of most Windows 10 computers. Where it is missing the app says so and offers
+  Microsoft's page, because the fallback is Internet Explorer, which cannot draw the interface.
+- **Fit:** the window takes the whole screen where its usual size does not fit, and its title bar is always dark like the app.
+- **Installer:** Inno Setup, for the current user only, so it needs no administrator. There is no plain `.zip`: Windows marks unpacked
+  downloads as unsafe and then refuses to load the window's .NET libraries.
+- **Records** are in `%LOCALAPPDATA%\Skaith`. The roaming folder would copy the price history between computers at every sign-in.
+- **Keys** are encrypted as on the other systems. The key file is protected by the permissions of the user's own folder, because Windows
+  ignores the owner-only mode used elsewhere.
+- **AI subscriptions:** npm installs `claude` and `codex` as `.cmd` files, whose arguments Windows reads as shell text. Long instructions
+  go through a file, and a model name with shell characters is refused.
+- **Proof:** GitHub installs the package on Windows, opens the window, photographs it, closes it, uninstalls it and checks that the
+  records are still there. It also runs the engine's tests there.
+
+## 2026-12-22 — Splits and dividends on the paper desk
+- **Problem:** the desk trades on raw quotes, so a 2-for-1 split looked like losing half the money: the space stopped itself, sold and booked
+  the loss. Five of the sector funds split on 5 December 2025. Dividends were never paid, which cost bond strategies several percent a year.
+- **Fix:** the vendor's list of splits and dividends is read hourly, and again after any sudden jump. A split changes the number of shares,
+  waiting orders and remembered prices. A dividend is paid in cash on its first day without the right to it. The benchmark gets both.
+- **Late lists:** a price within 5% of a usual split ratio (3 for 2, 2, 3, 4, 5, 8, 10, 15, 20, 25 or 50 for 1, and the reverse) with no
+  listed split is set aside for up to 30 minutes and logged, while the list is asked for again. After that it is treated as real. Any other
+  move, such as a 28% fall after earnings, is acted on at once. 5 for 4 and 4 for 3 never wait, because they are very rare and look like such
+  a fall; if one is listed late, the loss limit can still trip on it.
+- **A sale you ask for during that wait** goes through at once at a broker, who knows the right number of shares. With simulated money it
+  waits too, because selling the old number of shares at the new price would record a loss that never happened.
+- **Limits:** money at a broker gets splits but not dividends, because the broker books its own. If the list cannot be read, ordinary trading goes on.
+
+## 2026-12-22: A fund younger than the oldest seal
+- **Problem:** ideas on fewer symbols can be sealed earlier, and the earliest seal binds the whole search. When one of the other
+  symbols was launched after that day, it had no prices left and the search crashed with a `KeyError`. An AI space then lost its whole
+  round, every hour, not just that market. Found by replaying an AI space started in March 2007.
+- **Fix:** the search says which symbol has no prices before the sealed period. An AI space skips that market with a note and carries on
+  with the others.
+
+## 2026-12-22 — An AI space starts with at most $250,000
+- **Problem:** an AI space could start with $1,000,000, but the desk refuses any single order above $250,000. A pot can go into one symbol
+  in one order, so the buy was refused, dropped and tried again at every decision while the money sat idle. In the trial, 5 of 7
+  replays with $1,000,000 were refused 794 times between them. Replays with $25,000 or less were never refused.
+- **Fix:** the engine refuses a starting amount above the largest single order, and the form shows the maximum. If the user set a lower order
+  limit in Settings, that is the maximum. A higher one does not raise it. The order limit itself is unchanged.
+- **Rounding:** an order for exactly $250,000 could come out a fraction of a cent above the limit and be refused. The desk now trims a buy a
+  trillionth below the cash it has.
+- **Not covered:** a pot that grows past the limit, or one started before this, keeps running and can still have a large buy refused.
+  Money cannot be added to an AI space later. Ordinary spaces still accept up to $10,000,000 and can meet the same refusal.
+
+## 2026-12-21 — Trading by hand, the coach and voice
+- **Its own account type.** A space always runs a strategy, so a hand-run account is separate. The arithmetic of a fill moved out of the
+  desk into `spaces/booking.py`, and both use it, along with the same costs, prices and `RiskEngine`.
+- **Warnings inform, they do not block,** but the engine refuses an order whose warnings were not shown. The page cannot skip them.
+- **"Models never place orders" holds by construction:** the coach gets copies and no reference to the order code. A spoken "buy it"
+  can only fill in the ticket.
+- **The spread warning is an estimate** and says so. The free feed has no bid or ask.
+- **espeak-ng is GPL,** and the common Kokoro packages bring it in. We use misaki's dictionaries and our own rules instead. misaki itself is not
+  installed, because it needs spaCy, PyTorch and an LGPL number library. It does not say how its second dictionary was made;
+  it is published under Apache-2.0.
+- **George was chosen by measurement,** not by ear: no recognition errors, clear in noise, and a better training grade than Daniel or Lewis.
+  Fable is brighter but distorts. The smaller model file is used because the larger one was about ten times slower on a full Mac.
+- **Speech runs in the engine, not in the page.** It keeps the page's security policy strict. Voice is refused to other computers, since sound would then travel.
+- **Any name works** because each short piece of speech is turned into text and compared by sound. A trained wake word would allow only fixed names.
+
 ## 2026-12-22 — The app's shell
 - **Market hours:** the status bar counts down to the next open or close from `core/helix/data/market_hours.py`, which works out the New
   York holidays and early closes. The desk's own check still treats every weekday as open and relies on each quote's timestamp, so
@@ -185,3 +305,14 @@
   reads the web view from pywebview's own record of windows, which is not a public interface, so check it when that library is upgraded.
 - **Stacked branch:** `ui/phase-2` starts from `ui/phase-1` although the rule is not to stack, because phase 1 was still in review.
 - **App icon:** the mark fills 76% of the tile, down from 90%, at the owner's request. The browser tab icon keeps the larger mark.
+
+## 2026-12-22 — Keys in Settings
+- **Last four characters:** the settings endpoint now returns how each saved key ends, so that one key can be told from another. It
+  never does so for a broker secret, or for a value under 16 characters. Nothing else about a key leaves the engine.
+- **Test connection** makes one read-only request to the service that issued the key. Real-money broker keys have no test, because
+  nothing outside the gated live route may call the live endpoint.
+
+## 2026-12-23: Free OpenRouter models are offered
+- **Problem:** the list of models dropped every name with a colon, to hide variants such as `:batch`. Free models end in `:free`, so none
+  was ever offered, although typing the name by hand worked.
+- **Fix:** names ending in `:free` are kept. Other variants stay hidden.

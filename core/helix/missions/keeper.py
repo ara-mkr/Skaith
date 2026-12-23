@@ -16,11 +16,12 @@ from helix.ai.budget import response_cost
 from helix.ai.copilot import ProviderChoice, market_snapshot, summarise_report
 from helix.ai.providers.base import LLMResponse
 from helix.audit.log import AuditLog
-from helix.data.history import DataUnavailableError
+from helix.data.history import CorporateAction, DataUnavailableError
 from helix.fsio import atomic_write_text
 from helix.missions import authors
 from helix.missions.authors import MARKETS, Written, judge, textbook, write_together
 from helix.missions.models import (
+    MAX_CAPITAL,
     STYLES,
     Cycle,
     Idea,
@@ -166,6 +167,12 @@ class MissionKeeper:
         ]
 
     def create(self, body: NewMission) -> Mission:
+        most = min(MAX_CAPITAL, self.desk.largest_order())
+        if body.capital > most:
+            raise ValueError(
+                f"An AI space can start with at most ${f'{most:,.2f}'.removesuffix('.00')}. "
+                "The app refuses any single order above that."
+            )
         now = self.desk.now()
         m = Mission(
             id=f"ms-{uuid.uuid4().hex[:10]}",
@@ -305,18 +312,26 @@ class MissionKeeper:
         if not ids:
             return
         benchmark = self.desk.latest_price(YARDSTICK)
+        actions = self.desk.actions_of(YARDSTICK, now, benchmark, None) if benchmark else []
         for mission_id in ids:
             try:
-                due = self._tick_one(mission_id, now, benchmark)
+                due = self._tick_one(mission_id, now, benchmark, actions)
             except KeyError:
                 continue  # removed while this pass was running
             if due:
                 self._begin(mission_id)
 
-    def _tick_one(self, mission_id: str, now: datetime, benchmark: float | None) -> bool:
+    def _tick_one(
+        self,
+        mission_id: str,
+        now: datetime,
+        benchmark: float | None,
+        actions: list[CorporateAction],
+    ) -> bool:
         """Advance one space. Returns True when it should start thinking."""
         with self._lock:
             m = self._own(mission_id)
+            self._book_benchmark(m, actions, now)
             self._mark(m, now, benchmark)
             self._clear_lost(m, now)
             if m.status in {"alive", "paused"} and m.value <= m.floor_value:
@@ -335,6 +350,20 @@ class MissionKeeper:
                 and m.next_cycle_at is not None
                 and now >= m.next_cycle_at
             )
+
+    @staticmethod
+    def _book_benchmark(m: Mission, actions: list[CorporateAction], now: datetime) -> None:
+        """Holding the market means keeping its dividends too."""
+        since = m.benchmark_seen or m.created_at
+        fresh = [a for a in actions if since < a.ex_at <= now]
+        before = m.benchmark_price or m.benchmark_start
+        if not before or not m.benchmark_start:
+            return
+        for a in sorted(fresh, key=lambda a: (a.ex_at, a.kind != "split")):
+            factor = 1 / a.value if a.kind == "split" else max(1 - a.value / before, 0.01)
+            m.benchmark_start *= factor
+            before *= factor
+            m.benchmark_seen = a.ex_at
 
     def _mark(self, m: Mission, now: datetime, benchmark: float | None) -> None:
         m.value = m.cash + sum(self.desk.get(s.space_id).value() for s in m.sleeves)

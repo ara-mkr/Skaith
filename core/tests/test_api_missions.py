@@ -27,7 +27,7 @@ def wait(client: TestClient, mission_id: str) -> dict[str, Any]:
         now: dict[str, Any] = client.get(f"/api/v1/missions/{mission_id}").json()
         if now["live"] is None and now["cycles"]:
             return now
-        time.sleep(0.05)
+        time.sleep(0.5)  # the API refuses more than 240 requests a minute
     raise AssertionError("the round did not finish")
 
 
@@ -62,6 +62,15 @@ def test_bad_requests_are_refused(client: TestClient) -> None:
     for bad in ({"capital": 1}, {"markets": ["moon"]}, {"style": "yolo"}, {"floor": 0.99}):
         reply = client.post("/api/v1/missions", json={"name": "x", **bad})
         assert reply.status_code == 422, bad
+
+
+def test_too_much_starting_money_is_refused_in_plain_words(client: TestClient) -> None:
+    reply = client.post("/api/v1/missions", json={"name": "x", "capital": 1_000_000})
+    assert reply.status_code == 422
+    assert reply.json()["detail"] == (
+        "An AI space can start with at most $250,000. The app refuses any single order above that."
+    )
+    assert client.get("/api/v1/missions").json()["missions"] == []
 
 
 def test_its_strategies_cannot_be_moved_from_outside(client: TestClient) -> None:

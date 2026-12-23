@@ -7,12 +7,14 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from helix.spaces.desk import EquityPoint, SpaceLimits
+from helix.spaces.desk import DESK_LIMITS, EquityPoint, SpaceLimits
 
 MarketId = Literal["crypto", "cross_asset", "sectors", "us_index"]
 StyleId = Literal["careful", "balanced", "bold"]
 Trigger = Literal["start", "schedule", "stop", "asked"]
 ALL_MARKETS: list[MarketId] = ["crypto", "cross_asset", "sectors", "us_index"]
+# A pot may go into one symbol in one order, so it cannot start above the largest order.
+MAX_CAPITAL = DESK_LIMITS.max_order_notional
 
 
 class Style(BaseModel):
@@ -51,7 +53,9 @@ class Team(BaseModel):
 
 class NewMission(BaseModel):
     name: str = Field(min_length=1, max_length=60)
-    capital: float = Field(default=100.0, ge=50.0, le=1_000_000.0)
+    capital: float = Field(
+        default=100.0, ge=50.0, description="At most the largest single order the desk allows"
+    )
     style: StyleId = "balanced"
     markets: list[MarketId] = Field(default_factory=lambda: list(ALL_MARKETS), min_length=1)
     floor: float = Field(
@@ -206,6 +210,7 @@ class Mission(BaseModel):
     next_trigger: Trigger = "start"
     benchmark_start: float | None = None
     benchmark_price: float | None = None
+    benchmark_seen: datetime | None = None  # newest split or dividend booked on the benchmark
     peak: float
     value: float  # as of the last update
     day: str = ""

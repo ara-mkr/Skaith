@@ -22,6 +22,20 @@
   --series-2: #9887ef;
   --up: var(--brand);
   --strategy: var(--ink);
+  /* Height of a table row. */
+  --row: 32px;
+}
+
+/* Choices made in Settings, under Appearance. */
+[data-density="compact"] {
+  --row: 28px;
+}
+[data-density="comfortable"] {
+  --row: 36px;
+}
+[data-colours="blue-orange"] {
+  --up: #4c9ffe;
+  --down: #f59e42;
 }
 
 @theme inline {
@@ -182,6 +196,12 @@ summary {
 }
 .skeleton-in {
   animation: skeleton-in 120ms ease-out 200ms both;
+}
+[data-motion="none"] *,
+[data-motion="none"] *::before,
+[data-motion="none"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
 }
 @media (prefers-reduced-motion: reduce) {
   *,
