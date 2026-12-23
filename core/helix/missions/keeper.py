@@ -468,7 +468,8 @@ class MissionKeeper:
             return
         scale = min(1.0, m.cash / sum(wanted)) if sum(wanted) > 0 else 0.0
         for plan, amount in zip(m.plan, wanted, strict=True):
-            money = round(min(amount * scale, m.cash), 2)
+            # Down to the cent: rounding up would hand out money the pot does not have.
+            money = math.floor(min(amount * scale, m.cash) * 100) / 100
             if money < MIN_SLEEVE:
                 m.log(now, "info", f"{plan.name} skipped: its share would be under $10")
                 continue
@@ -480,6 +481,7 @@ class MissionKeeper:
                 run_id=report.id,
                 grade=report.verdict.grade,
                 mission_id=m.id,
+                idle=None if report.spec.crypto or not core.wanted(m) else core.spec(m.style),
             )
             m.cash -= money
             m.sleeves.append(

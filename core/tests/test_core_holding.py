@@ -16,7 +16,8 @@ from helix.missions.keeper import CADENCE
 from helix.missions.models import Mission
 from helix.research.evidence import make_config
 from helix.research.spec import StrategySpec
-from helix.research.strategy import SpecStrategy
+from helix.research.strategy import Decision, SpecStrategy
+from helix.spaces.desk import _fill_up
 from tests.test_missions import Pot, total
 from tests.test_paper_desk import HOLD
 
@@ -160,3 +161,64 @@ def test_spaces_from_before_keep_their_cash() -> None:
         "value": 100,
     }  # fmt: skip
     assert not core.wanted(Mission.model_validate(old))
+
+
+def test_a_share_is_never_rounded_up_to_more_than_there_is(pot: Pot) -> None:
+    mid = pot.open()
+    report = pot.world.desk.lab.evaluate(HOLD)
+    pot.keeper._own(mid).cash = 777.7777
+    pot.world.tick()
+    m = pot.fund(mid, report)
+    assert m.cash >= 0 and pot.world.desk.get(m.sleeves[0].space_id).capital == 777.77
+
+
+def waiting() -> StrategySpec:
+    """A strategy that never buys: the price would have to double its average first."""
+    never = {"indicator": "sma", "window": 180, "multiplier": 2.0}
+    entry = [{"left": {"indicator": "price"}, "op": "above", "right": never}]
+    signal = {"kind": "rules", "entry": entry}
+    return StrategySpec.model_validate(
+        {"name": "Waits", "universe": ["QQQ"], "benchmark": "SPY", "signal": signal}
+    )
+
+
+def test_money_waiting_inside_a_strategy_works_too(pot: Pot) -> None:
+    pot.world.price["QQQ"] = 100.0
+    report = pot.world.desk.lab.evaluate(waiting())
+    busy = idle(pot)
+    m = pot.fund(busy, report)
+    m = settle(pot, busy)
+    assert [s.name for s in m.strategies] == ["Waits"]
+    child = pot.world.desk.get(m.strategies[0].space_id)
+    assert set(child.holdings) == {"SPY"} and child.cash < 0.01 * child.capital
+    assert any("idle money" in f.reason for f in child.fills)
+    assert child.strategy_state["targets"] == {}, "the strategy itself still wants nothing"
+
+    old = pot.open()  # this one keeps its idle money in cash
+    m = pot.fund(old, report)
+    assert pot.world.desk.get(m.strategies[0].space_id).holdings == {}
+
+
+def test_a_strategy_is_judged_without_its_idle_money(pot: Pot) -> None:
+    pot.world.price["QQQ"] = 100.0
+    report = pot.world.desk.lab.evaluate(waiting())
+    mid = idle(pot)
+    pot.fund(mid, report)
+    sid = settle(pot, mid).strategies[0].space_id
+    pot.world.now += timedelta(days=40)
+    pot.world.tick(SPY=80.0)
+    space = pot.world.desk.get(sid)
+    seen = pot.world.desk.tracking(space)
+    assert space.value() < 0.85 * space.capital and seen and seen["actual"] == 0.0
+
+
+def test_the_strategy_comes_first_and_nothing_is_borrowed() -> None:
+    own = Decision({"SPY": 0.3, "QQQ": 0.2}, {"SPY": "signal"}, True)
+    full = _fill_up(own, Decision({"SPY": 1.0}, {"SPY": "above its average"}, False))
+    assert (
+        full.targets == {"SPY": pytest.approx(0.8), "QQQ": 0.2} and full.reasons["SPY"] == "signal"
+    )
+    half = _fill_up(own, Decision({"IEF": 0.5}, {}, False))
+    assert half.targets["IEF"] == pytest.approx(0.25) and sum(half.targets.values()) <= 1.0
+    everything = Decision({"QQQ": 1.0}, {}, True)
+    assert _fill_up(everything, Decision({"SPY": 1.0}, {}, False)).targets == {"QQQ": 1.0}

@@ -196,3 +196,15 @@
   trillionth below the cash it has.
 - **Not covered:** a pot that grows past the limit, or one started before this, keeps running and can still have a large buy refused.
   Money cannot be added to an AI space later. Ordinary spaces still accept up to $10,000,000 and can meet the same refusal.
+
+## 2026-12-23 — Idle money in AI spaces
+- **Problem:** in the trial 68% of the money sat in cash that earned nothing. Some was never given to a strategy, but most waited inside
+  strategies for a signal.
+- **Core holding:** money that no strategy uses follows one published rule: US stocks (SPY) while they are above their 200-day average at month
+  end, otherwise US government bonds (IEF). The Careful style puts half of it to work. Choice and evidence: `studies/idle_money/README.md`.
+- **Inside strategies too:** what a strategy leaves uninvested follows the same rule in the same space. The strategy comes first and nothing is
+  borrowed. It is judged on its own picks alone, so its idle money cannot hide or cause a failure.
+- **Not touched:** AI spaces started before this, single-strategy spaces, spaces that trade only coins, and coin strategies.
+- **Stop:** the core holding sells itself after a 40% fall or 15% in a day, and rests for 90 days.
+- **Half a cent:** a strategy's share was rounded to the nearest cent and could be more than the pot had. It is rounded down now.
+- **Open:** the simulated odds of a year ahead still assume that idle money stays in cash.
