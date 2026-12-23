@@ -1,15 +1,20 @@
 #!/bin/sh
 # Start or resume the forward test from its own frozen copy: trials/forward.sh [start|stop|status]
 # Everything lives in ~/skaith-forward-trial, apart from the app's own data.
+# FORWARD_SET=openrouter trials/forward.sh start: the OpenRouter spaces, in their own folder, on
+# the app as it is on main that day.
 set -e
-home="$HOME/skaith-forward-trial"
+home="$HOME/skaith-forward-trial${FORWARD_SET:+-$FORWARD_SET}"
+app=HEAD
+[ -z "$FORWARD_SET" ] || app=origin/main
 here=$(cd "$(dirname "$0")" && pwd)
 case "${1:-status}" in
 start)
   if [ ! -d "$home/code" ]; then
     mkdir -p "$home/code" "$home/data"
-    git -C "$here/.." archive HEAD core trials | tar -x -C "$home/code"
-    git -C "$here/.." rev-parse HEAD > "$home/COMMIT"
+    git -C "$here/.." archive "$app" core | tar -x -C "$home/code"
+    git -C "$here/.." archive HEAD trials | tar -x -C "$home/code"
+    git -C "$here/.." rev-parse "$app" HEAD > "$home/COMMIT"
     (cd "$home/code/core" && uv sync --frozen --no-dev --quiet)
   fi
   cd "$home/code"
