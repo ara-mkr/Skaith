@@ -1,0 +1,151 @@
+{
+ "rows": [
+  {
+   "start": "2025-12-22",
+   "team": "chatgpt-cheap open",
+   "ai": 0.01672725133304498,
+   "no_ai": 0.01672725133304498,
+   "spy": 0.08129383312559368,
+   "ai_fall": -0.05513133314125318,
+   "no_ai_fall": -0.05513133314125318,
+   "rounds": 52,
+   "ai_ideas": 416,
+   "refused": 1,
+   "rounds_without_ideas": 0,
+   "ai_first_places": 53,
+   "ai_passed": 31,
+   "vetoes": 17,
+   "funded": [
+    "Balanced risk portfolio"
+   ],
+   "funded_by_ai": [],
+   "funded_twin": [
+    "Balanced risk portfolio"
+   ],
+   "asked": 82,
+   "given_away": 82,
+   "tokens": 1852598
+  },
+  {
+   "start": "2006-11-07",
+   "team": "chatgpt-cheap blind",
+   "ai": 0.04711370000000015,
+   "no_ai": 0.0,
+   "spy": 0.09124487568118411,
+   "ai_fall": -0.01493875019442914,
+   "no_ai_fall": 0.0,
+   "rounds": 52,
+   "ai_ideas": 418,
+   "refused": 1,
+   "rounds_without_ideas": 0,
+   "ai_first_places": 5,
+   "ai_passed": 1,
+   "vetoes": 0,
+   "funded": [
+    "Index Deep Pullback"
+   ],
+   "funded_by_ai": [
+    "Index Deep Pullback"
+   ],
+   "funded_twin": [],
+   "asked": 53,
+   "given_away": 0,
+   "tokens": 1277482
+  },
+  {
+   "start": "2012-03-06",
+   "team": "chatgpt-cheap blind",
+   "ai": -0.03495958442340985,
+   "no_ai": 0.05953913648504727,
+   "spy": 0.15551437703719695,
+   "ai_fall": -0.09682768102612493,
+   "no_ai_fall": -0.03250364193894584,
+   "rounds": 53,
+   "ai_ideas": 427,
+   "refused": 1,
+   "rounds_without_ideas": 0,
+   "ai_first_places": 7,
+   "ai_passed": 4,
+   "vetoes": 40,
+   "funded": [
+    "Index Trend Hold",
+    "Dip buying: 10-day z-score under -1.5"
+   ],
+   "funded_by_ai": [
+    "Index Trend Hold"
+   ],
+   "funded_twin": [
+    "Dip buying: 10-day z-score under -1.5",
+    "Dip buying: 10-day z-score under -1.5",
+    "Balanced risk portfolio"
+   ],
+   "asked": 107,
+   "given_away": 0,
+   "tokens": 2356216
+  },
+  {
+   "start": "2017-07-03",
+   "team": "chatgpt-cheap blind",
+   "ai": -0.0014464642323528398,
+   "no_ai": 0.020940435547911918,
+   "spy": 0.1407009142918345,
+   "ai_fall": -0.07054459612482045,
+   "no_ai_fall": -0.07634137575302968,
+   "rounds": 53,
+   "ai_ideas": 427,
+   "refused": 1,
+   "rounds_without_ideas": 0,
+   "ai_first_places": 4,
+   "ai_passed": 4,
+   "vetoes": 48,
+   "funded": [
+    "Dip buying: 10-day z-score under -1.5",
+    "Pullback: RSI(2) under 30 above 200-day average, risk-weighted, 15% volatility c"
+   ],
+   "funded_by_ai": [],
+   "funded_twin": [
+    "Dip buying: 10-day z-score under -1.5",
+    "Pullback: RSI(2) under 30 above 200-day average, risk-weighted, 15% volatility c",
+    "Cross-asset dual momentum"
+   ],
+   "asked": 106,
+   "given_away": 0,
+   "tokens": 2305415
+  },
+  {
+   "start": "2022-10-30",
+   "team": "chatgpt-cheap blind",
+   "ai": 0.03143266513936571,
+   "no_ai": 0.03143266513936571,
+   "spy": 0.08547059113648281,
+   "ai_fall": -0.07111707358584818,
+   "no_ai_fall": -0.07111707358584818,
+   "rounds": 53,
+   "ai_ideas": 425,
+   "refused": 2,
+   "rounds_without_ideas": 0,
+   "ai_first_places": 39,
+   "ai_passed": 39,
+   "vetoes": 44,
+   "funded": [
+    "Trend: 10-day over 200-day average, market filter",
+    "Balanced risk portfolio"
+   ],
+   "funded_by_ai": [],
+   "funded_twin": [
+    "Trend: 10-day over 200-day average, market filter",
+    "Balanced risk portfolio"
+   ],
+   "asked": 106,
+   "given_away": 0,
+   "tokens": 2330316
+  }
+ ],
+ "gaps": [
+  0.0,
+  0.04711370000000015,
+  -0.09449872090845712,
+  -0.022386899780264757,
+  0.0
+ ]
+}

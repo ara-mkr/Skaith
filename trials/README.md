@@ -90,6 +90,11 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
   between 04:55 and 05:44 UTC. If the models are still missing then, the first two go on without AI and the pair with ChatGPT only, and
   must be read that way from then on. Their first round, on 22 December, had the models, except that one qwen3.5:4b question timed out.
 
+- **22 Dec 2026, 21:47 New York time, live test, Claude group:** its first round came while the user's Claude plan was at its limit, so no Claude
+  model wrote or judged anything and the spaces ran on rules alone. That start is void. Its folder is kept as `~/skaith-forward-trial-claude-void`, and the group
+  was started again on 23 December, once Claude answered. The reason is the missing AI, not the results.
+- **Claude Fable 5.2** asks for paid usage credits. The user wants nothing paid, so it is reported as not tested.
+
 ## Sign-ins the added models need
 
 - **Claude:** the user signs in with `claude auth login`.

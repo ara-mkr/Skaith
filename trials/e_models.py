@@ -168,9 +168,13 @@ def judge_all(workers: int) -> None:
                 groups[year, market, f"generator|none|{k // 2}"] = [
                     s.model_dump(mode="json") for s in made[k : k + 2]
                 ]
-    jobs = [(*key, specs) for key, specs in sorted(groups.items())]
-    print(len(jobs), "answers to judge, left out:", left_out, flush=True)
-    rows = [r for part in each(grade, jobs, workers) for r in part]
+    # Answers never change and each has its own lab, so earlier scores stand.
+    path = RESULTS / "e_judged.json"
+    rows = json.loads(path.read_text()) if path.exists() else []
+    known = {(r["year"], r["market"], r["author"]) for r in rows}
+    jobs = [(*key, specs) for key, specs in sorted(groups.items()) if key not in known]
+    print(len(jobs), "new answers to judge, left out:", left_out, flush=True)
+    rows += [r for part in each(grade, jobs, workers) for r in part]
     rows.sort(key=lambda r: (r["year"], r["market"], r["author"], r["fingerprint"]))
     save("e_judged", rows)
     record("E", "judge all answers", "done", judged=len(rows), left_out=left_out)
