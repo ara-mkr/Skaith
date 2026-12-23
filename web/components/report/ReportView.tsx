@@ -93,7 +93,7 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
         <GrowthChart report={report} onAskOpen={() => setDialog("seal")} />
       </div>
 
-      <Section title="Year by year">
+      <Section title="Yearly returns">
         <YearBars rows={report.yearly} names={names} />
       </Section>
 
@@ -154,7 +154,7 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
         )}
       </div>
 
-      <Section title="Month by month">
+      <Section title="Monthly returns">
         <MonthGrid rows={report.monthly} />
       </Section>
 
