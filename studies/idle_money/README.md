@@ -183,3 +183,23 @@ Same 19 dates and marks as step three.
 - **Against SPY:** the trial's table, unchanged. The books must balance.
 
 This is the fourth look at these dates.
+
+## Result of step five (23 December 2026): kept, but not shown to help
+19 dates, two years each:
+
+| | With the bar | Step three | Before any of this | SPY |
+|---|---|---|---|---|
+| Growth a year | **10.6%** | 9.1% | 3.1% | 8.6% |
+| Worst fall, all spaces averaged | 17.7% | 18.0% | 8.9% | 55.2% |
+| Sharpe | 0.76 | 0.69 | 0.39 | 0.48 |
+
+- **Against step three:** +1.5 points a year, 95% range -0.0 to +3.1. The range just includes 0, so the gain is **not shown**. Growth was not
+  lower, so by the rule above the bar is **kept**. It was ahead on 8 of 19 dates.
+- **Against SPY: "Unproven".** Growth +2.0 points (range -4.8 to +9.8), Sharpe +0.28 (-0.17 to +0.75), fall 37.5 points smaller (-1.7 to +41.9).
+- **The lead over SPY is still 2008 alone.** Without that year: 10.2% against 13.0%. It was behind SPY in 8 of 15 years, and 8 of 19 spaces beat
+  SPY over their own two years.
+- **The core alone would have grown 11.0%** on paper. Strategies still cost a little, even with the bar. 14 of 19 spaces funded at least one, all of
+  them "buy a dip" rules.
+- All 19 spaces made money. The worst single one fell 18.7% on the way. The books balanced in every run.
+
+This was the fourth look at these dates. Nothing further can be learned from them. The next evidence has to come from sealed prices or live paper.

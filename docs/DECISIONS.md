@@ -289,6 +289,8 @@
   borrowed. It is judged on its own picks alone, so its idle money cannot hide or cause a failure.
 - **Not for real money yet:** AI spaces trade simulated money only. If that ever changes, the core must stay out of real accounts until the rule
   has passed the final test on sealed prices.
+- **A bar for strategies:** over 746 past judgements a strategy left a space 1.1% a year worse off than the core alone. In spaces that use the core, a
+  strategy only gets money if its past shows, with a t-value of at least 2 over at least 500 days, that it adds to the core.
 - **Not touched:** AI spaces started before this, single-strategy spaces, spaces that trade only coins, and coin strategies.
 - **Stop:** the core holding sells itself after a 40% fall or 15% in a day, and rests for 90 days.
 - **Half a cent:** a strategy's share was rounded to the nearest cent and could be more than the pot had. It is rounded down now.
