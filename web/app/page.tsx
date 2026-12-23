@@ -94,7 +94,7 @@ function FirstRun({ data }: { data: Overview }) {
       <h2 className="type-wide max-w-[24ch] text-figure font-medium">Give an AI $100 and one job: grow it.</h2>
       <p className="mt-3 max-w-[60ch] text-soft">
         It writes trading strategies, tests them on decades of real prices and trades the ones that hold up. If it loses the money, it is shut down for
-        good. The money is simulated until a strategy earns more trust than that.
+        good. Start with practice money, or use your own broker account at your own risk.
       </p>
       <Button look="primary" className="mt-6 mb-10" onClick={() => run("new-space")}>
         Give an AI some money

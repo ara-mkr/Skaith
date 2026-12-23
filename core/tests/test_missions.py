@@ -72,6 +72,7 @@ class Pot:
         )
         desk.after_tick = [self.keeper.tick]
         desk.ledgers = self.keeper.ledgers
+        desk.promised = self.keeper.promised
 
     def launch(self, mission_id: str) -> Any:
         self.launched.append(mission_id)
@@ -532,7 +533,7 @@ def test_weekend_moves_are_kept_when_calendars_are_joined() -> None:
 
 
 def test_settings_are_checked() -> None:
-    for bad in ({"capital": 5}, {"floor": 0}, {"markets": []}, {"name": "  "}, {"style": "yolo"}):
+    for bad in ({"capital": 1}, {"floor": 0}, {"markets": []}, {"name": "  "}, {"style": "yolo"}):
         with pytest.raises(ValueError):
             NewMission(**{"name": "ok", **bad})
     assert Team().lead is None and keeper_module.MIN_SLEEVE == 10.0
