@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import type { Fill, Overview } from "@/lib/api";
-import { ago, moment, price } from "@/lib/format";
+import { Ago } from "@/components/ui";
+import { price, veiled } from "@/lib/format";
 
 /** Trades made by one space on one day belong together. */
 function groups(fills: Fill[]) {
@@ -25,7 +26,7 @@ export function Recent({ data }: { data: Overview }) {
       {attention.map((e, i) => (
         <li key={i} className={e.kind === "halt" ? "text-down" : "text-warn"}>
           <Head space={e.space ?? ""} id={e.space_id ?? ""} at={e.at} />
-          {e.text}
+          {veiled(e.text)}
         </li>
       ))}
       {trades.map((g) => (
@@ -54,8 +55,6 @@ const Head = ({ space, id, at }: { space: string; id: string; at: string }) => (
     <Link href={`/space?id=${id}`} className="truncate font-medium hover:text-ink hover:underline">
       {space}
     </Link>
-    <span className="shrink-0" title={moment(at)}>
-      {ago(at)}
-    </span>
+    <Ago at={at} className="shrink-0" />
   </span>
 );

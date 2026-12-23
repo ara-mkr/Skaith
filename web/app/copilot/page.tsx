@@ -7,9 +7,9 @@ import { Composer } from "@/components/copilot/Composer";
 import { Evidence } from "@/components/copilot/Evidence";
 import { Message } from "@/components/copilot/Message";
 import { starters } from "@/components/copilot/starters";
-import { Button, Divider, ErrorNote, Loading, Page, Select } from "@/components/ui";
+import { Ago, Button, Divider, ErrorNote, Loading, Page, Select } from "@/components/ui";
 import { api, post, type AIStatus, type Ask, type Conversation, type Overview } from "@/lib/api";
-import { ago, cn } from "@/lib/format";
+import { cn } from "@/lib/format";
 import { run as command, useCommand } from "@/lib/commands";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
@@ -157,7 +157,7 @@ function Inner() {
                   <li key={c.id}>
                     <Link href={`/copilot?id=${c.id}`} data-row title={c.title} aria-current={c.id === id ? "page" : undefined} className={cn("block cursor-default rounded-md px-2 py-1", c.id === id ? "bg-raised" : "text-soft hover:bg-panel hover:text-ink")}>
                       <span className="block truncate">{c.title}</span>
-                      <span className="text-meta text-muted">{ago(c.updated_at)}</span>
+                      <Ago at={c.updated_at} className="text-meta text-muted" />
                     </Link>
                   </li>
                 ))}

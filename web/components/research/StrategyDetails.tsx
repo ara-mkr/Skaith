@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { Rules } from "@/components/Rules";
-import { Block, Button, Facts, GradeMark } from "@/components/ui";
+import { Ago, Block, Button, Facts, GradeMark } from "@/components/ui";
 import type { CatalogItem } from "@/lib/api";
-import { ago, pct, ratio } from "@/lib/format";
+import { pct, ratio } from "@/lib/format";
 import { Sealed } from "./Sealed";
 
 /** The chosen strategy in full: the idea and who published it, what the last test found, and its rules. */
@@ -41,7 +41,7 @@ export function StrategyDetails({ item, busy, onTest, onEdit }: { item: CatalogI
               ["Return a year", pct(r.cagr)],
               ["Worst fall", pct(r.max_drawdown)],
               ["Latest data", <Sealed key="sealed" holdout={r.holdout} />],
-              ["Tested", ago(r.created_at)],
+              ["Tested", <Ago key="tested" at={r.created_at} />],
             ]}
           />
         </Block>

@@ -38,6 +38,9 @@ export function Appearance() {
             onChange={look.setColours}
           />
         </SettingRow>
+        <SettingRow name="Hide balances" note="Shows dots in place of your money, for sharing the screen">
+          <Switch label="Hide balances" on={look.hidden} onChange={look.setHidden} />
+        </SettingRow>
         <SettingRow name="Reduce motion" note="Always on when your computer asks for it">
           <Switch label="Reduce motion" on={look.still} onChange={look.setStill} />
         </SettingRow>

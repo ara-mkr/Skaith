@@ -8,8 +8,8 @@ import { SearchDialog } from "@/components/research/SearchDialog";
 import { SearchesTable } from "@/components/research/SearchesTable";
 import { StrategyDetails } from "@/components/research/StrategyDetails";
 import { StrategyTable } from "@/components/research/StrategyTable";
-import { Button, Empty, ErrorNote, JobBar, Loading, Page, Tabs } from "@/components/ui";
-import { api, post, type CatalogItem, type Job, type RunRow, type SearchRow, type Spec } from "@/lib/api";
+import { Button, Empty, ErrorNote, Find, JobBar, Loading, Page, Tabs } from "@/components/ui";
+import { api, post, type CatalogItem, type Job, type Report, type RunRow, type SearchRow, type Spec } from "@/lib/api";
 import { run, useCommand } from "@/lib/commands";
 import { useApi, useJob } from "@/lib/hooks";
 import { useLayout } from "@/lib/layout";
@@ -39,6 +39,7 @@ export default function ResearchPage() {
   const [picked, setPicked] = useState("");
   const [searching, setSearching] = useState(false);
   const [editing, setEditing] = useState<Spec | null>(null);
+  const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const { job, active, follow } = useJob(
     useCallback(
@@ -79,9 +80,12 @@ export default function ResearchPage() {
 
   const items = catalog.data?.strategies ?? [];
   const chosen = items.find((s) => s.id === picked) ?? items[0];
+  const copyOf = (spec: Spec) => setEditing({ ...spec, name: `${spec.name}, mine` });
+  const wanted = query.trim().toLowerCase();
+  const found = (runs.data?.runs ?? []).filter((r) => !wanted || r.name.toLowerCase().includes(wanted) || r.universe.some((u) => u.toLowerCase().includes(wanted)));
   const blank = items[0]?.spec;
   const build = blank && !active ? () => setEditing({ ...blank, name: "My strategy", thesis: "" }) : null;
-  const copy = view === "strategies" && chosen && !active ? () => setEditing({ ...chosen.spec, name: `${chosen.spec.name}, mine` }) : null;
+  const copy = view === "strategies" && chosen && !active ? () => copyOf(chosen.spec) : null;
   useCommand("new-strategy", build);
   useCommand("duplicate", copy);
 
@@ -100,6 +104,7 @@ export default function ResearchPage() {
       flush
       actions={
         <>
+          {view === "reports" && <Find label="Filter the reports" value={query} onChange={setQuery} />}
           {search(<Label verb="Search" rest="for a strategy" />)}
           <Button small look="primary" disabled={!build} onClick={() => build?.()} aria-label="Build a strategy" title="Build a strategy…  ⌘N">
             <Label verb="Build" rest="a strategy" />
@@ -133,11 +138,19 @@ export default function ResearchPage() {
             setPicked(id);
             run("show-inspector");
           }}
+          onCopy={(s) => !active && copyOf(s.spec)}
           onTest={(s) => void test({ strategy_id: s.id })}
         />
       ) : view === "reports" ? (
         runs.data?.runs.length ? (
-          <RunsTable runs={runs.data.runs} />
+          <RunsTable
+            runs={found}
+            onCopy={(id) =>
+              void api<Report>(`/research/runs/${id}`)
+                .then((r) => copyOf(r.spec))
+                .catch((e: Error) => setError(e.message))
+            }
+          />
         ) : (
           <div className="px-6">
             <Empty title="No reports yet" action={<Button onClick={() => setView("strategies")}>Choose a strategy to test</Button>}>

@@ -7,15 +7,15 @@ import { FundDialog } from "@/components/FundDialog";
 import { Rules } from "@/components/Rules";
 import { Block, Button, Facts, GradeMark, Page, Section, buttonClass, table } from "@/components/ui";
 import { type Report } from "@/lib/api";
-import { cn, day, money, moneyChange, pct, pctChange, price, ratio, tone } from "@/lib/format";
+import { cn, day, dollars as money, dollarChange as moneyChange, pct, pctChange, price, ratio, tone } from "@/lib/format";
 import { StatRows } from "./StatRows";
 import { GrowthChart } from "./GrowthChart";
 import { BarList } from "./BarList";
 import { OpenSeal } from "./OpenSeal";
 import { Verdict } from "./Verdict";
 
-export function ReportView({ report, onChange }: { report: Report; onChange: (r: Report) => void }) {
-  const [dialog, setDialog] = useState<"" | "seal" | "fund">("");
+export function ReportView({ report, onChange, asked = false }: { report: Report; onChange: (r: Report) => void; /** Came here to start a space. */ asked?: boolean }) {
+  const [dialog, setDialog] = useState<"" | "seal" | "fund">(asked ? "fund" : "");
   const [allTrades, setAllTrades] = useState(false);
   const names: [string, string] = ["Strategy", report.spec.benchmark];
   const h = report.holdout;

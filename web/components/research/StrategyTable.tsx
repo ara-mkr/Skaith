@@ -1,9 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { GradeMark, SortHead, table, useSort, type Column } from "@/components/ui";
+import { GradeMark, SortHead, showMenu, table, useSort, type Column } from "@/components/ui";
 import type { CatalogItem } from "@/lib/api";
 import { cn, pct, ratio } from "@/lib/format";
+import { useMod } from "@/lib/shortcuts";
 import { gradeRank } from "./grade";
 import { HistoryLine, spanOf, years } from "./HistoryLine";
 import { Sealed } from "./Sealed";
@@ -18,6 +20,7 @@ export function StrategyTable({
   onSelect,
   onOpen,
   onTest,
+  onCopy,
 }: {
   items: CatalogItem[];
   selected: string;
@@ -25,7 +28,10 @@ export function StrategyTable({
   /** A click, as against moving through the rows. */
   onOpen: (id: string) => void;
   onTest: (item: CatalogItem) => void;
+  onCopy: (item: CatalogItem) => void;
 }) {
+  const router = useRouter();
+  const mod = useMod();
   const span = useMemo(() => spanOf(items.flatMap((s) => (s.latest_run ? [s.latest_run] : []))), [items]);
   const columns: Column<CatalogItem>[] = [
     { id: "name", label: "Strategy", by: (s) => s.spec.name },
@@ -48,7 +54,16 @@ export function StrategyTable({
         {sort.sorted.map((s) => {
           const r = s.latest_run;
           return (
-            <tr key={s.id} aria-selected={s.id === selected} className={cn(table.row, "hover:bg-raised", s.id === selected && table.selected)} onClick={() => onOpen(s.id)}>
+            <tr key={s.id} aria-selected={s.id === selected} className={cn(table.row, "hover:bg-raised", s.id === selected && table.selected)} onClick={() => onOpen(s.id)}
+              onContextMenu={(e) => {
+                onSelect(s.id);
+                showMenu(e, s.spec.name, [
+                  { label: r ? "Test again" : "Test", hint: "↩", onSelect: () => onTest(s) },
+                  { label: "Edit a copy…", hint: `${mod}D`, onSelect: () => onCopy(s) },
+                  r && { label: "Open report", onSelect: () => router.push(`/report?id=${r.id}`) },
+                ]);
+              }}
+            >
               <td className="font-semibold whitespace-nowrap">
                 <button
                   type="button"

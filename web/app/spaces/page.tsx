@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { SpaceTable } from "@/components/SpaceTable";
-import { Button, Empty, ErrorNote, Loading, Page, Section, buttonClass } from "@/components/ui";
+import { Ago, Button, Empty, ErrorNote, Loading, Page, Section, buttonClass } from "@/components/ui";
 import type { AiSpaceRow, SpaceRow } from "@/lib/api";
 import { run } from "@/lib/commands";
-import { ago, moment } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 interface Lesson {
@@ -78,7 +77,7 @@ export default function SpacesPage() {
               <li key={l.at} className="border-b border-line py-3">
                 <p>{l.lesson}</p>
                 <p className="text-muted">
-                  {l.strategy}. {l.reason}. <span title={moment(l.at)}>{ago(l.at)}</span>
+                  {l.strategy}. {l.reason}. <Ago at={l.at} />
                 </p>
               </li>
             ))}

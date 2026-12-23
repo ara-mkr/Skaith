@@ -7,7 +7,7 @@ import { FirstRun } from "@/components/desk/FirstRun";
 import { Recent } from "@/components/desk/Recent";
 import { SpaceTable } from "@/components/SpaceTable";
 import { useCurve } from "@/components/useCurve";
-import { Block, ErrorNote, Loading, Page } from "@/components/ui";
+import { Block, CopyNumber, ErrorNote, Loading, Page } from "@/components/ui";
 import type { Overview } from "@/lib/api";
 import { moment, money, moneyChange, pct, pctChange, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -91,7 +91,7 @@ export default function DeskPage() {
       {halted}
       <div className="shrink-0">
         {/* Pointing at the chart turns the figure into that moment's. */}
-        <p className="type-wide text-hero font-medium tracking-[-0.03em]">{money(then ? then.equity : data.equity)}</p>
+        <p className="type-wide text-hero font-medium tracking-[-0.03em]"><CopyNumber value={then ? then.equity : data.equity}>{money(then ? then.equity : data.equity)}</CopyNumber></p>
         <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
           {then ? (
             <>

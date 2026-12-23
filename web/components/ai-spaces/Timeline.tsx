@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { AiSpace } from "@/lib/api";
-import { cn, moment } from "@/lib/format";
+import { cn, moment, veiled } from "@/lib/format";
 import { TRIGGERS } from "./labels";
 
 interface Entry {
@@ -19,7 +19,7 @@ function entries(s: AiSpace): Entry[] {
   const known = [...s.sleeves];
   const events = s.events.map((e) => ({
     at: e.at,
-    text: e.text,
+    text: veiled(e.text),
     cls: e.kind === "end" ? "text-down" : e.kind === "warning" ? "text-warn" : "text-ink",
     report: known.find((v) => e.text.includes(v.name))?.run_id,
   }));
