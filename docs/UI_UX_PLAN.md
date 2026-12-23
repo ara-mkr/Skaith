@@ -730,11 +730,11 @@ One branch and pull request each.
 - [ ] Space
 - [ ] AI space
 - [x] Research
-- [ ] Report
+- [x] Report
 - [ ] Chart
 - [ ] Copilot
 - [ ] Activity
-- [ ] Settings
+- [x] Settings
 - [ ] First run
 
 ### Phase 4: finish

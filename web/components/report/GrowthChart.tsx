@@ -3,17 +3,18 @@
 import { useMemo, useState } from "react";
 import { Lock } from "lucide-react";
 import { TimeChart } from "@/components/charts";
-import { Button, Tabs } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { type Report } from "@/lib/api";
-import { day, money, pct } from "@/lib/format";
+import { cn, day, money, pct } from "@/lib/format";
+import { useLayout } from "@/lib/layout";
 
 const STAKE = 10_000;
 
+/** Growth, and under it on the same dates how far each line was below its peak. Pointing at one points at both. */
 export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: () => void }) {
-  const [view, setView] = useState<"growth" | "drops">("growth");
-  const [log, setLog] = useState(true);
+  const [log, setLog] = useLayout<boolean>("report.log", true);
+  const cursor = useState<number | null>(null);
   const h = report.holdout;
-  const names: [string, string] = [report.spec.name, `Holding ${report.spec.benchmark}`];
 
   const { times, mine, other, dropMine, dropOther } = useMemo(() => {
     const c = report.curve;
@@ -43,65 +44,59 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
         0.3,
         (Date.now() - Date.parse(report.holdout_start)) / (Date.now() - Date.parse(report.start)),
       );
-  const growth = view === "growth";
+  const marks = [{ at: report.validation_start, label: "Later period" }, ...(h ? [{ at: h.start, label: "Seal broken here" }] : [])];
+  const line = (key: string, label: string, color: string, values: number[], fill = false) => ({ key, label, color, values, fill });
+
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="type-wide text-section font-semibold">{growth ? `What ${money(STAKE)} became` : "How far below its peak"}</h2>
-        <div className="flex gap-2">
-          {growth && (
-            <Button small look="quiet" aria-pressed={log} onClick={() => setLog(!log)}>
-              {log ? "Log scale" : "Linear scale"}
-            </Button>
-          )}
-          <Tabs
-            label="Chart view"
-            value={view}
-            onChange={setView}
-            options={[
-              { id: "growth", label: "Growth" },
-              { id: "drops", label: "Drawdowns" },
-            ]}
-          />
-        </div>
+    <div className={h ? "unseal" : ""} key={h ? "open" : "sealed"}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="type-wide text-section font-semibold">What {money(STAKE)} became</h2>
+        <Button small look="quiet" aria-pressed={log} title="Equal steps for equal percentages" onClick={() => setLog(!log)} className={cn(log && "bg-raised text-ink")}>
+          Log
+        </Button>
       </div>
-      <div className={h ? "unseal" : ""} key={h ? "open" : "sealed"}>
-        <TimeChart
-          title={growth ? "Growth of the strategy and its benchmark" : "Drawdowns"}
-          times={times}
-          format={growth ? (v) => money(v, 0) : (v) => pct(v, 0)}
-          timeLabel={day}
-          height={growth ? 340 : 260}
-          log={growth && log}
-          zero={!growth}
-          series={[
-            { key: "s", label: names[0], color: "var(--strategy)", values: growth ? mine : dropMine, fill: !growth },
-            { key: "b", label: names[1], color: "var(--muted)", values: growth ? other : dropOther },
-          ]}
-          marks={[
-            { at: report.validation_start, label: "Later period" },
-            ...(h ? [{ at: h.start, label: "Seal broken here" }] : []),
-          ]}
-          sealed={
-            h
-              ? undefined
-              : {
-                  share,
-                  content: (
-                    <button
-                      type="button"
-                      onClick={onAskOpen}
-                      className="flex max-w-full flex-col items-center gap-1 rounded-md bg-panel/90 px-3 py-2 text-center text-body text-seal hover:bg-panel"
-                    >
-                      <Lock className="size-4" aria-hidden />
-                      <span className="font-medium">Sealed</span>
-                      <span className="hidden text-soft sm:block">since {day(report.holdout_start)}</span>
-                    </button>
-                  ),
-                }
-          }
-        />
-      </div>
+      <TimeChart
+        title="Growth of the strategy and its benchmark"
+        times={times}
+        format={(v) => money(v, 0)}
+        timeLabel={day}
+        height={320}
+        log={log}
+        cursor={cursor}
+        noDates
+        series={[line("s", "Strategy", "var(--strategy)", mine), line("b", `Holding ${report.spec.benchmark}`, "var(--muted)", other)]}
+        marks={marks}
+        sealed={
+          h
+            ? undefined
+            : {
+                share,
+                content: (
+                  <button
+                    type="button"
+                    onClick={onAskOpen}
+                    className="flex max-w-full flex-col items-center gap-1 rounded-md bg-panel/90 px-3 py-2 text-center text-body text-seal hover:bg-panel"
+                  >
+                    <Lock className="size-4" aria-hidden />
+                    <span className="font-medium">Sealed</span>
+                    <span className="hidden text-soft sm:block">since {day(report.holdout_start)}</span>
+                  </button>
+                ),
+              }
+        }
+      />
+      <h3 className="mt-4 mb-1 font-semibold">Below its peak</h3>
+      <TimeChart
+        title="How far the strategy and its benchmark were below their peaks"
+        times={times}
+        format={(v) => pct(v, 0)}
+        timeLabel={day}
+        height={150}
+        zero
+        cursor={cursor}
+        series={[line("s", "Strategy", "var(--strategy)", dropMine, true), line("b", `Holding ${report.spec.benchmark}`, "var(--muted)", dropOther)]}
+        sealed={h ? undefined : { share, content: null }}
+      />
     </div>
   );
 }

@@ -12,17 +12,17 @@ const GRADES: Record<Grade, { label: string; bars: number; cls: string }> = {
 };
 
 /** Evidence grade as a four-step meter plus words, so it never relies on colour. */
-export function GradeMark({ grade, className }: { grade: Grade | ""; className?: string }) {
+export function GradeMark({ grade, className, large }: { grade: Grade | ""; className?: string; large?: boolean }) {
   if (!grade) return <span className={cn("text-muted", className)}>Not tested</span>;
   const g = GRADES[grade];
   return (
-    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap", g.cls, className)}>
-      <span aria-hidden className="flex items-end gap-[2px]">
+    <span className={cn("inline-flex items-center whitespace-nowrap", large ? "type-wide gap-3 text-figure font-medium" : "gap-2", g.cls, className)}>
+      <span aria-hidden className={cn("flex items-end", large ? "gap-[3px]" : "gap-[2px]")}>
         {[1, 2, 3, 4].map((n) => (
           <span
             key={n}
-            className={cn("w-[3px] rounded-[1px]", n <= g.bars ? "bg-current" : "bg-line-strong")}
-            style={{ height: 4 + n * 2 }}
+            className={cn(large ? "w-[5px] rounded-[1px]" : "w-[3px] rounded-[1px]", n <= g.bars ? "bg-current" : "bg-line-strong")}
+            style={{ height: (4 + n * 2) * (large ? 1.75 : 1) }}
           />
         ))}
       </span>

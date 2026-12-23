@@ -99,6 +99,11 @@ One branch for each screen, all starting from `ui/phase-2`.
   up again when you come back to the screen. `web/components/ui/sort.tsx` sorts any table and remembers the order.
 - `⌘D` is not in the Mac menu bar yet, because `desktop/` was still changing on `ui/phase-2`.
 
+### Phase 3, Report
+The verdict comes first and largest, with one line of advice and then every check, the failures first. The drawdown sits under the
+growth chart on the same dates, with one crosshair for both. The figures show how far the strategy is from its benchmark. The toolbar
+takes over the verdict once it has scrolled away.
+
 ### Phase 3, Settings
 `ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the
 status bar opens the setting it talks about. Every model and the broker is a row with its state. A key field is only there while a
