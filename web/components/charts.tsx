@@ -25,6 +25,10 @@ interface TimeChartProps {
   /** Share of the width, at the right edge, that is covered by the seal. */
   sealed?: { share: number; content: ReactNode };
   marks?: { at: string; label: string }[];
+  /** Shares the crosshair with another chart on the same dates. */
+  cursor?: [number | null, (at: number | null) => void];
+  /** Leaves out the dates, for a chart with another right below it on the same axis. */
+  noDates?: boolean;
 }
 
 const PAD = { top: 14, right: 12, bottom: 26, left: 62 };
@@ -61,15 +65,19 @@ export function TimeChart({
   zero = false,
   sealed,
   marks = [],
+  cursor,
+  noDates = false,
 }: TimeChartProps) {
   const [ref, width, measured] = useSize<HTMLDivElement>();
   const height = tall === "fill" ? measured : tall;
-  const [hover, setHover] = useState<number | null>(null);
+  const own = useState<number | null>(null);
+  const [hover, setHover] = cursor ?? own;
+  const bottom = noDates ? 6 : PAD.bottom;
   const clip = useId();
   const n = times.length;
   const plotW = Math.max(0, width - PAD.left - PAD.right);
   const dataW = plotW * (1 - (sealed?.share ?? 0));
-  const plotH = Math.max(0, height - PAD.top - PAD.bottom);
+  const plotH = Math.max(0, height - PAD.top - bottom);
 
   const { lo, hi, ticks } = useMemo(() => {
     let a = Infinity;
@@ -88,7 +96,11 @@ export function TimeChart({
       a -= Math.abs(a) * 0.01 || 1;
       b += Math.abs(b) * 0.01 || 1;
     }
-    if (log && a > 0) return { lo: a, hi: b, ticks: logTicks(a, b) };
+    // The same small gap above and below as on a plain scale, as a ratio.
+    if (log && a > 0) {
+      const room = (b / a) ** 0.04;
+      return { lo: a / room, hi: b * room, ticks: logTicks(a / room, b * room) };
+    }
     const gap = (b - a) * 0.05;
     const low = zero && a === 0 ? 0 : a - gap;
     const high = zero && b === 0 ? 0 : b + gap;
@@ -147,7 +159,7 @@ export function TimeChart({
           >
             <defs>
               <clipPath id={clip}>
-                <rect x={PAD.left} y={0} width={dataW} height={height - PAD.bottom} />
+                <rect x={PAD.left} y={0} width={dataW} height={height - bottom} />
               </clipPath>
             </defs>
             {ticks.map((t) => (
@@ -159,7 +171,7 @@ export function TimeChart({
               </g>
             ))}
             {times.map((t, i) =>
-              i % labelEvery === 0 && x(i) < PAD.left + dataW - 40 ? (
+              !noDates && i % labelEvery === 0 && x(i) < PAD.left + dataW - 40 ? (
                 <text key={t + i} x={x(i)} y={height - 8} textAnchor={i ? "middle" : "start"} fontSize={11} fill="var(--muted)">
                   {n > 400 || Date.parse(times[n - 1]) - Date.parse(times[0]) > 3 * 365 * 864e5 ? t.slice(0, 4) : timeLabel(t).replace(/ \d{4}$/, "")}
                 </text>

@@ -92,7 +92,7 @@ body {
   font-stretch: 88%;
 }
 
-:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+:is(a, button, input, select, textarea, summary, svg, [tabindex]):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }

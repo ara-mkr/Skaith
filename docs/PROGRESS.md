@@ -66,6 +66,9 @@ screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names
 On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
 remembers the size and the screen, not the position.
 
+- **Phase 3, Report** (`ui/phase-3-report`): the verdict first and largest, one line of advice, then every check with the failures
+  first. The drawdown sits under the growth chart on the same dates, with one crosshair for both. The figures show how far the
+  strategy is from its benchmark. The toolbar takes over the verdict once it has scrolled away.
 - Next is phase 3, the screens, one at a time. The research cards, the single settings column and the AI space cards are still
   there on purpose until then.
 - From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
