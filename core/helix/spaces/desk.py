@@ -37,6 +37,7 @@ from helix.research.strategy import SpecStrategy, StrategyState
 from helix.risk.engine import RiskEngine
 from helix.risk.kill_switch import KillSwitch
 from helix.risk.limits import RiskLimits, RiskState
+from helix.spaces.booking import book_fill
 from helix.spaces.venue import OrderState, Venue, VenueError, VenueId
 
 logger = logging.getLogger(__name__)
@@ -525,9 +526,15 @@ class PaperDesk:
         quote = self._fresh_quote(symbol, self._clock())
         return quote.price if quote else None
 
-    def _fresh_quote(self, symbol: str, now: datetime) -> Quote | None:
+    def recent_quote(self, symbol: str, max_age: timedelta) -> Quote | None:
+        """Newest quote, asking the feed again when the last answer is older than `max_age`."""
+        return self._fresh_quote(symbol, self._clock(), max_age)
+
+    def _fresh_quote(
+        self, symbol: str, now: datetime, max_age: timedelta = _QUOTE_TTL
+    ) -> Quote | None:
         cached = self._quotes.get(symbol)
-        if cached and now - cached[0] < _QUOTE_TTL:
+        if cached and now - cached[0] < max_age:
             return cached[1]
         if cached and not market_is_open(symbol, now) and not market_is_open(symbol, cached[0]):
             return cached[1]  # closed then and closed now: nothing to refetch
@@ -833,9 +840,11 @@ class PaperDesk:
                         waiting.append(order)
                     continue
                 if verdict not in _RETRYABLE:
-                    space.log(now, "warning", f"{order.symbol} buy refused: {_words(verdict)}")
+                    space.log(
+                        now, "warning", f"{order.symbol} buy refused: {refusal_words(verdict)}"
+                    )
                     continue
-                order.note = f"Held back: {_words(verdict)}"
+                order.note = f"Held back: {refusal_words(verdict)}"
             waiting.append(order)
         space.orders = waiting
 
@@ -1025,48 +1034,31 @@ class PaperDesk:
         at_broker: bool = False,
     ) -> None:
         """Book a fill. Broker fills already include the spread in their price."""
-        model = cost_model_for(space.spec)
         space.prices[order.symbol] = price
-        side = OrderSide.BUY if order.side == "buy" else OrderSide.SELL
-
-        def cost_of(quantity: float) -> float:
-            if at_broker:
-                return 0.0
-            return model.compute_fill_costs(
-                side=side, quantity=quantity, price=price, is_maker=False
-            ).total
-
         held = space.holdings.get(order.symbol)
-        quantity, realized = order.quantity, None
-        if side is OrderSide.BUY:
-            needed = quantity * price + cost_of(quantity)
-            if needed > space.cash and not at_broker:
-                quantity *= max(space.cash, 0.0) / needed
-            if quantity * price < 1.0:
+        booked = book_fill(
+            OrderSide.BUY if order.side == "buy" else OrderSide.SELL,
+            order.quantity,
+            price,
+            cash=space.cash,
+            held=held.quantity if held else 0.0,
+            average=held.average_price if held else 0.0,
+            costs=None if at_broker else cost_model_for(space.spec),
+        )
+        if booked is None:
+            if order.side == "buy":
                 space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
-                return
-            cost = cost_of(quantity)
-            space.cash -= quantity * price + cost
-            old_q = held.quantity if held else 0.0
-            old_avg = held.average_price if held else 0.0
-            total = old_q + quantity
+            return
+        quantity, cost, realized = booked.quantity, booked.cost, booked.realized
+        space.cash = booked.cash
+        if booked.held > 0:
             space.holdings[order.symbol] = Holding(
-                quantity=total,
-                average_price=(old_q * old_avg + quantity * price) / total,
+                quantity=booked.held,
+                average_price=booked.average,
                 opened_at=held.opened_at if held else now,
             )
         else:
-            if held is None:
-                return
-            quantity = min(quantity, held.quantity)
-            cost = cost_of(quantity)
-            space.cash += quantity * price - cost
-            realized = (price - held.average_price) * quantity - cost
-            left = held.quantity - quantity
-            if left * price < 0.01:
-                del space.holdings[order.symbol]
-            else:
-                space.holdings[order.symbol] = held.model_copy(update={"quantity": left})
+            space.holdings.pop(order.symbol, None)
         fill = SpaceFill(
             id=order.id,
             symbol=order.symbol,
@@ -1248,7 +1240,8 @@ def _combine(spaces: list[Ledger]) -> list[dict[str, Any]]:
     return out
 
 
-def _words(code: str) -> str:
+def refusal_words(code: str) -> str:
+    """A risk-engine code in plain words."""
     return {
         "max_daily_loss_exceeded": "the desk has hit its daily loss limit",
         "max_drawdown_exceeded": "the desk has hit its drawdown limit",

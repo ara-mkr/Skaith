@@ -14,3 +14,7 @@ List every third-party project whose code is copied or adapted here, with its li
 | [three.js](https://github.com/mrdoob/three.js) | MIT | 3D coins on the website. A trimmed build is in `site/vendor/three.js`. |
 | [Lenis](https://github.com/darkroomengineering/lenis) | MIT | Weighted scrolling on the website, in `site/vendor/lenis.js`. |
 | [LightGBM](https://github.com/microsoft/LightGBM) | MIT | Learned ranking strategy; bundled with the desktop app. |
+| [misaki](https://github.com/hexgrad/misaki) | Apache-2.0 | Rules for word endings in `core/helix/voice/pronounce.py` are adapted from it. Its British dictionaries are downloaded on first use of voice, not shipped. |
+| [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), [ONNX version](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | Apache-2.0 | The spoken voice. Downloaded on first use, not shipped. |
+| [Moonshine base](https://huggingface.co/onnx-community/moonshine-base-ONNX) | MIT | Speech recognition. Downloaded on first use, not shipped. |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | MIT | Runs both voice models; bundled with the desktop app. |

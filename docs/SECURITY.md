@@ -68,3 +68,7 @@ Skaith controls trading workflows and API credentials. Treat any exposed instanc
   variables, none of which holds a broker key or this app's secret.
 - What is sent to a hosted model: your question or the pot's figures, market prices, strategy rules and test results. Never keys,
   account numbers or your name.
+
+## Microphone
+The app's own page may ask for the microphone, and the browser still asks the person. Voice endpoints answer only requests from the same
+computer, not through a proxy. `deploy/Caddyfile` keeps the microphone off for hosted copies. Sound is never written to disk or logged.

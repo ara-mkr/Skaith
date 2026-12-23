@@ -271,3 +271,18 @@
   trillionth below the cash it has.
 - **Not covered:** a pot that grows past the limit, or one started before this, keeps running and can still have a large buy refused.
   Money cannot be added to an AI space later. Ordinary spaces still accept up to $10,000,000 and can meet the same refusal.
+
+## 2026-12-21 — Trading by hand, the coach and voice
+- **Its own account type.** A space always runs a strategy, so a hand-run account is separate. The arithmetic of a fill moved out of the
+  desk into `spaces/booking.py`, and both use it, along with the same costs, prices and `RiskEngine`.
+- **Warnings inform, they do not block,** but the engine refuses an order whose warnings were not shown. The page cannot skip them.
+- **"Models never place orders" holds by construction:** the coach gets copies and no reference to the order code. A spoken "buy it"
+  can only fill in the ticket.
+- **The spread warning is an estimate** and says so. The free feed has no bid or ask.
+- **espeak-ng is GPL,** and the common Kokoro packages bring it in. We use misaki's dictionaries and our own rules instead. misaki itself is not
+  installed, because it needs spaCy, PyTorch and an LGPL number library. It does not say how its second dictionary was made;
+  it is published under Apache-2.0.
+- **George was chosen by measurement,** not by ear: no recognition errors, clear in noise, and a better training grade than Daniel or Lewis.
+  Fable is brighter but distorts. The smaller model file is used because the larger one was about ten times slower on a full Mac.
+- **Speech runs in the engine, not in the page.** It keeps the page's security policy strict. Voice is refused to other computers, since sound would then travel.
+- **Any name works** because each short piece of speech is turned into text and compared by sound. A trained wake word would allow only fixed names.

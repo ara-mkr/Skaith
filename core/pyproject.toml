@@ -34,7 +34,10 @@ dependencies = [
 helix = "helix.cli:main"
 
 [dependency-groups]
+# Speaking and listening. Left out of the server image, where voice is never used.
+voice = ["onnxruntime>=1.20,<2.0"]
 desktop = [
+    { include-group = "voice" },
     "pyinstaller>=6.11,<7",
     "pywebview>=5.3,<7; sys_platform != 'linux'",
     # Qt through its LGPL bindings. pywebview's default Qt bindings are GPL, which we do not ship.
@@ -61,6 +64,9 @@ select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF", "S"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S108"]
+# Phonetic symbols look like ordinary letters, and word lists read best as sentences.
+"helix/voice/pronounce.py" = ["RUF001", "RUF003", "SIM905"]
+"tests/test_voice.py" = ["RUF001", "S101"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -70,7 +76,7 @@ warn_unreachable = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["apscheduler.*", "alpaca.*", "ccxt.*", "joblib.*", "lightgbm.*", "sklearn.*"]
+module = ["apscheduler.*", "alpaca.*", "ccxt.*", "joblib.*", "lightgbm.*", "onnxruntime.*", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -28,6 +28,7 @@ from helix.ai.local_discovery import detect_cli_subscriptions, discover_local_mo
 from helix.ai.providers.base import LLMProvider
 from helix.ai.quant_playbook import serialize_playbook
 from helix.api.auth import create_session_token, verify_password, verify_totp
+from helix.api.hand_routes import router as hand_router
 from helix.api.routes import require_passcode, router
 from helix.api.secrets_store import (
     EncryptedSettingsStore,
@@ -42,6 +43,7 @@ from helix.api.state import (
     build_watchlist,
     is_risk_loosened,
 )
+from helix.api.voice_routes import router as voice_router
 from helix.audit import AuditCategory, AuditLog
 from helix.config import HelixMode, Settings, get_settings
 from helix.data.history import normalize_symbol
@@ -188,6 +190,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved
     app.state.services = svc
     app.include_router(router)
+    app.include_router(hand_router)
+    app.include_router(voice_router)
 
     def _audit(cfg: Settings) -> AuditLog:
         return AuditLog(cfg.helix_data_dir)
@@ -229,8 +233,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Halt all new trading. With `flatten`, also queue the sale of every holding."""
         return svc.kill_switch.trigger(
             body.reason,
-            cancel_all_fn=svc.desk.cancel_waiting,
-            flatten_fn=svc.desk.liquidate_all,
+            cancel_all_fn=lambda: svc.desk.cancel_waiting() + svc.hand.cancel_waiting(),
+            flatten_fn=lambda: svc.desk.liquidate_all() + svc.hand.sell_everything(),
             flatten=body.flatten,
         )
 

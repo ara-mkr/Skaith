@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Columns2, Download, Minus, PanelRight, Square, Trash2 } from "lucide-react";
@@ -12,7 +13,7 @@ import {
   type UserLevel,
 } from "@/components/chart/ChartPane";
 import { Spark } from "@/components/charts";
-import { Button, Tabs } from "@/components/ui";
+import { Button, Tabs, buttonClass } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { cn, pctChange, price, tone } from "@/lib/format";
@@ -193,6 +194,9 @@ export function TradingChart() {
             <option key={s}>{s}</option>
           ))}
         </select>
+        <Link href={`/trade?symbol=${encodeURIComponent(pane.symbol)}`} className={buttonClass("plain", true)}>
+          Trade it by hand
+        </Link>
         <div className="ml-auto flex items-center gap-1">
           {RANGES.map(([label, n]) => (
             <Button key={label} small look="quiet" onClick={() => handles.current[active]?.applyRange(n)}>

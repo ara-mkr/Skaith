@@ -351,6 +351,14 @@ def passing(pot: Pot, monkeypatch: pytest.MonkeyPatch) -> None:
         assert out is not None
         return out.model_copy(update={"growth": 0.05})
 
+    # Each round draws its own ideas. About one draw in nine makes no money at all on this made-up
+    # history, and then staying in cash is right, so use a draw that has a winner.
+    search = pot.keeper.search.run
+    monkeypatch.setattr(
+        pot.keeper.search,
+        "run",
+        lambda goal, **kw: search(goal.model_copy(update={"seed": 1}), **kw),
+    )
     monkeypatch.setattr(pot.world.desk.lab, "evaluate", kind)
     monkeypatch.setattr("helix.research.search.rehearse", trial)
 
