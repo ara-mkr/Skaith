@@ -15,7 +15,7 @@ import { StopDialog } from "@/components/shell/StopDialog";
 import { ToastProvider } from "@/components/ToastProvider";
 import { Button } from "@/components/ui";
 import { ContextMenu } from "@/components/ui/context-menu";
-import { usesRealMoney, type Overview } from "@/lib/api";
+import { type Overview } from "@/lib/api";
 import { can, MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
 import { cn, moment, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -103,7 +103,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     };
   }, [router]);
 
-  const live = usesRealMoney(data);
+  const live = data?.space_rows.some((s) => s.venue === "broker_live");
   return (
     <ToolbarContext.Provider value={toolbar}>
       <div className="flex h-dvh flex-col">

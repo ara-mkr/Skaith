@@ -49,7 +49,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
         name: s.name,
         ai: true,
         state: s.status === "alive" ? ("running" as const) : s.status === "paused" ? ("paused" as const) : ("other" as const),
-        real: s.venue === "broker_live",
+        real: false,
         invested: s.invested > 0,
         value: s.value,
       })),
