@@ -45,7 +45,7 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
           <Block title="Rules">
             <Rules rules={report.rules} />
           </Block>
-          <Block title="How this was made">
+          <Block title="Method">
             <Facts
               rows={[
                 ["Prices", { yahoo: "Yahoo Finance", kraken: "Kraken" }[report.data[0]?.source] ?? report.data[0]?.source],
@@ -107,7 +107,7 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
       </Section>
 
       {report.stress.length > 0 && (
-        <Section title="In past crises" note="Return over each period, against the benchmark.">
+        <Section title="Past crises" note="Return over each period, against the benchmark.">
           <div className={table.wrap}>
             <table className={table.root}>
               <thead className={table.head}>
@@ -136,15 +136,15 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
       )}
 
       <div className="grid gap-x-12 @3xl:grid-cols-2">
-        <Section title="If trading were harder" note="Sharpe with higher costs, or orders a day late.">
+        <Section title="Higher costs and later orders" note="Sharpe with higher costs, or orders a day late.">
           <BarList format={(v) => ratio(v)} rows={report.cost_stress.map((c) => ({ label: c.scenario, value: c.sharpe, base: c.scenario === "Normal costs" }))} />
         </Section>
         {nudges.length > 0 && (
-          <Section title="If the settings were a little different" note="Sharpe after moving one setting by 20%.">
+          <Section title="Sensitivity to settings" note="Sharpe after moving one setting by 20%.">
             <BarList format={(v) => ratio(v)} rows={[{ label: "As tested", value: report.strategy.sharpe, base: true }, ...nudges.map((n) => ({ label: n.change, value: n.sharpe }))].slice(0, 11)} />
           </Section>
         )}
-        <Section title="If history had shuffled differently" note="500 simulated histories built from this one. The bar spans 9 in 10 of them.">
+        <Section title="Reshuffled histories" note="500 simulated histories built from this one. The bar spans 9 in 10 of them.">
           <div className="space-y-5">
             <div>
               <p className="text-soft">Sharpe</p>
@@ -157,7 +157,7 @@ export function ReportView({ report, onChange }: { report: Report; onChange: (r:
           </div>
         </Section>
         {report.contributions.length > 1 && (
-          <Section title="Where the money came from" note={`Profit by symbol on ${money(100_000)}.`}>
+          <Section title="Profit by symbol" note={`On a start of ${money(100_000)}.`}>
             <BarList format={(v) => moneyChange(Math.round(v / 1000), 0) + "k"} rows={report.contributions.map((c) => ({ label: `${c.symbol}, ${c.trades} trades`, value: c.pnl }))} />
           </Section>
         )}

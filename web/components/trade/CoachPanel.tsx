@@ -63,7 +63,7 @@ export function CoachPanel({
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 && (
           <div>
-            <p className="font-semibold">{name} watches your trades</p>
+            <p className="font-semibold">{name}, trading coach</p>
             <p className="mt-1 text-body text-soft">
               Ask about an order, a warning or your habits, or have it draw on the chart. It can fill in the ticket, but only you can send an order.
             </p>

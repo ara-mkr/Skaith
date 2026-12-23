@@ -316,3 +316,8 @@
 - **Problem:** the list of models dropped every name with a colon, to hide variants such as `:batch`. Free models end in `:free`, so none
   was ever offered, although typing the name by hand worked.
 - **Fix:** names ending in `:free` are kept. Other variants stay hidden.
+
+## 2026-12-22 — App: plain, serious titles
+- **The app follows the website.** Titles, buttons and states name the thing: "New AI space", "Active strategies", "Closed at its floor". No
+  slogans, no jokes and no "it" doing things to money. This also covers what the engine writes into a space's log and its notices.
+- **The desktop window test** waits for the words "AI space" on the first screen. Change `look_at_window` in `desktop/helix_app.py` with them.

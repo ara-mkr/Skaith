@@ -10,7 +10,7 @@ import { cn, money, pct, pctChange, tone } from "@/lib/format";
 export const STATUS: Record<SpaceRow["status"], { label: string; cls: string }> = {
   running: { label: "Trading", cls: "dot text-soft [--dot:var(--brand)]" },
   paused: { label: "Paused", cls: "dot text-muted" },
-  halted: { label: "Stopped itself", cls: "dot text-down [--dot:var(--down)]" },
+  halted: { label: "Stopped at its limit", cls: "dot text-down [--dot:var(--down)]" },
 };
 export const VENUES: Record<SpaceRow["venue"], string> = {
   simulated: "Simulated",
@@ -65,8 +65,8 @@ const ai = (s: AiSpaceRow): Row => ({
   day: s.day_return,
   total: s.total_return,
   below: s.peak > 0 ? s.value / s.peak - 1 : 0,
-  limit: `Shuts down at ${money(s.floor_value)}`,
-  holding: s.strategies.join(", ") || "Nothing it trusts yet",
+  limit: `Closes at ${money(s.floor_value)}`,
+  holding: s.strategies.join(", ") || "No active strategies",
 });
 
 export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: AiSpaceRow[] }) {

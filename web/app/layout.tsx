@@ -7,7 +7,7 @@ const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", axes: 
 
 export const metadata: Metadata = {
   title: "Skaith",
-  description: "Give an AI a little money and one job: grow it.",
+  description: "AI trading strategies, tested on real prices.",
 };
 
 export const viewport: Viewport = { themeColor: "#0b0e0d", colorScheme: "dark" };

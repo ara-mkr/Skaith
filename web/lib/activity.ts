@@ -60,9 +60,9 @@ function describe(e: AuditEvent): Entry {
     case "order/ai_space_removed":
       return set("Removed", amount("Ended at", p.value));
     case "order/ai_space_shut_down":
-      return set("Shut down", amount("Ended at", p.value), "down");
+      return set("Closed at its floor", amount("Ended at", p.value), "down");
     case "order/space_halted":
-      return set("Stopped itself", entry.why, "warn");
+      return set("Stopped at its limit", entry.why, "warn");
     case "order/ai_space_decision":
       return set("Chose strategies", Array.isArray(p.chosen) && p.chosen.length ? p.chosen.join(", ") : text(p.chosen) || `Kept none of ${number(p.ideas) ?? 0} ideas`);
     case "risk/approve":

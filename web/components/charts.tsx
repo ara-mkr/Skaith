@@ -514,7 +514,7 @@ export function FanChart({
               <g>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={y(floor)} y2={y(floor)} stroke="var(--down)" strokeWidth={1.5} />
                 <text x={PAD.left + 6} y={y(floor) - 6} fontSize={11} fill="var(--down)">
-                  Shut down
+                  Floor
                 </text>
               </g>
             )}

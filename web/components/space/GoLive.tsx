@@ -28,7 +28,7 @@ export function GoLive({ space, onClose }: { space: SpaceDetail; onClose: () => 
     }
   }
   return (
-    <Dialog title="Trade this with real money" onClose={onClose}>
+    <Dialog title="Trade with real money" onClose={onClose}>
       <p className="text-soft">
         Orders go to your own Alpaca account. Your money stays at the broker, and this app cannot withdraw it. Every line below
         must pass first.

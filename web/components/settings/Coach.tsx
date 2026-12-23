@@ -14,7 +14,7 @@ export function Coach({ data, save }: { data: AppSettings; save: Save }) {
   const toast = useToast();
   useEffect(() => setName(assistant.chosen), [assistant.chosen]);
   return (
-    <Section title="Your coach" note={`On the Trade page you call it with "Hey ${assistant.name}". Left empty, the name follows the model you use.`}>
+    <Section title="Trading coach" note={`On the Trade page you call it with "Hey ${assistant.name}". Left empty, the name follows the model you use.`}>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {

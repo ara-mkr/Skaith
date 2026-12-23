@@ -11,9 +11,9 @@ import { useApi } from "@/lib/hooks";
 
 function FirstSteps({ hasRuns }: { hasRuns: boolean }) {
   const steps = [
-    { done: hasRuns, title: "Test an idea", body: "Pick a published strategy or describe your own. It is tested on decades of real prices.", href: "/research", action: "Go to research" },
-    { done: false, title: "Break the seal", body: "The latest fifth of history is kept hidden. Opening it once shows whether the result was real.", href: "/research", action: "See reports" },
-    { done: false, title: "Fund a space", body: "Run it forward with a loss limit. You hear about gains and losses as they happen.", href: "/spaces", action: "See spaces" },
+    { done: hasRuns, title: "Test a strategy", body: "Pick a published strategy or describe your own. It is tested on decades of real prices.", href: "/research", action: "Go to research" },
+    { done: false, title: "Open sealed data", body: "The latest fifth of history is kept hidden. Opening it once shows whether the result holds on unseen data.", href: "/research", action: "See reports" },
+    { done: false, title: "Start a space", body: "Run the strategy forward with a loss limit, and be notified of gains and losses.", href: "/spaces", action: "See spaces" },
   ];
   return (
     <ol className="border-t border-line">
@@ -36,7 +36,7 @@ function Inspector({ data }: { data: Overview }) {
   return (
     <>
       {data.allocations.length > 0 && (
-        <Block title="What you hold">
+        <Block title="Holdings">
           <ul className="type-narrow space-y-1">
             {data.allocations.slice(0, 12).map((a) => (
               <li key={a.symbol} className="grid grid-cols-[4.5rem_1fr_4rem_2.25rem] items-center gap-2">
@@ -54,7 +54,7 @@ function Inspector({ data }: { data: Overview }) {
         </Block>
       )}
       {data.recent_events.length > 0 && (
-        <Block title="Lately">
+        <Block title="Recent activity">
           <ul className="space-y-2">
             {data.recent_events.slice(0, 9).map((e, i) => (
               <li key={i} className={e.kind === "halt" ? "text-down" : e.kind === "warning" ? "text-warn" : "text-soft"}>
@@ -91,15 +91,15 @@ function Inspector({ data }: { data: Overview }) {
 function FirstRun({ data }: { data: Overview }) {
   return (
     <>
-      <h2 className="type-wide max-w-[24ch] text-figure font-medium">Give an AI $100 and one job: grow it.</h2>
+      <h2 className="type-wide max-w-[24ch] text-figure font-medium">Set up your first AI space</h2>
       <p className="mt-3 max-w-[60ch] text-soft">
-        It writes trading strategies, tests them on decades of real prices and trades the ones that hold up. If it loses the money, it is shut down for
-        good. The money is simulated until a strategy earns more trust than that.
+        An AI space writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks. It has a loss limit, and
+        closes when that is reached. AI spaces use simulated money.
       </p>
       <Button look="primary" className="mt-6 mb-10" onClick={() => run("new-space")}>
-        Give an AI some money
+        New AI space…
       </Button>
-      <p className="mb-4 text-soft">Or do it yourself:</p>
+      <p className="mb-4 text-soft">Or run a strategy yourself:</p>
       <FirstSteps hasRuns={data.recent_runs.length > 0} />
     </>
   );
@@ -156,7 +156,7 @@ export default function DeskPage() {
             timeLabel={moment}
             series={[
               { key: "e", label: "Your spaces", color: "var(--strategy)", values: data.curve.map((p) => p.equity) },
-              { key: "b", label: "Same money in their benchmarks", color: "var(--muted)", values: data.curve.map((p) => p.benchmark) },
+              { key: "b", label: "Benchmarks", color: "var(--muted)", values: data.curve.map((p) => p.benchmark) },
             ]}
           />
         </div>

@@ -5,7 +5,7 @@ import { Spark } from "@/components/charts";
 import { LifeLine } from "@/components/LifeLine";
 import { type AiSpaceRow } from "@/lib/api";
 import { cn, money, pctChange, tone } from "@/lib/format";
-import { statusOf } from "./labels";
+import { statusOf, teamName } from "./labels";
 
 function Card({ s }: { s: AiSpaceRow }) {
   const st = statusOf(s);
@@ -14,7 +14,7 @@ function Card({ s }: { s: AiSpaceRow }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="truncate font-semibold">{s.name}</p>
-          <p className="truncate text-body text-muted">{s.team.length ? s.team.join(" + ") : "Built-in rules"}</p>
+          <p className="truncate text-body text-muted">{teamName(s.team)}</p>
         </div>
         <span className={cn("shrink-0 text-body font-medium", st.cls)}>{st.text}</span>
       </div>
@@ -29,7 +29,7 @@ function Card({ s }: { s: AiSpaceRow }) {
         <LifeLine space={s} labels={false} />
       </div>
       <p className="mt-3 truncate text-body text-soft">
-        {s.status === "dead" ? s.end_reason : s.stage || (s.strategies.length ? s.strategies.join(", ") : "Nothing it trusts yet")}
+        {s.status === "dead" ? s.end_reason : s.stage || (s.strategies.length ? s.strategies.join(", ") : "No active strategies")}
       </p>
     </Link>
   );
