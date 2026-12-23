@@ -196,3 +196,8 @@
   trillionth below the cash it has.
 - **Not covered:** a pot that grows past the limit, or one started before this, keeps running and can still have a large buy refused.
   Money cannot be added to an AI space later. Ordinary spaces still accept up to $10,000,000 and can meet the same refusal.
+
+## 2026-12-23: Free OpenRouter models are offered
+- **Problem:** the list of models dropped every name with a colon, to hide variants such as `:batch`. Free models end in `:free`, so none
+  was ever offered, although typing the name by hand worked.
+- **Fix:** names ending in `:free` are kept. Other variants stay hidden.

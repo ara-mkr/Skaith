@@ -400,7 +400,10 @@ def openrouter(api_key: str, *, client: httpx.Client | None = None) -> OpenAICom
 
 
 def openrouter_models(*, client: httpx.Client | None = None) -> list[dict[str, str]]:
-    """Text models OpenRouter offers right now. Needs no key."""
+    """Text models OpenRouter offers right now, free ones included. Needs no key.
+
+    Other variants, such as `:batch`, are the same model served another way, or cannot chat.
+    """
     http = client or httpx.Client(timeout=15.0)
     try:
         resp = http.get(f"{OPENROUTER_URL}/models")
@@ -413,5 +416,5 @@ def openrouter_models(*, client: httpx.Client | None = None) -> list[dict[str, s
         {"id": str(m["id"]), "name": str(m.get("name") or m["id"])}
         for m in rows
         if "text" in ((m.get("architecture") or {}).get("output_modalities") or ["text"])
-        and ":" not in str(m["id"])
+        and (":" not in str(m["id"]) or str(m["id"]).endswith(":free"))
     ]

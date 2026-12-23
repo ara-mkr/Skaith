@@ -130,6 +130,8 @@ def test_openrouter_reports_its_own_price_and_errors() -> None:
             rows = [
                 {"id": "a/b", "name": "B", "architecture": kinds},
                 {"id": "a/b:batch", "architecture": kinds},
+                {"id": "a/b:tee", "architecture": kinds},
+                {"id": "a/b:free", "name": "B (free)", "architecture": kinds},
                 {"id": "a/paint", "architecture": {"output_modalities": ["image"]}},
             ]
             return httpx.Response(200, json={"data": rows})
@@ -142,7 +144,10 @@ def test_openrouter_reports_its_own_price_and_errors() -> None:
     assert str(seen[0].url) == "https://openrouter.ai/api/v1/chat/completions"
     with pytest.raises(ValueError, match="no credit"):
         model.complete(ASK)
-    assert openrouter_models(client=client) == [{"id": "a/b", "name": "B"}]
+    assert openrouter_models(client=client) == [
+        {"id": "a/b", "name": "B"},
+        {"id": "a/b:free", "name": "B (free)"},
+    ]
 
 
 def test_a_pair_answers_apart_and_then_merges() -> None:
