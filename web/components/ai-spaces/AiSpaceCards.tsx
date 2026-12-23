@@ -14,10 +14,7 @@ function Card({ s }: { s: AiSpaceRow }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="truncate font-semibold">{s.name}</p>
-          <p className="truncate text-body text-muted">
-            {s.venue === "broker_live" && <span className="font-medium text-warn">Real money. </span>}
-            {teamName(s.team)}
-          </p>
+          <p className="truncate text-body text-muted">{teamName(s.team)}</p>
         </div>
         <span className={cn("shrink-0 text-body font-medium", st.cls)}>{st.text}</span>
       </div>

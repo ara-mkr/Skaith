@@ -25,7 +25,7 @@ export function Broker({ data, save }: { data: AppSettings; save: Save }) {
           />
         </ul>
       </Section>
-      <Section title="Real money" note="An AI space needs your consent each time. A single strategy also has to pass every check and 30 days of paper trading first.">
+      <Section title="Real money" note="A space also has to pass every check and 30 days of paper trading first.">
         <ul className="border-t border-line">
           <li className="flex min-h-12 items-center justify-between gap-4 border-b border-line py-2">
             <span>
