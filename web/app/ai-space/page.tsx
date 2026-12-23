@@ -10,12 +10,11 @@ import { TeamDialog } from "@/components/ai-spaces/TeamDialog";
 import { Timeline } from "@/components/ai-spaces/Timeline";
 import { TimeChart } from "@/components/charts";
 import { LifeLine } from "@/components/LifeLine";
-import { VENUES } from "@/components/SpaceTable";
 import { useToast } from "@/components/ToastProvider";
 import { useCurve } from "@/components/useCurve";
-import { Block, Button, Dialog, Empty, ErrorNote, Facts, Field, Loading, Menu, Page, PaneBar, Section, Select, Tabs, inputClass } from "@/components/ui";
+import { Block, Button, Dialog, Empty, ErrorNote, Facts, Loading, Menu, Page, PaneBar, Section, Select, Tabs } from "@/components/ui";
 import { ApiError, api, del, post, type AiSpace } from "@/lib/api";
-import { ago, cn, moment, money, moneyChange, pctChange, toneOfPct } from "@/lib/format";
+import { ago, moment, money, moneyChange, pctChange, toneOfPct } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 type View = "overview" | "research" | "outlook";
@@ -29,7 +28,7 @@ function Inspector({ s }: { s: AiSpace }) {
         <Facts
           rows={[
             ["Models", teamName(s.team)],
-            ["Money", <span key="money" className={cn(s.venue === "broker_live" && "font-medium text-warn")}>{VENUES[s.venue]}</span>],
+            ["Money", "Simulated"],
             ["Started", ago(s.created_at)],
             ["With", money(s.capital)],
             ["Closes at", money(s.floor_value)],
@@ -67,8 +66,7 @@ function Inner() {
   const toast = useToast();
   const [fast, setFast] = useState(true);
   const { data: s, error, reload } = useApi<AiSpace>(id ? `/missions/${id}` : null, fast ? 2_000 : 10_000);
-  const [ask, setAsk] = useState<"" | "cash" | "remove" | "team" | "resume">("");
-  const [passcode, setPasscode] = useState("");
+  const [ask, setAsk] = useState<"" | "cash" | "remove" | "team">("");
   const [problem, setProblem] = useState("");
   const [round, setRound] = useState("");
   const [view, setView] = useState<View>("overview");
@@ -77,10 +75,10 @@ function Inner() {
   const working = !!s?.live;
   if (s && working !== fast) setFast(working);
 
-  async function act(path: string, done: string, body?: object) {
+  async function act(path: string, done: string) {
     setProblem("");
     try {
-      await post(`/missions/${id}/${path}`, body);
+      await post(`/missions/${id}/${path}`);
       toast("info", done);
       await reload();
     } catch (e) {
@@ -125,8 +123,8 @@ function Inner() {
         <>
           {s.status === "alive" && <Button small onClick={() => act("pause", "Paused")}>Pause</Button>}
           {(s.status === "paused" || s.status === "cashed_out") && (
-            <Button small look="primary" onClick={() => (s.venue === "broker_live" ? setAsk("resume") : void act("resume", "Resumed"))}>
-              Resume{s.venue === "broker_live" && "…"}
+            <Button small look="primary" onClick={() => void act("resume", "Resumed")}>
+              Resume
             </Button>
           )}
           <Menu
@@ -192,7 +190,6 @@ function Inner() {
                   ) : (
                     <>
                       <span className={st.cls}>{st.text}</span>
-                      {s.venue === "broker_live" && <span className="font-medium text-warn">Real money</span>}
                       <span className={toneOfPct(s.day_return)}>{pctChange(s.day_return, 2)} today</span>
                       <span className={toneOfPct(s.total_return)}>{pctChange(s.total_return, 2)} since start</span>
                     </>
@@ -291,30 +288,6 @@ function Inner() {
               Sell everything
             </Button>
           </div>
-        </Dialog>
-      )}
-      {ask === "resume" && (
-        <Dialog title="Resume with real money?" onClose={() => setAsk("")}>
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void act("resume", "Resumed", { passcode }).then(() => setPasscode(""));
-            }}
-          >
-            <p className="text-soft">The space trades {money(s.value)} in your broker account again. You can lose all of it.</p>
-            <Field label="Passcode">
-              <input type="password" autoComplete="off" className={inputClass} value={passcode} required onChange={(e) => setPasscode(e.target.value)} />
-            </Field>
-            <div className="flex justify-end gap-2">
-              <Button look="quiet" onClick={() => setAsk("")}>
-                Cancel
-              </Button>
-              <Button look="destroy" type="submit">
-                Resume with real money
-              </Button>
-            </div>
-          </form>
         </Dialog>
       )}
       {ask === "remove" && (
