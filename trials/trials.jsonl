@@ -1019,3 +1019,4 @@
 {"at": "2026-12-24T03:54:32+00:00", "commit": "27f2b75", "phase": "E", "name": "ask glm 2012 blind 0", "outcome": "error", "valid": 0, "refused": 0, "seconds": 0.7}
 {"at": "2026-12-24T03:54:32+00:00", "commit": "27f2b75", "phase": "E", "name": "ask glm 2012 open 0", "outcome": "error", "valid": 0, "refused": 0, "seconds": 0.5}
 {"at": "2026-12-24T03:54:33+00:00", "commit": "27f2b75", "phase": "E", "name": "ask glm 2016 blind 0", "outcome": "error", "valid": 0, "refused": 0, "seconds": 0.6}
+{"at": "2026-12-24T04:15:06+00:00", "commit": "27f2b75", "phase": "E", "name": "judge all answers", "outcome": "done", "judged": 1733, "left_out": {"chatgpt-strong learned ranking": 6, "qwen-4b unclear": 7, "qwen-4b learned ranking": 1, "qwen-2b unclear": 6, "chatgpt-sol learned ranking": 20, "claude-haiku learned ranking": 14, "claude-sonnet learned ranking": 2, "nemotron-super learned ranking": 22}}
