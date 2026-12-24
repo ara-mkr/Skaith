@@ -298,6 +298,7 @@ class Services:
             "ai_space",
             f"{name} research round",
             lambda report: self.missions.run_cycle(mission_id, report),
+            subject=mission_id,
         )
 
         def active() -> bool:

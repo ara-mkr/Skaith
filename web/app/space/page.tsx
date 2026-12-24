@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { RangeStrip, TimeChart } from "@/components/charts";
 import { Rules } from "@/components/Rules";
 import { STATUS, VENUES } from "@/components/SpaceTable";
+import { askRename } from "@/components/RenameSpace";
 import { useToast } from "@/components/ToastProvider";
 import { Ago, Block, CopyNumber, Button, Dialog, ErrorNote, Facts, GradeMark, Loading, Menu, Page, PaneBar, Tabs, buttonClass, table } from "@/components/ui";
 import { ApiError, del, post, type SpaceDetail } from "@/lib/api";
@@ -146,11 +147,11 @@ function Inner() {
   const { points, cursor, then, ranges } = useCurve(s?.curve, "space");
   const [view, setView] = useState<View | "">("");
 
-  async function act(path: string, body: unknown, done: string) {
+  async function act(path: string, body: unknown, done: string, back?: [path: string, body: unknown, done: string]) {
     setProblem("");
     try {
       await post(`/spaces/${id}/${path}`, body);
-      toast("info", done);
+      toast("info", done, undefined, back && { action: { label: "Undo", run: () => void act(...back) } });
       await reload();
     } catch (e) {
       setProblem(e instanceof ApiError ? e.message : "That did not work");
@@ -187,7 +188,7 @@ function Inner() {
               Open AI space
             </Link>
           )}
-          {!s.mission_id && s.status === "running" && <Button small onClick={() => act("pause", {}, "Paused")}>Pause</Button>}
+          {!s.mission_id && s.status === "running" && <Button small onClick={() => act("pause", {}, "Paused", s.venue === "broker_live" ? undefined : ["resume", {}, "Resumed"])}>Pause</Button>}
           {!s.mission_id && s.status === "paused" && s.venue !== "broker_live" && (
             <Button small look="primary" onClick={() => act("resume", {}, "Resumed")}>
               Resume
@@ -196,6 +197,7 @@ function Inner() {
           <Menu
             label="More actions"
             items={[
+              ...(!s.mission_id ? [{ label: "Rename…", onSelect: () => askRename({ id: s.id, name: s.name, ai: false }) }] : []),
               ...(s.venue !== "broker_live" ? [{ label: "Real money…", onSelect: () => setLive(true) }] : []),
               ...(!s.mission_id && s.holdings.length > 0 ? [{ label: "Sell everything…", destructive: true, onSelect: () => setAsk("sell") }] : []),
               ...(!s.mission_id && s.status !== "running" && !s.holdings.length ? [{ label: "Remove space…", destructive: true, onSelect: () => setAsk("remove") }] : []),

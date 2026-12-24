@@ -281,6 +281,17 @@ class MissionKeeper:
                 self._save(m)
             return m.model_copy(deep=True)
 
+    def rename(self, mission_id: str, name: str) -> Mission:
+        with self._lock:
+            m = self._own(mission_id)
+            if name != m.name:
+                m.log(self.desk.now(), "info", f"Renamed from {m.name} to {name}")
+                m.name = name
+                for sleeve in m.sleeves:  # they carry its name in the activity log
+                    self.desk.rename(sleeve.space_id, f"{name}: {sleeve.name}"[:60])
+                self._save(m)
+            return m.model_copy(deep=True)
+
     def set_team(self, mission_id: str, team: Team) -> Mission:
         with self._lock:
             m = self._own(mission_id)

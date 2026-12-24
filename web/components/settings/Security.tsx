@@ -29,7 +29,7 @@ export function Security({ data, save }: { data: AppSettings; save: Save }) {
         <Field label={data.passcode_set ? "New passcode" : "Choose a passcode"} hint="At least 8 characters">
           <input type="password" autoComplete="new-password" minLength={8} className={inputClass} value={next} onChange={(e) => setNext(e.target.value)} />
         </Field>
-        <Button type="submit" disabled={next.length < 8 || (data.passcode_set && !current)}>
+        <Button type="submit" disabled={next.length < 8 || (data.passcode_set && !current)} why={next.length < 8 ? "A passcode needs at least 8 characters" : "Type the current passcode too"}>
           {data.passcode_set ? "Change passcode" : "Set passcode"}
         </Button>
       </form>

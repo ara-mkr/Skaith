@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { useToast } from "@/components/ToastProvider";
 import { Ago, Dialog, ErrorNote } from "@/components/ui";
-import { post, type Notice } from "@/lib/api";
-import { cn } from "@/lib/format";
+import { post, type Notice, type NotifyPrefs } from "@/lib/api";
+import { cn, veiled } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 export function Notices({ onClose }: { onClose: () => void }) {
@@ -26,15 +26,15 @@ export function Notices({ onClose }: { onClose: () => void }) {
               <span className={cn("font-medium", n.kind === "gain" ? "text-up" : n.kind === "loss" || n.kind === "halt" ? "text-down" : "")}>
                 {n.space_id ? (
                   <Link href={`/space?id=${n.space_id}`} onClick={onClose} className="hover:underline">
-                    {n.title}
+                    {veiled(n.title)}
                   </Link>
                 ) : (
-                  n.title
+                  veiled(n.title)
                 )}
               </span>
               <Ago at={n.at} className="shrink-0 text-body text-muted" />
             </div>
-            {n.body && <p className="text-body text-soft">{n.body}</p>}
+            {n.body && <p className="text-body text-soft">{veiled(n.body)}</p>}
           </li>
         ))}
       </ul>
@@ -46,9 +46,11 @@ export function Notices({ onClose }: { onClose: () => void }) {
 export function useLiveNotices(unread: number | undefined) {
   const toast = useToast();
   const seen = useRef<Set<string> | null>(null);
-  const { data } = useApi<{ notices: Notice[] }>("/notifications", 15_000);
+  const { data } = useApi<{ notices: Notice[]; preferences: NotifyPrefs }>("/notifications", 15_000);
+  const sound = useRef(false);
   useEffect(() => {
     if (!data) return;
+    sound.current = data.preferences.sound;
     if (seen.current === null) {
       seen.current = new Set(data.notices.map((n) => n.id));
       return;
@@ -56,9 +58,9 @@ export function useLiveNotices(unread: number | undefined) {
     for (const n of [...data.notices].reverse()) {
       if (seen.current.has(n.id)) continue;
       seen.current.add(n.id);
-      toast(n.kind === "gain" ? "good" : n.kind === "loss" || n.kind === "halt" ? "bad" : "info", n.title, n.body);
+      toast(n.kind === "gain" ? "good" : n.kind === "loss" || n.kind === "halt" ? "bad" : "info", veiled(n.title), veiled(n.body), { stay: n.kind === "halt" });
       if (typeof Notification !== "undefined" && Notification.permission === "granted" && document.hidden)
-        new Notification(n.title, { body: n.body });
+        new Notification(veiled(n.title), { body: veiled(n.body), silent: !sound.current });
     }
   }, [data, unread, toast]);
 }

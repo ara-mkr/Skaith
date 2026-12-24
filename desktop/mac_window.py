@@ -176,6 +176,44 @@ class TitleBar(AppKit.NSObject):  # type: ignore[misc]
                 self.window.performZoom_(None)
 
 
+class Corner:
+    """The badge on the Dock icon, and an optional item in the menu bar."""
+
+    def __init__(self, window: Any, app_name: str, run: Callable[[str], None]) -> None:
+        self.item: Any = None
+
+        def front(command: str) -> None:
+            AppKit.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+            window.makeKeyAndOrderFront_(None)
+            if command:
+                run(command)
+
+        self.target = MenuTarget.alloc().initWithRun_(front)
+        self.menu = AppKit.NSMenu.alloc().init()
+        # Stopping only opens the question, as it does everywhere else.
+        for title, command in ((f"Open {app_name}", ""), ("Stop All Trading…", "stop")):
+            entry = self.menu.addItemWithTitle_action_keyEquivalent_(title, "choose:", "")
+            entry.setTarget_(self.target)
+            entry.setRepresentedObject_(command)
+
+    def show(self, badge: str, text: str | None) -> None:
+        """Safe to call from any thread."""
+        AppHelper.callAfter(self._show, badge, text)
+
+    def _show(self, badge: str, text: str | None) -> None:
+        AppKit.NSApplication.sharedApplication().dockTile().setBadgeLabel_(badge or None)
+        bar = AppKit.NSStatusBar.systemStatusBar()
+        if text is None:
+            if self.item is not None:
+                bar.removeStatusItem_(self.item)
+                self.item = None
+            return
+        if self.item is None:
+            self.item = bar.statusItemWithLength_(AppKit.NSVariableStatusItemLength)
+            self.item.setMenu_(self.menu)
+        self.item.button().setTitle_(text)
+
+
 def dress(window: Any, app_name: str, run: Callable[[str], None], saved: Path) -> list[Any]:
     """Give a pywebview window its title bar, menus and last position, from `before_show`.
 

@@ -517,6 +517,10 @@ export interface NotifyPrefs {
   move_step: number;
   trades: boolean;
   daily: boolean;
+  /** About notices the computer itself shows. */
+  hide_amounts: boolean;
+  sound: boolean;
+  menu_bar: boolean;
 }
 export interface ModelRef {
   provider: string;

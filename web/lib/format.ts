@@ -18,7 +18,8 @@ export const money = (value: number, digits?: number) => (hidden ? HIDDEN : doll
 export const held = (text: string) => (hidden ? "••••" : text);
 
 /** The same for words that came with amounts in them, such as a log line. */
-export const veiled = (text: string) => (hidden ? text.replace(/[+\u2212-]?\$[\d,]+(\.\d+)?/g, HIDDEN) : text);
+export const veiled = (text: string) =>
+  hidden ? text.replace(/[+\u2212-]?\$-?[\d,]+(\.\d+)?/g, HIDDEN).replace(/(\b(?:Bought|Sold) |: )[\d,.]+(?:e[+-]?\d+)?(?= )/g, "$1••••") : text;
 
 /** $1,234.56, for amounts that say nothing about the person. Cents are dropped above $10,000 unless asked for. */
 export function dollars(value: number, digits?: number): string {

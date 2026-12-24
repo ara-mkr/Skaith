@@ -715,3 +715,31 @@ def test_buying_back_uses_todays_price_and_not_the_last_sale(world: World) -> No
     close = float(bars["close"][-1])
     assert order.decision_price == close
     assert order.quantity * close == pytest.approx(500.0)
+
+
+def test_a_space_can_be_renamed(world: World) -> None:
+    sid = world.desk.create(CreateSpace(name="One", capital=10_000), HOLD).id
+    assert world.desk.rename(sid, "Two").name == "Two"
+    assert world.boot().get(sid).name == "Two"  # kept across a restart
+    world.desk.rename(sid, "Two")
+    assert sum("Renamed" in e.text for e in world.desk.get(sid).events) == 1
+
+
+def test_system_notices_leave_amounts_out_only_when_asked(tmp_path: Path) -> None:
+    wants = NotifyPreferences()
+    center = NotificationCenter(tmp_path, preferences=lambda: wants)
+    notice = center.send(
+        "gain", "Core is up $1,204.50", "Now worth $11,204.50. Since: +$9 (+3.1%)."
+    )
+    assert notice is not None
+    assert center.on_screen(notice) == (notice.title, notice.body)
+    wants = NotifyPreferences(hide_amounts=True)
+    assert center.on_screen(notice) == (
+        "Core is up $••••",
+        "Now worth $••••. Since: $•••• (+3.1%).",
+    )
+    # With the price of a share beside it, a quantity gives the money away.
+    fill = center.send("review", "Bought 12.5 SPY at $500.10", "Core: 12.5 at $500.10. Rebalance.")
+    assert fill is not None
+    assert center.on_screen(fill) == ("Bought •••• SPY at $••••", "Core: •••• at $••••. Rebalance.")
+    assert center.list_notices()[0].title == fill.title  # the record itself keeps everything

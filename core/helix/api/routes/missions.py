@@ -7,6 +7,7 @@ from fastapi import HTTPException, Request
 from helix.api.routes.common import router, services
 from helix.api.routes.mission_views import _mission_detail, _mission_row
 from helix.missions.models import STYLES, NewMission, Team
+from helix.spaces.desk import NewName
 
 
 def _mission_call(request: Request, action: str, mission_id: str, *args: Any) -> dict[str, Any]:
@@ -64,6 +65,11 @@ def resume_mission(mission_id: str, request: Request) -> dict[str, Any]:
 @router.post("/missions/{mission_id}/cash-out", tags=["ai spaces"])
 def cash_out_mission(mission_id: str, request: Request) -> dict[str, Any]:
     return _mission_call(request, "cash_out", mission_id)
+
+
+@router.put("/missions/{mission_id}/name", tags=["ai spaces"])
+def rename_mission(mission_id: str, body: NewName, request: Request) -> dict[str, Any]:
+    return _mission_call(request, "rename", mission_id, body.name)
 
 
 @router.put("/missions/{mission_id}/team", tags=["ai spaces"])

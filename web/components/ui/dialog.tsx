@@ -19,12 +19,22 @@ export function Dialog({
   still?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement | null>(null);
+  const from = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || el.open) return;
-    el.showModal();
-    // Opening puts the focus on the first control, which is Close. A dialog made for typing marks its field instead.
-    el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    if (!el) return;
+    if (!el.open) {
+      from.current = document.activeElement as HTMLElement | null;
+      el.showModal();
+      // Opening puts the focus on the first control, which is Close. A dialog made for typing marks its field instead.
+      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    }
+    // Removing an open dialog drops the focus, so put it back where it was, unless something else took it since.
+    return () => {
+      setTimeout(() => {
+        if (document.activeElement === document.body && !document.querySelector("dialog[open]")) from.current?.focus({ preventScroll: true });
+      });
+    };
   }, []);
   return (
     <dialog

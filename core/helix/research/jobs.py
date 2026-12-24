@@ -30,6 +30,7 @@ class Job(BaseModel):
     id: str
     kind: str
     title: str
+    subject: str = ""  # id of what it works on, since a name can change meanwhile
     status: JobStatus = "queued"
     progress: float = 0.0
     message: str = "Waiting to start"
@@ -66,9 +67,21 @@ class JobRunner:
         self._jobs = {j.id: j for j in newest}
         atomic_write_text(self._path, json.dumps([j.model_dump(mode="json") for j in newest]))
 
-    def submit(self, kind: str, title: str, work: Callable[[Reporter], dict[str, Any]]) -> Job:
+    def submit(
+        self,
+        kind: str,
+        title: str,
+        work: Callable[[Reporter], dict[str, Any]],
+        subject: str = "",
+    ) -> Job:
         """Queue `work`; it receives a progress reporter and returns a JSON-safe result."""
-        job = Job(id=uuid.uuid4().hex[:12], kind=kind, title=title, created_at=datetime.now(tz=UTC))
+        job = Job(
+            id=uuid.uuid4().hex[:12],
+            kind=kind,
+            title=title,
+            subject=subject,
+            created_at=datetime.now(tz=UTC),
+        )
         with self._lock:
             self._jobs[job.id] = job
             self._save()

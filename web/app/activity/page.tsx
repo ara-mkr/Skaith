@@ -90,6 +90,7 @@ export default function ActivityPage() {
           <Button
             small
             disabled={!rows.length}
+            why="There are no rows to save"
             title="Save these rows as a CSV file"
             onClick={() =>
               downloadCsv("skaith-activity.csv", [

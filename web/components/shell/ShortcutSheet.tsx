@@ -1,7 +1,7 @@
 "use client";
 
 import { Dialog } from "@/components/ui";
-import { useMod } from "@/lib/shortcuts";
+import { PRINTS, useMod } from "@/lib/shortcuts";
 import { PLACES } from "./places";
 
 /** Every shortcut, on one page. */
@@ -15,6 +15,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
         [`${mod}N`, "New space, strategy or conversation"],
         [`${mod}F`, "Filter the table"],
         [`${mod}R`, "Refresh"],
+        ...(PRINTS ? ([[`${mod}P`, "Print or save as PDF"]] as [string, string][]) : []),
         [`${mod}\\`, "Show or hide the sidebar"],
         [`${mod}I`, "Show or hide the details"],
         [`${mod}[  ${mod}]`, "Back and forward"],
@@ -28,6 +29,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
       [
         ["J  K", "Next and previous row"],
         ["↩", "Open the row, or test the strategy"],
+        ["Space", "Preview the row"],
         [`${mod}D`, "Edit a copy of the strategy"],
       ],
     ],

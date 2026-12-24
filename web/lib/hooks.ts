@@ -10,12 +10,16 @@ export interface Loaded<T> {
   reload: () => Promise<void>;
 }
 
+/** A skeleton shows after 200 ms (see globals.css). Once it shows it stays for 300 ms, so it never flickers. */
+const SKELETON = { after: 200, until: 500 };
+
 /** Fetch now and again every `ms`. Keeps showing the last good data while a refresh fails. */
 export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
   const wanted = useRef(path);
   const waiting = useRef(false);
+  const asked = useRef<number | null>(null);
   useEffect(() => {
     wanted.current = path;
   }, [path]);
@@ -24,6 +28,9 @@ export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
     if (path === null) return;
     try {
       const next = await api<T>(path);
+      const took = asked.current === null ? 0 : Date.now() - asked.current;
+      if (took > SKELETON.after && took < SKELETON.until) await new Promise((done) => setTimeout(done, SKELETON.until - took));
+      asked.current = null;
       if (wanted.current !== path) return;
       setData(next);
       setError("");
@@ -35,6 +42,7 @@ export function useApi<T>(path: string | null, ms = 0): Loaded<T> {
   useEffect(() => {
     setData(null);
     setError("");
+    asked.current = Date.now();
     void reload();
   }, [reload]);
 

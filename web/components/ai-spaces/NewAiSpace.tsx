@@ -153,7 +153,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
           <Button look="quiet" onClick={onClose}>
             Cancel
           </Button>
-          <Button look="primary" type="submit" busy={busy} disabled={!markets.length || (pair && !partner)}>
+          <Button look="primary" type="submit" busy={busy} disabled={!markets.length || (pair && !partner)} why={markets.length ? "Choose the second model first" : "Choose at least one market first"}>
             Start with {money(Number(capital) || 0)}
           </Button>
         </div>

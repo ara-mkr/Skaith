@@ -111,7 +111,7 @@ export function CoachPanel({
             style={{ outline: "none" }}
             className="h-7 min-w-0 flex-1 bg-transparent px-2 placeholder:text-muted focus:outline-none"
           />
-          <button type="submit" aria-label="Send" disabled={working || !text.trim()} className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink text-ground hover:bg-white disabled:bg-line-strong disabled:text-muted">
+          <button type="submit" aria-label="Send" title={working ? "Wait for the answer first" : text.trim() ? "Send  ↩" : "Type a question first"} disabled={working || !text.trim()} className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink text-ground hover:bg-white disabled:bg-line-strong disabled:text-muted">
             <ArrowUp className="size-4" />
           </button>
         </form>

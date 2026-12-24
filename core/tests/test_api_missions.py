@@ -49,6 +49,9 @@ def test_a_space_thinks_at_once_and_shows_its_work(client: TestClient) -> None:
     url = f"/api/v1/missions/{first['id']}"
     team = {"lead": {"provider": "chatgpt_plan", "model": ""}, "partner": None}
     assert client.put(f"{url}/team", json=team).json()["team"] == ["ChatGPT (your plan)"]
+    assert client.put(f"{url}/name", json={"name": "  Sprout "}).json()["name"] == "Sprout"
+    assert client.put(f"{url}/name", json={"name": "  "}).status_code == 422
+    assert client.get("/api/v1/jobs").json()["jobs"][0]["subject"] == first["id"]
     assert client.post(f"{url}/pause").json()["status"] == "paused"
     assert client.post(f"{url}/think").status_code == 409
     assert client.post(f"{url}/resume").json()["status"] == "alive"

@@ -56,8 +56,8 @@ export function Composer({
       <button
         type="submit"
         aria-label={working ? "Stop" : "Send"}
-        title={working ? "Stop  esc" : "Send  ↩"}
         disabled={!working && !text.trim()}
+        title={working ? "Stop  esc" : text.trim() ? "Send  ↩" : "Type a question first"}
         className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ink text-ground hover:bg-white disabled:bg-line-strong disabled:text-muted"
       >
         {working ? <Square className="size-3 fill-current" aria-hidden /> : <ArrowUp className="size-4" aria-hidden />}

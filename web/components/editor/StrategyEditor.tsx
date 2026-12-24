@@ -135,7 +135,7 @@ export function StrategyEditor({ start, onClose, onTest }: { start: Spec; onClos
           <Button look="quiet" onClick={onClose}>
             Cancel
           </Button>
-          <Button look="primary" disabled={!check?.valid} onClick={() => onTest(spec)}>
+          <Button look="primary" disabled={!check?.valid} why={check ? "Fix the problems listed above first" : "Still checking the rules"} onClick={() => onTest(spec)}>
             Test strategy
           </Button>
         </div>

@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from helix.audit.log import AuditLog
 from helix.backtest.engine import prepare_panel, view_at
@@ -85,6 +85,14 @@ class CreateSpace(BaseModel):
     capital: float = Field(default=10_000.0, ge=10.0, le=10_000_000.0)
     limits: SpaceLimits = Field(default_factory=SpaceLimits)
     venue: Literal["simulated", "broker_paper"] = "simulated"
+
+
+class NewName(BaseModel):
+    """What a space is renamed to."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=60)
 
 
 class Holding(BaseModel):
@@ -338,6 +346,16 @@ class PaperDesk:
         """Broker cash already promised to other spaces."""
         with self._lock:
             return sum(s.cash for s in self._spaces.values() if s.venue == where)
+
+    def rename(self, space_id: str, name: str) -> Space:
+        with self._lock:
+            space = self._own(space_id)
+            if name != space.name:
+                space.log(self._clock(), "info", f"Renamed from {space.name} to {name}")
+                self._record("space_renamed", space, {"name": name, "was": space.name})
+                space.name = name
+                self._save(space)
+            return space.model_copy(deep=True)
 
     def pause(self, space_id: str) -> Space:
         """Stop making decisions. Holdings stay, and waiting orders are cancelled."""

@@ -52,7 +52,7 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
           </Link>
         )}
         {space.status !== "halted" ? null : r.decision === "restart" ? (
-          <Button small onClick={() => onRestart(false)} disabled={!!waiting}>
+          <Button small onClick={() => onRestart(false)} disabled={!!waiting} why="It is still cooling off">
             {waiting ? `Can restart after ${moment(r.restart_after ?? "")}` : "Restart"}
           </Button>
         ) : (

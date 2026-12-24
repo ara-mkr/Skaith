@@ -15,10 +15,10 @@ export function StrategyDetails({ item, busy, onTest, onEdit }: { item: CatalogI
       <Block title={item.spec.name}>
         <p className="text-soft">{item.spec.thesis}</p>
         <div className="mt-3 flex gap-2">
-          <Button small onClick={onTest} disabled={busy} title={busy ? "A test is already running" : "Test it on real prices  ↩"}>
+          <Button small onClick={onTest} disabled={busy} why="A test is already running" title="Test it on real prices  ↩">
             {r ? "Test again" : "Test"}
           </Button>
-          <Button small look="quiet" onClick={onEdit} disabled={busy} title={busy ? "A test is already running" : "Edit a copy…  ⌘D"}>
+          <Button small look="quiet" onClick={onEdit} disabled={busy} why="A test is already running" title="Edit a copy…  ⌘D">
             Edit a copy…
           </Button>
         </div>

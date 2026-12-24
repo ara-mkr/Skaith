@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { put } from "@/lib/api";
 import { hideMoney } from "@/lib/format";
 import { useLayout } from "@/lib/layout";
 
@@ -26,5 +27,13 @@ export function useApplyLook() {
     root.colours = colours;
     root.motion = still ? "none" : "";
   }, [density, colours, still]);
+  // The engine writes the computer's own notices, so it has to know. Nothing is sent when the app opens with
+  // balances shown, since another window may have them hidden.
+  const told = useRef(false);
+  useEffect(() => {
+    if (!hidden && !told.current) return;
+    told.current = true;
+    void put("/settings/notifications/amounts", { hidden }).catch(() => {});
+  }, [hidden]);
   return hidden;
 }
