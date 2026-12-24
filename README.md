@@ -169,6 +169,7 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 - A model may veto a strategy that passed. It cannot let through one that failed.
 - A strategy also has to have added something, beyond luck, to simply holding US stocks.
 - Survivors share the money by risk. Whatever they do not use is in US stocks. You can keep it in cash instead.
+- A strategy that loses too much on its own trades is sold. A fall of the whole market does not count against it.
 - You see the simulated odds of being shut down, losing and doubling.
 - It never borrows. At its floor, 10% of the start unless you change it, everything is sold and it cannot be restarted.
 - Connect two models and each writes its own strategies.

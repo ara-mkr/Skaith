@@ -84,8 +84,8 @@ function Inspector({ s }: { s: SpaceDetail }) {
     <>
       <Block title="Loss limits">
         <div className="space-y-3">
-          <LimitBar label="Below its peak" used={-s.drawdown} limit={s.limits.max_drawdown} />
-          <LimitBar label="Lost today" used={-s.day_return} limit={s.limits.max_daily_loss} />
+          <LimitBar label={s.limits_own_trades ? "Its own trades, below their peak" : "Below its peak"} used={-s.drawdown} limit={s.limits.max_drawdown} />
+          <LimitBar label={s.limits_own_trades ? "Its own trades, lost today" : "Lost today"} used={-s.limit_day} limit={s.limits.max_daily_loss} />
           {s.tracking && (
             <div>
               <p className="text-body text-soft">{s.tracking.in_range === null ? "Compared with the backtest" : s.tracking.summary}</p>

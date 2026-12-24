@@ -290,7 +290,11 @@ export interface SpaceRow {
   cash: number;
   total_return: number;
   day_return: number;
+  /** Fall from the peak and loss today, as the loss limits measure them. */
   drawdown: number;
+  limit_day: number;
+  /** The limits then leave out the stocks that hold the strategy's unused money. */
+  limits_own_trades: boolean;
   limits: { max_drawdown: number; max_daily_loss: number; auto_restart: boolean };
   waiting_orders: number;
   mission_id: string | null;

@@ -172,6 +172,11 @@ class Space(BaseModel):
     own_growth: float = Field(
         default=1.0, description="What the strategy's own picks made, without the idle money"
     )
+    own_marks: dict[str, float] = Field(
+        default_factory=dict, description="Closes up to which `own_growth` is counted"
+    )
+    own_peak: float = 1.0
+    own_day_start: float = 0.0
     last_bar: datetime | None = None
     benchmark_start: float | None = None
     actions_booked: list[str] = Field(
@@ -195,6 +200,33 @@ class Space(BaseModel):
         return self.cash + sum(
             h.quantity * self.prices.get(s, h.average_price) for s, h in self.holdings.items()
         )
+
+    def own_value(self) -> float:
+        """What $1 in the strategy's own picks is worth at the latest prices."""
+        return self.own_growth * (1 + self._since_marks(self.prices))
+
+    def _since_marks(self, prices: dict[str, float]) -> float:
+        wanted: dict[str, float] = self.strategy_state.get("targets") or {}
+        return sum(
+            w * (prices[s] / self.own_marks[s] - 1)
+            for s, w in wanted.items()
+            if s in self.holdings and s in prices and self.own_marks.get(s, 0.0) > 0
+        )
+
+    def book_own(self, prices: dict[str, float]) -> None:
+        """Count the own picks up to these prices, before the marks or the targets change."""
+        self.own_growth *= 1 + self._since_marks(prices)
+        self.own_marks = {}
+
+    def fallen(self) -> tuple[float, float]:
+        """`(from the peak, today)`, as the loss limits see it.
+
+        Unused money that follows the idle rule is not the strategy's doing, so it does not count.
+        """
+        now, peak, start = self.value(), self.peak, self.day_start
+        if self.idle is not None:
+            now, peak, start = self.own_value(), self.own_peak, self.own_day_start
+        return now / peak - 1 if peak else 0.0, now / start - 1 if start else 0.0
 
     def log(self, now: datetime, kind: Any, text: str) -> None:
         self.events = [*self.events, Event(at=now, kind=kind, text=text)][-_MAX_EVENTS:]
@@ -382,6 +414,8 @@ class PaperDesk:
             if space.status != "running":
                 if space.status == "halted":
                     space.peak = space.day_start = space.value()
+                    space.book_own(space.prices)
+                    space.own_peak = space.own_day_start = space.own_growth
                     space.strategy_state, space.idle_state = {}, {}
                     space.notified_return = space.value() / space.capital - 1
                 space.status, space.status_reason = "running", ""
@@ -430,6 +464,7 @@ class PaperDesk:
             space, now = self._own(space_id), self._clock()
             space.status, space.status_reason = "paused", reason
             self._queue_exit(space, now, reason[0].lower() + reason[1:])
+            space.book_own(space.prices)
             space.strategy_state, space.idle_state = {}, {}
             space.log(now, "info", "Selling all holdings")
             self._save(space)
@@ -631,6 +666,10 @@ class PaperDesk:
             if memory and (owned or orders):  # stops compare these with adjusted closes
                 memory["entry_close"] *= factor
                 memory["peak_close"] *= factor
+            if a.symbol in space.own_marks and (
+                space.last_bar is None or a.ex_at.date() > space.last_bar.date()
+            ):  # a bar from that day on already has it in its close
+                space.own_marks[a.symbol] *= factor
             if a.kind == "split":
                 if owned or orders or benchmark:
                     space.prices[a.symbol] = before * factor
@@ -690,19 +729,24 @@ class PaperDesk:
         value, today = space.value(), now.date().isoformat()
         if space.day != today:
             space.day, space.day_start = today, value
+            space.own_day_start = space.own_value()
         space.peak = max(space.peak, value)
+        space.own_peak = max(space.own_peak, space.own_value())
 
     def _check_breakers(self, space: Space, now: datetime) -> None:
         if space.status != "running" or not space.holdings:
             return
-        value = space.value()
-        drawdown = value / space.peak - 1 if space.peak else 0.0
-        today = value / space.day_start - 1 if space.day_start else 0.0
-        reason = ""
+        value, (drawdown, today) = space.value(), space.fallen()
+        whose, reason = "" if space.idle is None else "Its own trades are down", ""
         if drawdown <= -space.limits.max_drawdown:
-            reason = f"Down {-drawdown:.1%} from its peak (limit {space.limits.max_drawdown:.0%})"
+            limit = f"(limit {space.limits.max_drawdown:.0%})"
+            reason = (
+                f"{whose or 'Down'} {-drawdown:.1%} from {'their' if whose else 'its'} peak {limit}"
+            )
         elif today <= -space.limits.max_daily_loss:
-            reason = f"Down {-today:.1%} today (limit {space.limits.max_daily_loss:.0%})"
+            reason = (
+                f"{whose or 'Down'} {-today:.1%} today (limit {space.limits.max_daily_loss:.0%})"
+            )
         if not reason:
             return
         space.status, space.status_reason = "halted", reason
@@ -734,7 +778,7 @@ class PaperDesk:
         worst = sorted(total.items(), key=lambda kv: kv[1])[:3]
         start = space.benchmark_start or 0.0
         bench = space.prices.get(space.spec.benchmark, start) / start - 1 if start else 0.0
-        mine = space.value() / space.capital - 1
+        mine = (space.own_value() if space.idle else space.value() / space.capital) - 1
         findings = [
             f"{s} lost ${-pnl:,.0f}, {-pnl / space.capital:.1%} of the starting money"
             for s, pnl in worst
@@ -802,6 +846,9 @@ class PaperDesk:
         if idle and space.idle_state:
             idle.state = StrategyState.from_dict(space.idle_state)
         decision, spare = None, None
+        newest = panel._fill("closes")[-1] if panel is not None else []
+        if idle and first and panel is not None:  # after a pause: the days since the last look
+            space.book_own({s: float(newest[k]) for s, k in panel.sym_to_idx.items()})
         for i in unseen:
             view, at = view_at(panel, i)
             if idle and not first:
@@ -817,6 +864,10 @@ class PaperDesk:
             return
         space.last_bar = times[-1] if times else space.last_bar
         space.strategy_state = strategy.state.to_dict()
+        if idle and panel is not None:
+            space.own_marks = {
+                s: float(newest[panel.sym_to_idx[s]]) for s in strategy.state.targets
+            }
         if idle and spare:
             space.idle_state = idle.state.to_dict()
             decision = _fill_up(decision, spare)
@@ -1226,7 +1277,7 @@ class PaperDesk:
         expected = report.strategy.cagr * years
         spread = report.strategy.volatility * math.sqrt(years)
         # A strategy is judged on its own picks, not on what its idle money did meanwhile.
-        actual = (space.own_growth if space.idle else space.value() / space.capital) - 1
+        actual = (space.own_value() if space.idle else space.value() / space.capital) - 1
         z = (actual - expected) / spread if spread > 0 else 0.0
         inside = abs(z) <= 2.0
         return {
