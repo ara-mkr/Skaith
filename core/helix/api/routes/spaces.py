@@ -16,6 +16,7 @@ from helix.data.market_hours import us_session
 from helix.research.catalog import CATALOG
 from helix.research.jobs import Job
 from helix.spaces import CreateSpace, Space
+from helix.spaces.desk import NewName
 from helix.spaces.live import in_cooldown
 from helix.spaces.venue import VenueError
 
@@ -33,12 +34,12 @@ def _refuse_if_managed(space: Space) -> None:
         )
 
 
-def _space_call(request: Request, action: str, space_id: str) -> dict[str, Any]:
+def _space_call(request: Request, action: str, space_id: str, *args: Any) -> dict[str, Any]:
     svc = services(request)
     try:
         if action != "get":
             _refuse_if_managed(svc.desk.get(space_id))
-        space: Space = getattr(svc.desk, action)(space_id)
+        space: Space = getattr(svc.desk, action)(space_id, *args)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="That space does not exist") from exc
     except ValueError as exc:
@@ -125,6 +126,11 @@ def get_space(space_id: str, request: Request) -> dict[str, Any]:
 @router.post("/spaces/{space_id}/pause", tags=["desk"])
 def pause_space(space_id: str, request: Request) -> dict[str, Any]:
     return _space_call(request, "pause", space_id)
+
+
+@router.put("/spaces/{space_id}/name", tags=["desk"])
+def rename_space(space_id: str, body: NewName, request: Request) -> dict[str, Any]:
+    return _space_call(request, "rename", space_id, body.name)
 
 
 class ResumeBody(BaseModel):

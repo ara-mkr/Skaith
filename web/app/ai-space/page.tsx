@@ -10,6 +10,7 @@ import { TeamDialog } from "@/components/ai-spaces/TeamDialog";
 import { Timeline } from "@/components/ai-spaces/Timeline";
 import { TimeChart } from "@/components/charts";
 import { LifeLine } from "@/components/LifeLine";
+import { askRename } from "@/components/RenameSpace";
 import { useToast } from "@/components/ToastProvider";
 import { useCurve } from "@/components/useCurve";
 import { Ago, Block, Button, CopyNumber, Dialog, Empty, ErrorNote, Facts, Loading, Menu, Page, PaneBar, Section, Select, Tabs, Views } from "@/components/ui";
@@ -76,11 +77,11 @@ function Inner() {
   const working = !!s?.live;
   if (s && working !== fast) setFast(working);
 
-  async function act(path: string, done: string) {
+  async function act(path: string, done: string, back?: [path: string, done: string]) {
     setProblem("");
     try {
       await post(`/missions/${id}/${path}`);
-      toast("info", done);
+      toast("info", done, undefined, back && { action: { label: "Undo", run: () => void act(...back) } });
       await reload();
     } catch (e) {
       setProblem(e instanceof ApiError ? e.message : "That did not work");
@@ -88,8 +89,8 @@ function Inner() {
     setAsk("");
   }
   async function stopRound() {
-    const { jobs } = await api<{ jobs: { id: string; kind: string; title: string; status: string }[] }>("/jobs");
-    const job = jobs.find((j) => j.kind === "ai_space" && j.title.startsWith(`${s?.name} `) && ["queued", "running"].includes(j.status));
+    const { jobs } = await api<{ jobs: { id: string; kind: string; subject: string; status: string }[] }>("/jobs");
+    const job = jobs.find((j) => j.kind === "ai_space" && j.subject === id && ["queued", "running"].includes(j.status));
     if (job) await post(`/jobs/${job.id}/cancel`);
     await reload();
   }
@@ -130,7 +131,7 @@ function Inner() {
       }
       actions={
         <>
-          {s.status === "alive" && <Button small onClick={() => act("pause", "Paused")}>Pause</Button>}
+          {s.status === "alive" && <Button small onClick={() => act("pause", "Paused", ["resume", "Resumed"])}>Pause</Button>}
           {(s.status === "paused" || s.status === "cashed_out") && (
             <Button small look="primary" onClick={() => void act("resume", "Resumed")}>
               Resume
@@ -141,6 +142,7 @@ function Inner() {
             items={[
               ...(s.status === "alive" && !working ? [{ label: "Run a research round now", onSelect: () => void act("think", "Research round started") }] : []),
               ...(working ? [{ label: "Stop this research round", onSelect: () => void stopRound() }] : []),
+              { label: "Rename…", onSelect: () => askRename({ id: s.id, name: s.name, ai: true }) },
               ...(s.status !== "dead" ? [{ label: "Change models…", onSelect: () => setAsk("team") }] : []),
               ...(s.status === "alive" || s.status === "paused" ? [{ label: "Close space…", destructive: true, onSelect: () => setAsk("cash") }] : []),
               ...((s.status === "dead" || s.status === "cashed_out") && !s.sleeves.length ? [{ label: "Remove space…", destructive: true, onSelect: () => setAsk("remove") }] : []),

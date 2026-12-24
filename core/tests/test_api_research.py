@@ -72,6 +72,11 @@ def test_research_to_paper_space_and_back_after_restart(tmp_path: Path) -> None:
     listed = second.get("/api/v1/strategies").json()["strategies"]
     assert next(s for s in listed if s["id"] == "trend_200")["latest_run"]["id"] == run_id
 
+    renamed = second.put(f"/api/v1/spaces/{space_id}/name", json={"name": " Calm "})
+    assert renamed.json()["name"] == "Calm"
+    assert second.put(f"/api/v1/spaces/{space_id}/name", json={"name": ""}).status_code == 422
+    hide = second.put("/api/v1/settings/notifications/amounts", json={"hidden": True}).json()
+    assert hide["hide_amounts"] is True and hide["moves"] is True
     assert second.delete(f"/api/v1/spaces/{space_id}").status_code == 409
     assert second.post(f"/api/v1/spaces/{space_id}/pause").json()["status"] == "paused"
     assert second.delete(f"/api/v1/spaces/{space_id}").status_code == 200

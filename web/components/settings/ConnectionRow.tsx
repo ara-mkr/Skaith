@@ -98,7 +98,7 @@ export function KeyConnection({
       state={saved ? (ending ? `Ends in ${ending}` : "Connected") : outside ? "Set in the settings file" : "Not connected"}
       actions={
         <>
-          <Button small aria-expanded={open} aria-controls={form} disabled={!!busy} onClick={() => (open ? close() : setOpen(true))}>
+          <Button small aria-expanded={open} aria-controls={form} disabled={!!busy} why="Still working on the last change" onClick={() => (open ? close() : setOpen(true))}>
             {open ? "Cancel" : saved ? "Replace…" : "Connect…"}
           </Button>
           {(saved || outside) && (
@@ -145,7 +145,7 @@ export function KeyConnection({
               <input type="password" autoComplete="off" className={inputClass} value={code} onChange={(e) => setCode(e.target.value)} />
             </Field>
           )}
-          <Button type="submit" busy={busy === "save"} disabled={!ready} title={ready ? undefined : "Fill in every field first"}>
+          <Button type="submit" busy={busy === "save"} disabled={!ready} why="Fill in every field first">
             Save
           </Button>
         </form>
@@ -169,7 +169,7 @@ export function KeyConnection({
             <Button look="quiet" onClick={() => setRemoving(false)}>
               Cancel
             </Button>
-            <Button look="destroy" busy={busy === "save"} disabled={passcode && !code} onClick={() => void write(() => "", `${name} key removed`).then((ok) => ok && (setRemoving(false), setCode("")))}>
+            <Button look="destroy" busy={busy === "save"} disabled={passcode && !code} why="Type your passcode first" onClick={() => void write(() => "", `${name} key removed`).then((ok) => ok && (setRemoving(false), setCode("")))}>
               Remove key
             </Button>
           </div>

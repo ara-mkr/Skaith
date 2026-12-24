@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import { Bell, OctagonX, PanelLeft, Search as SearchIcon } from "lucide-react";
 import { NewAiSpace } from "@/components/ai-spaces";
 import { ToolbarContext } from "@/components/shell/context";
+import { RenameSpace } from "@/components/RenameSpace";
 import { Notices, useLiveNotices } from "@/components/shell/Notices";
 import { Palette } from "@/components/shell/Palette";
 import { clean, PLACES } from "@/components/shell/places";
@@ -159,6 +160,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         <StatusBar data={data} error={error} />
       </div>
       <ContextMenu />
+      <RenameSpace />
       {open === "shortcuts" && <ShortcutSheet onClose={close} />}
       {open === "palette" && <Palette onClose={close} />}
       {open === "new-space" && <NewAiSpace onClose={close} />}

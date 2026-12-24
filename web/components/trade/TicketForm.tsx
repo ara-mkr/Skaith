@@ -296,7 +296,7 @@ export function TicketForm({
       {draft.filledBy && (
         <p className="border-l-2 border-strategy pl-3 text-body text-soft">{draft.filledBy} filled this in. Nothing is sent until you press the button.</p>
       )}
-      <Button type="submit" look="primary" className="w-full" busy={busy} disabled={!ticket || !!shown?.problems.length || (buying && account.halted)}>
+      <Button type="submit" look="primary" className="w-full" busy={busy} disabled={!ticket || !!shown?.problems.length || (buying && account.halted)} why={buying && account.halted ? "Trading is stopped" : shown?.problems.length ? shown.problems.join(". ") : "Fill in the ticket first"}>
         {verb} {symbol}
       </Button>
       {buying && account.halted && <p className="text-body text-down">Trading is stopped, so nothing can be bought.</p>}

@@ -28,6 +28,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
       [
         ["J  K", "Next and previous row"],
         ["↩", "Open the row, or test the strategy"],
+        ["Space", "Preview the row"],
         [`${mod}D`, "Edit a copy of the strategy"],
       ],
     ],

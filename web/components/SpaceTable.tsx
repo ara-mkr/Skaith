@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { Flash, SortHead, table, useSort, type Column } from "@/components/ui";
+import { DataTable, Flash, type DataColumn } from "@/components/ui";
 import { statusOf, teamName } from "@/components/ai-spaces/labels";
 import { useSpaceMenu, type SpaceRef } from "@/components/useSpaceMenu";
 import type { AiSpaceRow, SpaceRow } from "@/lib/api";
@@ -112,57 +112,33 @@ function Limit({ used, title }: { used: number; title: string }) {
   );
 }
 
-const COLUMNS: Column<Row>[] = [
-  { id: "name", label: "Space", by: (s) => s.name },
-  { id: "status", label: "Status", by: (s) => s.status },
-  { id: "by", label: "Run by", by: (s) => s.by, className: wider },
-  { id: "money", label: "Money", by: (s) => s.money, className: wide },
-  { id: "value", label: "Value", number: true, by: (s) => s.value },
-  { id: "day", label: "Today", number: true, by: (s) => s.day },
-  { id: "total", label: "Since start", number: true, by: (s) => s.total },
-  { id: "limit", label: "Loss limit used", number: true, by: (s) => s.used, className: wide },
-  { id: "holding", label: "Holding", className: cn(wide, "w-full") },
+/** The same decimals all the way down the value column. */
+const columns = (cents: number): DataColumn<Row>[] => [
+  {
+    id: "name",
+    label: "Space",
+    by: (s) => s.name,
+    look: "max-w-60 truncate font-semibold",
+    cell: (s) => (
+      <Link href={s.href} onClick={(e) => e.stopPropagation()} className="cursor-default">
+        {s.name}
+      </Link>
+    ),
+  },
+  { id: "status", label: "Status", by: (s) => s.status, look: "whitespace-nowrap", cell: (s) => <span className={s.cls}>{s.status}</span> },
+  { id: "by", label: "Run by", by: (s) => s.by, className: wider, look: "max-w-48 truncate text-soft", tip: (s) => s.by, cell: (s) => s.by },
+  { id: "money", label: "Money", by: (s) => s.money, className: wide, look: (s) => cn("whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft"), cell: (s) => s.money },
+  { id: "value", label: "Value", number: true, by: (s) => s.value, look: "font-semibold", cell: (s) => <Flash value={s.value}>{money(s.value, cents)}</Flash> },
+  { id: "day", label: "Today", number: true, by: (s) => s.day, cell: (s) => <span className={toneOfPct(s.day)}>{pctChange(s.day, 2)}</span> },
+  { id: "total", label: "Since start", number: true, by: (s) => s.total, cell: (s) => <span className={toneOfPct(s.total)}>{pctChange(s.total, 2)}</span> },
+  { id: "limit", label: "Loss limit used", number: true, by: (s) => s.used, className: wide, cell: (s) => <Limit used={s.used} title={s.limit} /> },
+  { id: "holding", label: "Holding", className: cn(wide, "w-full"), look: "max-w-0 truncate text-soft", tip: (s) => s.holding, cell: (s) => s.holding },
 ];
 
 export function SpaceTable({ rows, aiRows = [] }: { rows: SpaceRow[]; aiRows?: AiSpaceRow[] }) {
   const router = useRouter();
   const menu = useSpaceMenu();
   const all = useMemo(() => [...aiRows.map(ai), ...rows.map(own)], [aiRows, rows]);
-  const sort = useSort("spaces", all, COLUMNS);
-  // The same decimals all the way down the column.
   const cents = all.every((s) => s.value >= 10_000) ? 0 : 2;
-  return (
-    <table className={table.root}>
-      <thead className={table.head}>
-        <SortHead columns={COLUMNS} sort={sort} />
-      </thead>
-      <tbody>
-        {sort.sorted.map((s) => (
-          <tr key={s.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(s.href)} onContextMenu={(e) => menu(e, s.ref)}>
-            <td className="max-w-60 truncate font-semibold">
-              <Link href={s.href} onClick={(e) => e.stopPropagation()} className="cursor-default">
-                {s.name}
-              </Link>
-            </td>
-            <td className={cn("whitespace-nowrap", s.cls)}>{s.status}</td>
-            <td className={cn(wider, "max-w-48 truncate text-soft")} title={s.by}>
-              {s.by}
-            </td>
-            <td className={cn(wide, "whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft")}>{s.money}</td>
-            <td className="text-right font-semibold">
-              <Flash value={s.value}>{money(s.value, cents)}</Flash>
-            </td>
-            <td className={cn("text-right", toneOfPct(s.day))}>{pctChange(s.day, 2)}</td>
-            <td className={cn("text-right", toneOfPct(s.total))}>{pctChange(s.total, 2)}</td>
-            <td className={wide}>
-              <Limit used={s.used} title={s.limit} />
-            </td>
-            <td className={cn(wide, "max-w-0 truncate text-soft")} title={s.holding}>
-              {s.holding}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  return <DataTable name="spaces" rows={all} columns={columns(cents)} rowKey={(s) => s.id} title={(s) => s.name} onOpen={(s) => router.push(s.href)} onMenu={(e, s) => menu(e, s.ref)} />;
 }

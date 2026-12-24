@@ -16,6 +16,18 @@ def set_notifications(body: NotifyPreferences, request: Request) -> dict[str, An
     return services(request).preferences.update(notify=body).notify.model_dump()
 
 
+class AmountsBody(BaseModel):
+    hidden: bool
+
+
+@router.put("/settings/notifications/amounts", tags=["settings"])
+def set_notice_amounts(body: AmountsBody, request: Request) -> dict[str, Any]:
+    """Follows "Hide balances", so the computer's own notices hide them too."""
+    store = services(request).preferences
+    wanted = store.current.notify.model_copy(update={"hide_amounts": body.hidden})
+    return store.update(notify=wanted).notify.model_dump()
+
+
 class PasscodeBody(BaseModel):
     new: str = Field(max_length=200)
     current: str = Field(default="", max_length=200)

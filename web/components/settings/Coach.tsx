@@ -27,7 +27,7 @@ export function Coach({ data, save }: { data: AppSettings; save: Save }) {
             <input className={inputClass} maxLength={24} placeholder={assistant.name} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
         </div>
-        <Button type="submit" disabled={name.trim() === assistant.chosen}>
+        <Button type="submit" disabled={name.trim() === assistant.chosen} why="Nothing has changed">
           Save
         </Button>
         {assistant.chosen && (

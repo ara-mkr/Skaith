@@ -53,7 +53,7 @@ export function Limits({ data, save }: { data: AppSettings; save: Save }) {
             )}
           </div>
         )}
-        <Button type="submit" look={looser ? "danger" : "plain"} disabled={!changed} title={changed ? undefined : "Nothing has changed"}>
+        <Button type="submit" look={looser ? "danger" : "plain"} disabled={!changed} why="Nothing has changed">
           {looser ? "Allow bigger losses" : "Save limits"}
         </Button>
       </form>

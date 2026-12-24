@@ -83,7 +83,7 @@ export default function ResearchPage() {
 
   const list = { strategies: catalog, reports: runs, searches }[view];
   const search = (label: ReactNode) => (
-    <Button small onClick={() => setSearching(true)} disabled={active} aria-label="Search for a strategy" title="Search for a strategy…">
+    <Button small onClick={() => setSearching(true)} disabled={active} why="A test is already running" aria-label="Search for a strategy" title="Search for a strategy…">
       {label}
     </Button>
   );
@@ -97,7 +97,7 @@ export default function ResearchPage() {
       actions={
         <>
           {search(<ActionLabel verb="Search" rest="for a strategy" more />)}
-          <Button small look="primary" disabled={!build} onClick={() => build?.()} aria-label="Build a strategy" title="Build a strategy…  ⌘N">
+          <Button small look="primary" disabled={!build} why={active ? "A test is already running" : "The strategies are still loading"} onClick={() => build?.()} aria-label="Build a strategy" title="Build a strategy…  ⌘N">
             <ActionLabel verb="Build" rest="a strategy" more />
           </Button>
         </>

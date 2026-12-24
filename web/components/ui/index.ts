@@ -10,6 +10,7 @@ export { table } from "./table";
 export { Select, type Option } from "./select";
 export { Menu, type MenuItem } from "./menu";
 export { Divider } from "./divider";
+export { DataTable, type DataColumn } from "./data-table";
 export { SortHead, useSort, type Column } from "./sort";
 export { Switch, SettingRow } from "./switch";
 export { Find } from "./find";
