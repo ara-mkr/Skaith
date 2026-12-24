@@ -4,6 +4,7 @@
 # FORWARD_SET=more trials/forward.sh start: spaces for the models added later, in their own folder, on
 # the app as it is on main that day.
 # FORWARD_SET=core trials/forward.sh start: idle money at work, with its controls.
+# FORWARD_SET=stocks trials/forward.sh start: idle money in US stocks. Rules in studies/forward_stocks.
 set -e
 home="$HOME/skaith-forward-trial${FORWARD_SET:+-$FORWARD_SET}"
 app=HEAD
