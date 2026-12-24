@@ -5,6 +5,7 @@ export { Field, inputBase, inputClass } from "./field";
 export { Dialog } from "./dialog";
 export { ErrorNote, Empty, Loading, JobBar } from "./feedback";
 export { Tabs } from "./tabs";
+export { ActionLabel, Views } from "./toolbar";
 export { table } from "./table";
 export { Select, type Option } from "./select";
 export { Menu, type MenuItem } from "./menu";

@@ -98,7 +98,8 @@ export function Page({
       {toolbar &&
         createPortal(
           <>
-            <div className="flex min-w-0 items-center gap-1.5">
+            {/* Clipped, so a title with no room left is cut short instead of running under the views. */}
+            <div className="-m-1 flex min-w-0 items-center gap-1.5 overflow-hidden p-1">
               {back && (
                 <>
                   <Link href={back.href} className="cursor-default rounded-md px-1 text-section text-muted hover:text-ink">
@@ -112,7 +113,11 @@ export function Page({
               <h1 className="type-wide truncate text-section font-semibold" title={title}>
                 {title}
               </h1>
-              {help && <Help about={title}>{help}</Help>}
+              {help && (
+                <span className="@max-[700px]/bar:hidden">
+                  <Help about={title}>{help}</Help>
+                </span>
+              )}
             </div>
             {views}
             <div className="ml-auto flex shrink-0 items-center gap-2">

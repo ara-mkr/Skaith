@@ -12,7 +12,7 @@ import { TimeChart } from "@/components/charts";
 import { LifeLine } from "@/components/LifeLine";
 import { useToast } from "@/components/ToastProvider";
 import { useCurve } from "@/components/useCurve";
-import { Ago, Block, Button, CopyNumber, Dialog, Empty, ErrorNote, Facts, Loading, Menu, Page, PaneBar, Section, Select, Tabs } from "@/components/ui";
+import { Ago, Block, Button, CopyNumber, Dialog, Empty, ErrorNote, Facts, Loading, Menu, Page, PaneBar, Section, Select, Tabs, Views } from "@/components/ui";
 import { ApiError, api, del, post, type AiSpace } from "@/lib/api";
 import { moment, money, moneyChange, pctChange, toneOfPct } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -117,7 +117,7 @@ function Inner() {
       name="ai-space"
       fill={shown === "overview"}
       views={
-        <Tabs
+        <Views
           label="Show"
           value={shown}
           onChange={setView}

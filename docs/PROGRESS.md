@@ -148,6 +148,9 @@ it, and relative times keep up and show the exact time on hover.
 Hide balances is in Settings and the palette. `money()` in `lib/format.ts` is for the person's own money and follows it, and `held()`
 does the same for share counts. `dollars()` is for amounts that say nothing about the person, such as a backtest's.
 
+The toolbar's tabs and button labels follow the toolbar's own width (the container `bar` in `AppShell.tsx`), not the window's, since
+the sidebar takes a share of it. Use `Views` and `ActionLabel` from `components/ui/toolbar.tsx` for new ones.
+
 The coach no longer scrolls the Trade page down past its chart on load. In a narrow window the page still follows a new reply.
 
 Not built, from the plan:

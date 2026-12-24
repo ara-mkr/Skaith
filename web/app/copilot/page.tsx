@@ -7,7 +7,7 @@ import { Composer } from "@/components/copilot/Composer";
 import { Evidence } from "@/components/copilot/Evidence";
 import { Message } from "@/components/copilot/Message";
 import { starters } from "@/components/copilot/starters";
-import { Ago, Button, Divider, ErrorNote, Loading, Page, Select } from "@/components/ui";
+import { ActionLabel, Ago, Button, Divider, ErrorNote, Loading, Page, Select } from "@/components/ui";
 import { api, post, type AIStatus, type Ask, type Conversation, type Overview } from "@/lib/api";
 import { cn } from "@/lib/format";
 import { run as command, useCommand } from "@/lib/commands";
@@ -143,8 +143,8 @@ function Inner() {
       inspector={run && <Evidence key={run} id={run} />}
       inspectorLabel="Evidence"
       actions={
-        <Button small onClick={fresh} title="New conversation">
-          New conversation
+        <Button small onClick={fresh} aria-label="New conversation" title="New conversation">
+          <ActionLabel verb="New" rest="conversation" />
         </Button>
       }
     >
