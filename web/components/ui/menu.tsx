@@ -12,8 +12,42 @@ export interface MenuItem {
   destructive?: boolean;
   /** For a choice that is on or off. */
   checked?: boolean;
+  /** The shortcut, shown at the right. */
+  hint?: string;
   /** Leave the menu open, for choices made several at a time. */
   stay?: boolean;
+}
+
+/** The rows of a menu, shared with the context menu. */
+export function MenuRows({ items, close }: { items: MenuItem[]; close: () => void }) {
+  const firstDestructive = items.findIndex((i) => i.destructive);
+  const ticks = items.some((i) => i.checked !== undefined);
+  return (
+    <>
+        {items.map((item, i) => (
+          <Fragment key={item.label}>
+            {i === firstDestructive && i > 0 && <div role="separator" className="my-1 border-t border-line-strong" />}
+            <button
+              type="button"
+              role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+              aria-checked={item.checked}
+              data-item
+              tabIndex={-1}
+              onClick={() => {
+                if (!item.stay) close();
+                item.onSelect();
+              }}
+              onPointerMove={(e) => e.currentTarget.focus({ preventScroll: true })}
+              className={cn("flex min-h-7 w-full items-center gap-2 rounded px-2 text-left whitespace-nowrap focus:bg-line-strong", item.destructive && "text-down")}
+            >
+              {ticks && <Check className={cn("size-3.5 shrink-0", !item.checked && "invisible")} aria-hidden />}
+              {item.label}
+              {item.hint && <kbd className="ml-auto pl-6 font-sans text-meta text-muted">{item.hint}</kbd>}
+            </button>
+          </Fragment>
+        ))}
+    </>
+  );
 }
 
 /** Opens from a ⋯ button, or from a word when `text` is given. */
@@ -21,8 +55,6 @@ export function Menu({ label, items, text }: { label: string; items: MenuItem[];
   const { id, trigger, popup, open, close, onToggle } = usePopup(text ? "start" : "end");
   const typed = useRef({ text: "", at: 0 });
   if (!items.length) return null;
-  const firstDestructive = items.findIndex((i) => i.destructive);
-  const ticks = items.some((i) => i.checked !== undefined);
 
   return (
     <>
@@ -66,27 +98,7 @@ export function Menu({ label, items, text }: { label: string; items: MenuItem[];
         }}
         className={cn(popupClass, "min-w-48")}
       >
-        {items.map((item, i) => (
-          <Fragment key={item.label}>
-            {i === firstDestructive && i > 0 && <div role="separator" className="my-1 border-t border-line-strong" />}
-            <button
-              type="button"
-              role={item.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-              aria-checked={item.checked}
-              data-item
-              tabIndex={-1}
-              onClick={() => {
-                if (!item.stay) close();
-                item.onSelect();
-              }}
-              onPointerMove={(e) => e.currentTarget.focus({ preventScroll: true })}
-              className={cn("flex min-h-7 w-full items-center gap-2 rounded px-2 text-left whitespace-nowrap focus:bg-line-strong", item.destructive && "text-down")}
-            >
-              {ticks && <Check className={cn("size-3.5 shrink-0", !item.checked && "invisible")} aria-hidden />}
-              {item.label}
-            </button>
-          </Fragment>
-        ))}
+        <MenuRows items={items} close={close} />
       </div>
     </>
   );

@@ -72,7 +72,6 @@ class Pot:
         )
         desk.after_tick = [self.keeper.tick]
         desk.ledgers = self.keeper.ledgers
-        desk.promised = self.keeper.promised
 
     def launch(self, mission_id: str) -> Any:
         self.launched.append(mission_id)
@@ -84,7 +83,13 @@ class Pot:
         self.keeper.start()
 
     def open(self, **kw: Any) -> str:
-        body = {"name": "Seed", "capital": 1000.0, "markets": ["us_index"], **kw}
+        body = {
+            "name": "Seed",
+            "capital": 1000.0,
+            "markets": ["us_index"],
+            "idle_money": "cash",
+            **kw,
+        }
         return self.keeper.create(NewMission(**body)).id
 
     def jump(self, **prices: float) -> None:
@@ -154,8 +159,9 @@ def test_at_the_floor_everything_is_sold_and_it_never_comes_back(
         pot.world.tick()
     m = pot.keeper.get(mid)
     assert m.sleeves == [] and 0 < m.cash == m.value < 500, "it can lose, but never owe"
-    assert [n.title for n in pot.world.notices.list_notices()].count("Seed was shut down") == 1
-    with pytest.raises(ValueError, match="for good"):
+    titles = [n.title for n in pot.world.notices.list_notices()]
+    assert titles.count("Seed closed at its floor") == 1
+    with pytest.raises(ValueError, match="permanently"):
         pot.keeper.resume(mid)
     with pytest.raises(ValueError, match="not running"):
         pot.keeper.think_now(mid)
@@ -533,7 +539,7 @@ def test_weekend_moves_are_kept_when_calendars_are_joined() -> None:
 
 
 def test_settings_are_checked() -> None:
-    for bad in ({"capital": 1}, {"floor": 0}, {"markets": []}, {"name": "  "}, {"style": "yolo"}):
+    for bad in ({"capital": 5}, {"floor": 0}, {"markets": []}, {"name": "  "}, {"style": "yolo"}):
         with pytest.raises(ValueError):
             NewMission(**{"name": "ok", **bad})
     assert Team().lead is None and keeper_module.MIN_SLEEVE == 10.0

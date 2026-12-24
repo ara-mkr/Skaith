@@ -1,3 +1,2 @@
-export { MARKET_NAMES, statusOf } from "./labels";
-export { AiSpaceCards } from "./AiSpaceCards";
+export { MARKET_NAMES, statusOf, teamName } from "./labels";
 export { NewAiSpace } from "./NewAiSpace";

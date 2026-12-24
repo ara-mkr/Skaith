@@ -8,11 +8,12 @@ import type { Report } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 
 function Inner() {
-  const id = useSearchParams().get("id");
+  const params = useSearchParams();
+  const id = params.get("id");
   const { data, error, reload } = useApi<Report>(id ? `/research/runs/${id}` : null);
   const [report, setReport] = useState<Report | null>(null);
   useEffect(() => setReport(data), [data]);
-  if (report) return <ReportView report={report} onChange={setReport} />;
+  if (report) return <ReportView report={report} onChange={setReport} asked={params.get("ask") === "space"} />;
   return (
     <Page title="Report" back={{ href: "/research", label: "Research" }}>
       {error || !id ? <ErrorNote retry={reload}>{error || "No report was chosen."}</ErrorNote> : <Loading label="Opening the report" shape="report" />}

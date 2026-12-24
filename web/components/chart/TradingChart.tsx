@@ -14,11 +14,11 @@ import {
 } from "@/components/chart/ChartPane";
 import { SymbolSearch } from "@/components/chart/SymbolSearch";
 import { Watchlist } from "@/components/chart/Watchlist";
-import { Button, Menu, Page, Tabs, buttonClass } from "@/components/ui";
+import { Button, Menu, Page, Tabs, buttonClass, showMenu } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { run } from "@/lib/commands";
-import { cn } from "@/lib/format";
+import { cn, price } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout } from "@/lib/layout";
 import { typing } from "@/lib/shortcuts";
@@ -79,7 +79,7 @@ function useFills(symbol: string): ChartFill[] {
   return fills;
 }
 
-function PaneView({ pane, active, ring, onActivate, onPatch, onDrawn, drawing, magnet, log, handle }: { pane: Pane; active: boolean; ring: boolean; onActivate: () => void; onPatch: (p: Partial<Pane>) => void; onDrawn: () => void; drawing: boolean; magnet: boolean; log: boolean; handle: (h: ChartPaneHandle | null) => void }) {
+function PaneView({ pane, active, ring, onActivate, onPatch, onMenu, onDrawn, drawing, magnet, log, handle }: { pane: Pane; active: boolean; ring: boolean; onActivate: () => void; onPatch: (p: Partial<Pane>) => void; onMenu: (e: React.MouseEvent<HTMLElement>, price: number | null) => void; onDrawn: () => void; drawing: boolean; magnet: boolean; log: boolean; handle: (h: ChartPaneHandle | null) => void }) {
   const fills = useFills(pane.symbol);
   return (
     <ChartPane
@@ -99,6 +99,7 @@ function PaneView({ pane, active, ring, onActivate, onPatch, onDrawn, drawing, m
       active={active}
       showActiveRing={ring}
       onActivate={onActivate}
+      onMenu={onMenu}
       onAddLevel={(p) => {
         onPatch({ levels: [...pane.levels, { id: `${Date.now()}`, price: p }] });
         onDrawn();
@@ -133,8 +134,10 @@ const Shape = ({ d }: { d: string }) => (
 );
 
 export function TradingChart() {
-  const wanted = useSearchParams().get("symbol");
-  const [panes, setPanes] = useState<Pane[]>(() => [newPane((wanted ?? "SPY").toUpperCase())]);
+  const params = useSearchParams();
+  const wanted = params.get("symbol");
+  const against = params.get("compare")?.toUpperCase() ?? null;
+  const [panes, setPanes] = useState<Pane[]>(() => [{ ...newPane((wanted ?? "SPY").toUpperCase()), compare: against }]);
   const [active, setActive] = useState(0);
   const [drawing, setDrawing] = useState(false);
   const [log, setLog] = useLayout<boolean>("chart.log", false);
@@ -147,8 +150,8 @@ export function TradingChart() {
   const show = useCallback((symbol: string) => patch(active, { symbol, levels: [] }), [active, patch]);
 
   useEffect(() => {
-    if (wanted) setPanes((all) => all.map((x, k) => (k === 0 ? { ...x, symbol: wanted.toUpperCase(), levels: [] } : x)));
-  }, [wanted]);
+    if (wanted) setPanes((all) => all.map((x, k) => (k === 0 ? { ...x, symbol: wanted.toUpperCase(), levels: [], ...(against && { compare: against }) } : x)));
+  }, [wanted, against]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setDrawing(false);
@@ -163,13 +166,14 @@ export function TradingChart() {
     return () => window.removeEventListener("keydown", onKey);
   }, [active, patch]);
 
-  function download() {
-    const bars = handles.current[active]?.getBars() ?? [];
+  function download(which = active) {
+    const { symbol, timeframe } = panes[which] ?? pane;
+    const bars = handles.current[which]?.getBars() ?? [];
     if (!bars.length) return;
-    const url = URL.createObjectURL(new Blob([barsToCsv(pane.symbol, pane.timeframe, bars)], { type: "text/csv" }));
+    const url = URL.createObjectURL(new Blob([barsToCsv(symbol, timeframe, bars)], { type: "text/csv" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${pane.symbol.replace("/", "-")}-${pane.timeframe}.csv`;
+    a.download = `${symbol.replace("/", "-")}-${timeframe}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -218,7 +222,7 @@ export function TradingChart() {
             ]}
           />
           <div className="ml-auto flex items-center gap-1">
-            <Tool label="Download as CSV" onClick={download}>
+            <Tool label="Download as CSV" onClick={() => download()}>
               <Download className="size-4" aria-hidden />
             </Tool>
             <Tool
@@ -259,6 +263,15 @@ export function TradingChart() {
                 ring={two}
                 onActivate={() => setActive(i)}
                 onPatch={(x) => patch(i, x)}
+                onMenu={(e, at) => {
+                  setActive(i);
+                  showMenu(e, `${p.symbol} chart`, [
+                    at !== null && { label: `Add level at ${price(at)}`, onSelect: () => patch(i, { levels: [...p.levels, { id: `${Date.now()}`, price: at }] }) },
+                    at !== null && { label: "Copy price", onSelect: () => void navigator.clipboard.writeText(String(at)) },
+                    { label: "Reset view", onSelect: () => handles.current[i]?.applyRange(252) },
+                    { label: "Export CSV", onSelect: () => download(i) },
+                  ]);
+                }}
                 onDrawn={() => setDrawing(false)}
                 drawing={drawing}
                 magnet={magnet}

@@ -62,6 +62,16 @@ if os.environ.get("FORWARD_SET") == "more":  # its own folder, start day and con
     }  # type: ignore[misc]
     SPACES["no-ai-balanced"] = ("app", "balanced", None, None)
     HOLDERS = {"hold-spy": "SPY"}
+IDLE: dict[str, str] = {}  # what unused money does; the app's default is the core holding
+if os.environ.get("FORWARD_SET") == "core":  # idle money at work; rules in studies/idle_money
+    SPACES = {
+        "core-balanced": ("app", "balanced", None, None),
+        "core-bold": ("app", "bold", None, None),
+        "core-chatgpt": ("app", "balanced", GPT, None),
+        "cash-balanced": ("app", "balanced", None, None),
+    }
+    IDLE = {"cash-balanced": "cash"}
+    HOLDERS = {"hold-spy": "SPY", "core-alone": "core"}
 CAPITAL = 1000.0
 TICK_SECONDS = 60.0
 log = logging.getLogger("trial.forward")
@@ -110,17 +120,23 @@ def open_space(name: str, svc: Services) -> None:
     if name in HOLDERS:
         if not svc.desk.list_spaces():
             symbol = HOLDERS[name]
-            spec = StrategySpec.model_validate({
-                "name": f"Hold {symbol}", "universe": [symbol], "benchmark": symbol,
-                "signal": {"kind": "allocation"},
-            })  # fmt: skip
+            if symbol == "core":
+                from helix.missions import core  # not in the versions that older sets froze
+
+                spec = core.spec("balanced")
+            else:
+                spec = StrategySpec.model_validate({
+                    "name": f"Hold {symbol}", "universe": [symbol], "benchmark": symbol,
+                    "signal": {"kind": "allocation"},
+                })  # fmt: skip
             limits = SpaceLimits(max_drawdown=0.9, max_daily_loss=0.9, auto_restart=False)
             svc.desk.create(CreateSpace(name=name, capital=CAPITAL, limits=limits), spec)
         return
     if not svc.missions.list_missions():
         _, style, lead, partner = SPACES[name]
+        idle = {"idle_money": IDLE[name]} if name in IDLE else {}
         svc.missions.create(NewMission(
-            name=name, capital=CAPITAL, style=style, team=Team(lead=lead, partner=partner),
+            name=name, capital=CAPITAL, style=style, team=Team(lead=lead, partner=partner), **idle,
         ))  # type: ignore[arg-type]  # fmt: skip
 
 

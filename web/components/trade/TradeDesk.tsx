@@ -38,29 +38,29 @@ function Start({ onOpen, again, onClose }: { onOpen: (a: HandAccount) => void; a
       }}
     >
       <div className="max-w-60">
-        <Field label="Practice money ($)">
+        <Field label="Starting balance ($)">
           <input inputMode="decimal" className={inputClass} value={capital} onChange={(e) => setCapital(e.target.value)} />
         </Field>
       </div>
       <ErrorNote>{error}</ErrorNote>
       <Button type="submit" look="primary" busy={busy}>
-        {again ? "Start again" : "Start trading"}
+        {again ? "Start again" : "Open practice account"}
       </Button>
     </form>
   );
   if (again)
     return (
-      <Dialog title="Start again?" onClose={onClose ?? nothing}>
+      <Dialog title="Start a new practice account?" onClose={onClose ?? nothing}>
         <p className="mb-4 text-soft">Your positions and history leave the screen and a new account begins. The old one is kept in a file on this computer.</p>
         {form}
       </Dialog>
     );
   return (
     <div className="mx-auto max-w-xl px-6 pt-[12vh]">
-      <h2 className="type-wide text-figure font-semibold">You trade. The AI watches your back.</h2>
+      <h2 className="type-wide text-figure font-semibold">Practice trading</h2>
       <p className="mt-2 mb-6 text-soft">
-        Buy and sell at real prices with practice money. You are warned before a risky order, told what went well and badly after each trade, and can have the
-        important lines drawn on the chart. No real money is ever used here.
+        Buy and sell at real prices with simulated money. The coach warns you before a risky order, reviews each trade and can mark important price levels on
+        the chart.
       </p>
       {form}
     </div>

@@ -5,31 +5,52 @@
   <img src="desktop/brand/wordmark-light.svg" width="300" alt="Skaith">
 </picture>
 
-### Give an AI a little money and one job: grow it.
+### AI trading strategies, tested on real prices
 
-It writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks.<br>
-If it loses the money, it is shut down for good.
+An AI writes trading strategies, tests them on decades of real prices and trades the ones that pass its checks.<br>
+Every space has a loss limit, and stops when it is reached.
 
 [Does it work?](#does-it-work) &nbsp;·&nbsp; [Download](#download) &nbsp;·&nbsp; [How to use it](#how-to-use-it) &nbsp;·&nbsp; [Features](#features)
 
-Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, practice or real money &nbsp;·&nbsp; No account needed
+Open source &nbsp;·&nbsp; Runs on your computer &nbsp;·&nbsp; Real prices, simulated money &nbsp;·&nbsp; No account needed
 
 <img src="docs/images/report.jpg" width="900" alt="A strategy report: it passes every check, is compared with holding the market, and the newest data is still sealed">
 
 </div>
 
 Most strategies that look good in a backtest are luck. Skaith puts each one through up to thirteen checks before it gets any
-money, and shows you which ones it failed. When nothing passes, the money stays in cash.
+money, and shows you which ones it failed. Money that no strategy uses follows one simple rule for holding US stocks or bonds.
 
 ## Does it work?
 
-**Not so far.** Without AI it did worse than just holding the market. With AI, the first test shows no clear gain, and a bigger one
-is still running.
+**Not proven.** The first version did clearly worse than just holding the market, and AI did not change that. The current version did
+better than the market in a replay of the past, but only because of one year, 2008. It has not been tested on prices it has never seen.
 
-### Without AI
+### The current version
 
-We ran 60 simulated $1,000 spaces through the past. They started between 2004 and 2024 and ran for up to two years each. The
-rules for judging them were set before we saw a result.
+In the first version, most of the money sat in cash and earned nothing. Now, money that no strategy uses is in US stocks while they are
+above their 200-day average, and in US government bonds while they are not. A strategy only gets money if its past shows that it adds to
+that. We replayed 19 simulated $1,000 spaces without AI, two years each, with prices up to 2018.
+
+| | Current version | First version | Holding a US stock fund (SPY) |
+|---|---|---|---|
+| Growth a year | 10.6% | 3.1% | 8.6% |
+| Worst fall, all spaces averaged | 18% | 9% | 55% |
+
+- **The lead over the fund comes from 2008 alone.** Without that year it grew 10.2% a year and the fund 13.0%. It protects in a long
+  fall and lags in a long rise. Over their own two years, 8 of the 19 spaces beat the fund.
+- **It could be luck.** The 95% range of the lead runs from 5 points a year worse to 10 points better.
+- **The rule and these dates overlap.** The rule was picked on US prices from the same years. On 17 other countries it had never been
+  tried on, it had a much smaller worst fall than holding their stocks. More growth was not proven there either.
+- **The strategies still cost a little.** The rule alone would have grown 11.0% a year.
+
+This version has not seen prices from 2019 on. They are kept for one final test. A live test with pretend money started on 24 December 2026. The rules, every
+result and the first failed attempt are in [the study](studies/idle_money/README.md).
+
+### The first version, without AI
+
+We ran 60 simulated $1,000 spaces through the past. They started between 2004 and 2024 and ran for up to two years each, so these
+figures cover other dates than the table above. The rules for judging them were set before we saw a result.
 
 | | Skaith without AI | Holding a US stock fund (SPY) |
 |---|---|---|
@@ -44,9 +65,9 @@ rules for judging them were set before we saw a result.
   those that failed.
 
 Two flaws in the test itself: it used the app from before the bugs it uncovered were fixed, and in seven of the 60 spaces one part of
-the books went below zero cash, although no space as a whole spent more than it had. Without those seven the answer is the same.
+the books went below zero by up to half a cent, a rounding error that is fixed now. Without those seven the answer is the same.
 
-### With AI
+### The first version, with AI
 
 We asked AI models for strategies as if it were the end of 2012, 2016, 2019 and 2022, with names and dates hidden. Then we followed
 each idea for a year.
@@ -64,7 +85,17 @@ each idea for a year.
   everything", and none passed the app's checks.
 - **The checks didn't pick the winners here either.** Of the 63 ChatGPT ideas that passed, one beat the market.
 
-Four years is little evidence. Whole spaces run by ChatGPT are being tested now, and that result will be added here, whatever it is.
+Then we let the cheaper ChatGPT run whole spaces for five separate years, each next to the same space without AI:
+
+| Average of the five years | Growth |
+|---|---|
+| Run by ChatGPT | 1.2% |
+| Without AI | 2.6% |
+| Holding the market | 11.1% |
+
+ChatGPT did better in one year, worse in two and the same in two. Five years is far too few to say that it hurts, but nothing here
+suggests that it helps. The current version has not been replayed with AI yet. One of the six accounts in the
+live test is run by ChatGPT.
 
 ## Download
 
@@ -99,8 +130,7 @@ inside a loss limit you choose.
 **3. Connect an AI.** In **Settings**, add a model: Claude, OpenAI, Gemini or OpenRouter with a key, a Claude or ChatGPT
 subscription through the company's own app, or a free local model through Ollama.
 
-**4. Start an AI space.** Give it $2 to $250,000, pick who runs it, and watch what it does with it. Start with practice money. Real
-money is possible too, at your own risk.
+**4. Start an AI space.** Give it $50 to $250,000 of simulated money, pick who runs it, and watch what it does with it.
 
 Spaces trade only while the app is open. For round-the-clock running, use the [server setup](docs/RUNBOOK.md).
 
@@ -113,7 +143,8 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 - The models read the markets, their own past results and the lessons from earlier losses, then write strategies as exact rules.
 - Their ideas compete against published and generated ones, on the earlier part of history only.
 - A model may veto a strategy that passed. It cannot let through one that failed.
-- Survivors share the money by risk. With none, it stays in cash.
+- A strategy also has to have added something, beyond luck, to simply holding US stocks or bonds by one fixed rule.
+- Survivors share the money by risk. Whatever they do not use follows that rule. You can turn it off and keep it in cash.
 - You see the simulated odds of being shut down, losing and doubling.
 - It never borrows. At its floor, 10% of the start unless you change it, everything is sold and it cannot be restarted.
 - Connect two models and each writes its own strategies.
@@ -151,18 +182,15 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 
 ## Real money
 
-Off by default. It always needs `HELIX_MODE=live`, separate real-money keys, a passcode and a typed sentence.
-
-**An AI space** can trade your own money at your own risk. You accept that risk each time you start one. It can only use the
-amount you give it, and at its floor it sells everything and is shut down for good. A sudden fall can take it below that floor
-before it can sell. It is not proven to make money: see the trial above.
-
-**A single strategy** has to prove itself first. All of this must be true, checked from recorded facts:
+Off by default, and never for an AI space as a whole. To open a real-money space, all of this must be true, checked from
+recorded facts:
 
 - The strategy passed on the sealed data with a Sharpe of at least 1.0, and is not explained by luck or by trying many ideas.
 - It ran for 30 trading days on paper, inside the range its backtest predicted, without hitting its loss limit.
+- `HELIX_MODE=live` is set, separate real-money keys are saved and a passcode is set.
+- You type the confirmation sentence and the passcode.
 
-It starts with at most a tenth of the account. Neither kind borrows, restarts itself or trades anything but stocks and ETFs.
+It starts with at most a tenth of the account, never uses leverage, never restarts itself, and supports only stocks and ETFs.
 Your money stays at the broker. Create keys that can trade but cannot withdraw.
 
 > [!WARNING]

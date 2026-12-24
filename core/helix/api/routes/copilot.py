@@ -12,6 +12,7 @@ from helix.api.routes.common import router, services
 class AskBody(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     conversation_id: str | None = None
+    replace: bool = False
 
 
 @router.get("/copilot", tags=["copilot"])
@@ -25,7 +26,7 @@ def copilot_ask(body: AskBody, request: Request) -> Conversation:
     if not body.text.strip():
         raise HTTPException(status_code=400, detail="Type a question first")
     try:
-        return services(request).copilot.ask(body.text, body.conversation_id)
+        return services(request).copilot.ask(body.text, body.conversation_id, replace=body.replace)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="That conversation does not exist") from exc
     except ValueError as exc:
@@ -36,6 +37,14 @@ def copilot_ask(body: AskBody, request: Request) -> Conversation:
 def copilot_get(conversation_id: str, request: Request) -> Conversation:
     try:
         return services(request).copilot.get(conversation_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="That conversation does not exist") from exc
+
+
+@router.post("/copilot/{conversation_id}/stop", response_model=Conversation, tags=["copilot"])
+def copilot_stop(conversation_id: str, request: Request) -> Conversation:
+    try:
+        return services(request).copilot.stop(conversation_id)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="That conversation does not exist") from exc
 

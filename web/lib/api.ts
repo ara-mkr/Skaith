@@ -371,7 +371,6 @@ export interface AiSpaceRow {
   id: string;
   name: string;
   status: "alive" | "paused" | "cashed_out" | "dead";
-  venue: Venue;
   stage: string;
   capital: number;
   value: number;
@@ -455,7 +454,8 @@ export interface AiSpace extends AiSpaceRow {
   team_choice: Team;
   sleeves: {
     space_id: string;
-    market: Market;
+    /** "core" is not a strategy: it holds the money that no strategy is using. */
+    market: Market | "core";
     name: string;
     author: string;
     run_id: string;
@@ -471,19 +471,6 @@ export interface AiSpace extends AiSpaceRow {
   curve: MoneyPoint[];
   live: Cycle | null;
 }
-/** What still stands between an AI space and the user's real account. */
-export interface AiSpaceMoney {
-  checks: LiveReadiness["checks"];
-  ready: boolean;
-  free: number;
-  least: number;
-  phrase: string;
-}
-/** Whether anything that is still going uses the real account. */
-export const usesRealMoney = (d: Overview | null): boolean =>
-  !!d &&
-  (d.space_rows.some((s) => s.venue === "broker_live") ||
-    d.ai_spaces.some((s) => s.venue === "broker_live" && (s.status === "alive" || s.status === "paused" || s.invested > 0)));
 export interface LiveReadiness {
   checks: { id: string; label: string; passed: boolean; detail: string }[];
   ready: boolean;
@@ -567,6 +554,12 @@ export interface ChatMessage {
   provider: string;
   model: string;
   created_at: string;
+}
+/** What the desk asks the copilot. `replace` edits the last question instead of adding one. */
+export interface Ask {
+  text: string;
+  conversation_id: string | null;
+  replace?: boolean;
 }
 export interface Conversation {
   id: string;

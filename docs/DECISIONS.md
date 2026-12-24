@@ -1,20 +1,5 @@
 # Design & Deviation Decisions
 
-## 2026-12-22 — AI spaces can trade real money, at the user's own risk
-- **Decision (owner):** an AI space may trade the user's own money through their own broker account, in any amount, at their own risk. It is
-  shut down for good when it loses. This replaces "never for an AI space as a whole".
-- **Consent instead of proof.** The promotion gate judges one fixed strategy, and an AI space keeps changing its strategies. So it asks for
-  `HELIX_MODE=live`, a passcode, a typed sentence and an accepted risk notice each time. A single strategy still has to pass the full gate.
-  The strategies inside an AI space still have to pass its usual checks before they get money.
-- **It can only use what it was given.** Idle cash is reserved, so two spaces cannot be promised the same dollars. Broker orders leave half a
-  percent unspent, because a market order can cost a little more than the last price.
-- **The floor is a trigger, not a guarantee.** Everything is sold at the next price, which can be lower after a sudden fall or overnight.
-- **The smallest amount is $2, not one cent.** Alpaca refuses to buy for under $1. A space also ends once it is worth less than $1.
-- **Your own shares stay out of it.** It does not start if you already hold the same funds in that account, because the two could not be told apart.
-- **Stocks and funds only.** Crypto orders are not sent to the broker yet.
-- **The dialog says it is not proven.** In the trial without AI it grew 3.6% a year against 10.3% for holding SPY. Change those figures when
-  `docs/TRIAL_PLAN.md` has newer ones.
-
 ## 2026-12-20 — Branch base for Phase 0
 - **Problem:** `main` only contains the initial commit; `PLAN.md`, `AGENTS.md`, `.env.example`, and `README.md` live on branch `initial-plan` (open PR #1).
 - **Fix:** Branched `phase-0-scaffolding` from `initial-plan` so Phase 0 builds directly on the plan and rules without rewriting or prematurely merging PR #1.
@@ -295,6 +280,22 @@
 - **Not covered:** a pot that grows past the limit, or one started before this, keeps running and can still have a large buy refused.
   Money cannot be added to an AI space later. Ordinary spaces still accept up to $10,000,000 and can meet the same refusal.
 
+## 2026-12-23 — Idle money in AI spaces
+- **Problem:** in the trial 68% of the money sat in cash that earned nothing. Some was never given to a strategy, but most waited inside
+  strategies for a signal.
+- **Core holding:** money that no strategy uses follows one published rule: US stocks (SPY) while they are above their 200-day average at month
+  end, otherwise US government bonds (IEF). The Careful style puts half of it to work. Choice and evidence: `studies/idle_money/README.md`.
+- **Inside strategies too:** what a strategy leaves uninvested follows the same rule in the same space. The strategy comes first and nothing is
+  borrowed. It is judged on its own picks alone, so its idle money cannot hide or cause a failure.
+- **Not for real money yet:** AI spaces trade simulated money only. If that ever changes, the core must stay out of real accounts until the rule
+  has passed the final test on sealed prices.
+- **A bar for strategies:** over 746 past judgements a strategy left a space 1.1% a year worse off than the core alone. In spaces that use the core, a
+  strategy only gets money if its past shows, with a t-value of at least 2 over at least 500 days, that it adds to the core.
+- **Not touched:** AI spaces started before this, single-strategy spaces, and spaces that trade only coins.
+- **Stop:** the core holding sells itself after a 40% fall or 15% in a day, and rests for 90 days.
+- **Half a cent:** a strategy's share was rounded to the nearest cent and could be more than the pot had. It is rounded down now.
+- **Open:** the simulated odds of a year ahead still assume that idle money stays in cash.
+
 ## 2026-12-21 — Trading by hand, the coach and voice
 - **Its own account type.** A space always runs a strategy, so a hand-run account is separate. The arithmetic of a fill moved out of the
   desk into `spaces/booking.py`, and both use it, along with the same costs, prices and `RiskEngine`.
@@ -331,3 +332,27 @@
 - **Problem:** the list of models dropped every name with a colon, to hide variants such as `:batch`. Free models end in `:free`, so none
   was ever offered, although typing the name by hand worked.
 - **Fix:** names ending in `:free` are kept. Other variants stay hidden.
+
+## 2026-12-23: Real money for AI spaces is taken back out
+- **What happened:** pull request 58 reached `main` inside pull request 61 while the owner had put it on hold. The owner then asked
+  for it to be removed.
+- **Fix:** the merge of `feat/real-money-ai-spaces` is reverted. AI spaces use simulated money only, as before. The trial scripts
+  that came in with it stay.
+- **To bring it back:** revert this revert. Merging the old branch again does nothing, because git counts it as already merged.
+  Do that only on the owner's word, after orders have been tried on Alpaca paper.
+
+## 2026-12-22 — App: plain, serious titles
+- **The app follows the website.** Titles, buttons and states name the thing: "New AI space", "Active strategies", "Closed at its floor". No
+  slogans, no jokes and no "it" doing things to money. This also covers what the engine writes into a space's log and its notices.
+- **The desktop window test** waits for the words "AI space" on the first screen. Change `look_at_window` in `desktop/helix_app.py` with them.
+
+## 2026-12-24 — Idle money inside coin strategies
+- **Problem:** coin strategies were left out of the rule above because coins trade every day and stocks do not. In the live paper test one of them got a
+  whole $1,000 space and then waited in cash, earning nothing.
+- **Fix:** the coin strategy and the core rule each read their own bars, so weekends cannot stretch the core's 200-day average or change what the coin
+  strategy decides.
+- **Weekend signals:** a coin purchase waits until the stock market opens and the sale that pays for it has gone through. It can be up to three days
+  late, or four over a holiday. A coin strategy's backtest does not know about that delay.
+- **The bar is unchanged:** a coin strategy is still compared with the core as if its waiting money earned nothing. That is stricter than what happens
+  now, on purpose, because the coins on offer were chosen knowing that they did well.
+- **The running live test** uses a frozen copy and does not get this.

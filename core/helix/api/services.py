@@ -212,7 +212,6 @@ class Services:
             launch=self._launch_round,
         )
         self.desk.ledgers = self.missions.ledgers
-        self.desk.promised = self.missions.promised
         self.desk.after_tick.append(self.missions.tick)
         self.hand = HandBook(
             data_dir,
@@ -297,7 +296,7 @@ class Services:
         name = self.missions.get(mission_id).name
         job = self.jobs.submit(
             "ai_space",
-            f"{name} is thinking",
+            f"{name} research round",
             lambda report: self.missions.run_cycle(mission_id, report),
         )
 

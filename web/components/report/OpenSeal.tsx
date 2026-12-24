@@ -16,7 +16,7 @@ export function OpenSeal({ report, onClose, onOpened }: { report: Report; onClos
     try {
       const next = await post<Report>(`/research/runs/${report.id}/holdout`);
       onOpened(next);
-      toast(next.holdout?.passed ? "good" : "bad", next.holdout?.passed ? "It held up" : "It did not hold up", next.holdout?.summary);
+      toast(next.holdout?.passed ? "good" : "bad", next.holdout?.passed ? "Passed on unseen data" : "Failed on unseen data", next.holdout?.summary);
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not open the sealed data");
@@ -24,7 +24,7 @@ export function OpenSeal({ report, onClose, onOpened }: { report: Report; onClos
     }
   }
   return (
-    <Dialog title="Break the seal?" onClose={onClose}>
+    <Dialog title="Open the sealed data?" onClose={onClose}>
       <p className="text-soft">
         Everything since {day(report.holdout_start)} has been kept out of this strategy&apos;s research. Opening it is the fairest
         test available, and it only works once. After that this exact strategy can never be tested on unseen data again.
@@ -42,7 +42,7 @@ export function OpenSeal({ report, onClose, onOpened }: { report: Report; onClos
           Keep it sealed
         </Button>
         <Button look="seal" busy={busy} onClick={open}>
-          Break the seal
+          Open sealed data
         </Button>
       </div>
     </Dialog>

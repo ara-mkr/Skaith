@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ErrorNote, SortHead, useSort, type Column } from "@/components/ui";
+import { ErrorNote, Flash, SortHead, useSort, type Column } from "@/components/ui";
 import type { WatchRow } from "@/lib/api";
 import { cn, pctChange, price, tone } from "@/lib/format";
 import type { Loaded } from "@/lib/hooks";
@@ -116,7 +116,9 @@ export function Watchlist({ watch, current, onPick }: { watch: Loaded<{ items: W
               </td>
               {w.available && w.last !== undefined ? (
                 <>
-                  <td className="text-right">{price(w.last)}</td>
+                  <td className="text-right">
+                    <Flash value={w.last}>{price(w.last)}</Flash>
+                  </td>
                   <td className={cn("text-right", tone(w.change_pct ?? 0))}>{pctChange((w.change_pct ?? 0) / 100, 2)}</td>
                 </>
               ) : (

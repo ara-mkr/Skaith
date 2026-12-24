@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Bell, OctagonX, PanelLeft, Search as SearchIcon } from "lucide-react";
 import { NewAiSpace } from "@/components/ai-spaces";
 import { ToolbarContext } from "@/components/shell/context";
@@ -10,18 +10,20 @@ import { Palette } from "@/components/shell/Palette";
 import { clean, PLACES } from "@/components/shell/places";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { StatusBar } from "@/components/shell/StatusBar";
+import { ShortcutSheet } from "@/components/shell/ShortcutSheet";
 import { StopDialog } from "@/components/shell/StopDialog";
 import { ToastProvider } from "@/components/ToastProvider";
 import { Button } from "@/components/ui";
-import { usesRealMoney, type Overview } from "@/lib/api";
-import { MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
-import { cn, money } from "@/lib/format";
+import { ContextMenu } from "@/components/ui/context-menu";
+import { type Overview } from "@/lib/api";
+import { can, MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
+import { cn, moment, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
 import { useApplyLook } from "@/lib/look";
-import { moveRow, shortcut, useMod } from "@/lib/shortcuts";
+import { moveRow, shortcut, typing, useMod } from "@/lib/shortcuts";
 
-type Open = "" | "palette" | "stop" | "notices" | "new-space";
+type Open = "" | "shortcuts" | "palette" | "stop" | "notices" | "new-space";
 
 /** In the Mac app the toolbar is also the title bar: pressing an empty part of it moves the window. */
 function onBar(e: React.MouseEvent) {
@@ -41,7 +43,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(""), []);
   useLiveNotices(data?.unread);
-  useApplyLook();
+  const veiled = useApplyLook();
 
   // A narrow window starts with the rail. Opening the sidebar there is for now, not for next time.
   const roomy = useWide(1000);
@@ -52,6 +54,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   useCommand("sidebar", () => (roomy ? setHidden(!hidden) : setPeek(!peek)));
   useCommand("palette", () => setOpen(open === "palette" ? "" : "palette"));
   useCommand("stop", () => setOpen("stop"));
+  useCommand("shortcuts", () => setOpen("shortcuts"));
   useCommand("notices", () => {
     if (typeof Notification !== "undefined" && Notification.permission === "default") void Notification.requestPermission();
     setOpen("notices");
@@ -78,9 +81,14 @@ function Frame({ children }: { children: React.ReactNode }) {
       const name = shortcut(e);
       // A dialog keeps the keyboard, except that the palette's own shortcut also closes it.
       const blocked = !!document.querySelector("dialog[open]");
+      // A screen without anything to filter leaves the find shortcut to the browser.
+      if (name === "find" && !can(name)) return;
       if (name && (!blocked || name === "palette")) {
         e.preventDefault();
         perform(name);
+      } else if (!blocked && e.key === "?" && !typing(e.target)) {
+        e.preventDefault();
+        run("shortcuts");
       } else if (!blocked && moveRow(e)) e.preventDefault();
     };
     const onMenu = (e: Event) => {
@@ -95,12 +103,12 @@ function Frame({ children }: { children: React.ReactNode }) {
     };
   }, [router]);
 
-  const live = usesRealMoney(data);
+  const live = data?.space_rows.some((s) => s.venue === "broker_live");
   return (
     <ToolbarContext.Provider value={toolbar}>
       <div className="flex h-dvh flex-col">
         <div className="flex min-h-0 flex-1">
-          <Sidebar data={data} small={small} onBar={onBar} />
+          <Sidebar key={`side ${veiled}`} data={data} small={small} onBar={onBar} />
           <div className="flex min-w-0 flex-1 flex-col">
             <header onMouseDown={onBar} className={cn("flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
               <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ${mod}\\`} className={tool}>
@@ -131,13 +139,27 @@ function Frame({ children }: { children: React.ReactNode }) {
                 </Button>
               </div>
             </header>
+            {/* The last good figures stay on show, marked as old. */}
+            {error && data && (
+              <div role="alert" className="flex min-h-9 shrink-0 items-center gap-4 border-b border-down/40 bg-down/8 px-6 py-1">
+                <span className="flex-1">
+                  {error} These figures are from {data.desk.last_update ? moment(data.desk.last_update) : "earlier"}.
+                </span>
+                <Button small onClick={() => void reload()}>
+                  Try again
+                </Button>
+              </div>
+            )}
             <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden outline-none">
-              {children}
+              {/* Every figure is written again when balances are hidden or shown. */}
+              <Fragment key={String(veiled)}>{children}</Fragment>
             </main>
           </div>
         </div>
         <StatusBar data={data} error={error} />
       </div>
+      <ContextMenu />
+      {open === "shortcuts" && <ShortcutSheet onClose={close} />}
       {open === "palette" && <Palette onClose={close} />}
       {open === "new-space" && <NewAiSpace onClose={close} />}
       {open === "notices" && (

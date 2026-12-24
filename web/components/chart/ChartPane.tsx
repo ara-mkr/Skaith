@@ -92,6 +92,8 @@ interface ChartPaneProps {
   /** How many bars to show first. All of them when left out. */
   firstBars?: number;
   pickHint?: string;
+  /** The second button was pressed on the chart, at this price. */
+  onMenu?: (e: React.MouseEvent<HTMLElement>, price: number | null) => void;
 }
 
 const NO_DRAWINGS: Drawing[] = [];
@@ -189,6 +191,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     refreshMs = 0,
     firstBars,
     pickHint = "Click the chart to place a price line",
+    onMenu,
   },
   ref
 ) {
@@ -839,6 +842,11 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
 
       <div
         ref={containerRef}
+        onContextMenu={(e) => {
+          if (!onMenu) return;
+          const at = primarySeriesRef.current?.coordinateToPrice(e.clientY - e.currentTarget.getBoundingClientRect().top);
+          onMenu(e, at === null || at === undefined || !Number.isFinite(at) ? null : Number(at.toFixed(at >= 10 ? 2 : 4)));
+        }}
         className={cn("h-full w-full cursor-crosshair", toolMode !== "hline" && "active:cursor-grabbing")}
       />
     </div>

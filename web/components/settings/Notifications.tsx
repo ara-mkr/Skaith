@@ -11,7 +11,7 @@ export function Notifications({ data, save }: { data: AppSettings; save: Save })
   const [step, setStep] = useState(String(prefs.move_step * 100));
   const set = (p: Partial<NotifyPrefs>) => void save("/settings/notifications", { ...prefs, ...p }, "Notifications saved");
   return (
-    <Section title="Tell me about" note="You always hear when a space stops itself.">
+    <Section title="Notifications" note="You are always notified when a space stops at its limit.">
       <div className="border-t border-line">
         <SettingRow name="Gains and losses">
           <Switch label="Gains and losses" on={prefs.moves} onChange={(moves) => set({ moves })} />

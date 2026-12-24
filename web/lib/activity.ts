@@ -1,5 +1,5 @@
 import type { AuditEvent } from "@/lib/api";
-import { money, pct, price as formatPrice } from "@/lib/format";
+import { held, money, pct, price as formatPrice, veiled } from "@/lib/format";
 
 /** One line of the activity log in words. The raw record stays available beside it. */
 export interface Entry {
@@ -29,9 +29,9 @@ function describe(e: AuditEvent): Entry {
     event: sentence(e.action),
     space: text(p.name),
     symbol: text(p.symbol),
-    quantity: qty === undefined ? "" : fixed(qty, text(p.symbol).includes("/") ? 5 : 2),
+    quantity: qty === undefined ? "" : held(fixed(qty, text(p.symbol).includes("/") ? 5 : 2)),
     price: at === undefined ? "" : formatPrice(at),
-    why: sentence(text(p.reason)),
+    why: veiled(sentence(text(p.reason))),
     mark: "",
     raw: e,
   };
@@ -60,9 +60,9 @@ function describe(e: AuditEvent): Entry {
     case "order/ai_space_removed":
       return set("Removed", amount("Ended at", p.value));
     case "order/ai_space_shut_down":
-      return set("Shut down", amount("Ended at", p.value), "down");
+      return set("Closed at its floor", amount("Ended at", p.value), "down");
     case "order/space_halted":
-      return set("Stopped itself", entry.why, "warn");
+      return set("Stopped at its limit", entry.why, "warn");
     case "order/ai_space_decision":
       return set("Chose strategies", Array.isArray(p.chosen) && p.chosen.length ? p.chosen.join(", ") : text(p.chosen) || `Kept none of ${number(p.ideas) ?? 0} ideas`);
     case "risk/approve":

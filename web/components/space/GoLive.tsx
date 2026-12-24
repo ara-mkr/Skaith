@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Dialog, ErrorNote, Field, Loading, PassMark, inputClass } from "@/components/ui";
 import { post, type LiveReadiness, type SpaceDetail } from "@/lib/api";
-import { money } from "@/lib/format";
+import { dollars as money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 export function GoLive({ space, onClose }: { space: SpaceDetail; onClose: () => void }) {
@@ -28,7 +28,7 @@ export function GoLive({ space, onClose }: { space: SpaceDetail; onClose: () => 
     }
   }
   return (
-    <Dialog title="Trade this with real money" onClose={onClose}>
+    <Dialog title="Trade with real money" onClose={onClose}>
       <p className="text-soft">
         Orders go to your own Alpaca account. Your money stays at the broker, and this app cannot withdraw it. Every line below
         must pass first.

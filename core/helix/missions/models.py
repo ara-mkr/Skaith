@@ -8,16 +8,14 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
 
 from helix.spaces.desk import DESK_LIMITS, EquityPoint, SpaceLimits
-from helix.spaces.venue import VenueId
 
 MarketId = Literal["crypto", "cross_asset", "sectors", "us_index"]
 StyleId = Literal["careful", "balanced", "bold"]
 Trigger = Literal["start", "schedule", "stop", "asked"]
+IdleMoney = Literal["core", "cash"]
 ALL_MARKETS: list[MarketId] = ["crypto", "cross_asset", "sectors", "us_index"]
 # A pot may go into one symbol in one order, so it cannot start above the largest order.
 MAX_CAPITAL = DESK_LIMITS.max_order_notional
-SMALLEST_ORDER = 1.0  # brokers refuse to buy for less than a dollar
-MIN_CAPITAL = 2 * SMALLEST_ORDER  # with one dollar, the first cent lost would end all trading
 
 
 class Style(BaseModel):
@@ -57,9 +55,7 @@ class Team(BaseModel):
 class NewMission(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     capital: float = Field(
-        default=100.0,
-        ge=MIN_CAPITAL,
-        description="At most the largest single order the desk allows",
+        default=100.0, ge=50.0, description="At most the largest single order the desk allows"
     )
     style: StyleId = "balanced"
     markets: list[MarketId] = Field(default_factory=lambda: list(ALL_MARKETS), min_length=1)
@@ -67,17 +63,15 @@ class NewMission(BaseModel):
         default=0.10, ge=0.05, le=0.90, description="Shut down at this share of the start"
     )
     team: Team = Field(default_factory=Team)
-    venue: VenueId = Field(default="simulated", description="Where its orders go")
+    idle_money: IdleMoney = Field(
+        default="core", description="Where money goes that no strategy is using"
+    )
 
     @model_validator(mode="after")
     def _tidy(self) -> NewMission:
         self.name, self.markets = self.name.strip(), list(dict.fromkeys(self.markets))
         if not self.name:
             raise ValueError("Give the space a name")
-        if self.venue != "simulated":
-            self.markets = [m for m in self.markets if m != "crypto"]
-            if not self.markets:
-                raise ValueError("Crypto cannot use a broker account yet. Add a stock market")
         return self
 
 
@@ -157,7 +151,7 @@ class Sleeve(BaseModel):
     """A running strategy: one ordinary space, funded from the pot."""
 
     space_id: str
-    market: MarketId
+    market: MarketId | Literal["core"]
     name: str
     author: str
     run_id: str
@@ -207,7 +201,8 @@ class Mission(BaseModel):
     style: StyleId
     markets: list[MarketId]
     team: Team
-    venue: VenueId = "simulated"
+    idle_money: IdleMoney = "cash"  # what spaces from before the core holding keep doing
+    core_rests_until: datetime | None = None
     created_at: datetime
     ended_at: datetime | None = None
     end_reason: str = ""
@@ -231,9 +226,17 @@ class Mission(BaseModel):
     milestones: int = 0
 
     @property
+    def strategies(self) -> list[Sleeve]:
+        """Everything that is running except the core holding."""
+        return [s for s in self.sleeves if s.market != "core"]
+
+    @property
+    def core(self) -> Sleeve | None:
+        return next((s for s in self.sleeves if s.market == "core"), None)
+
+    @property
     def floor_value(self) -> float:
-        """Below one dollar nothing can be bought, so that is the end whatever the setting."""
-        return max(self.capital * self.floor, SMALLEST_ORDER)
+        return self.capital * self.floor
 
     def limits(self) -> SpaceLimits:
         style = STYLES[self.style]

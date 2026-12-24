@@ -1,5 +1,5 @@
 title: Skaith
-about: AI writes trading strategies. Skaith tests them on real prices and runs the ones that pass its checks. Free, open source, on your own computer.
+about: AI writes trading strategies. Skaith tests them on real prices and runs the ones that pass its checks with simulated money. Free, open source, on your own computer.
 class: home
 scripts: data.js story.js logo.js
 
@@ -10,13 +10,13 @@ scripts: data.js story.js logo.js
       <div class="tag" aria-hidden="true"></div>
       <div class="scene on"><div class="wrap">
         <h1>AI trading strategies, tested on real prices</h1>
-        <p>You choose an amount, in practice money or your own. AI writes trading strategies, and the app tests them and runs the ones that pass its checks. If the money falls to a tenth of the start, the AI is shut down.</p>
+        <p>You choose an amount of simulated money. AI writes trading strategies, and the app tests them and runs the ones that pass its checks. If the money falls to a tenth of the start, the AI is shut down.</p>
         <div class="buttons">
           <a class="btn fill get" href="https://github.com/ara-mkr/Skaith/releases/latest">Download</a>
           <a class="btn line source" href="https://github.com/ara-mkr/Skaith">Read the source</a>
           <button type="button" class="btn line send" hidden>Send to my computer</button>
         </div>
-        <small>Free and open source, for Mac and Linux. Real money is at your own risk.</small>
+        <small>Free and open source, for Mac and Linux. The money is simulated.</small>
       </div></div>
       <div class="scene"><div class="wrap">
         <h2>136,843 days of real prices</h2>
@@ -59,7 +59,7 @@ scripts: data.js story.js logo.js
         <div class="said-how">
           <h2 id="how-title">How it works</h2>
           <ol>
-            <li><b>Choose an amount</b><span>From $2 up. Practice money costs you nothing. With real money you can lose all of it.</span></li>
+            <li><b>Choose an amount</b><span>Any sum from $50 up. It is pretend money, so a bad trade costs you nothing.</span></li>
             <li><b>Strategies are tested</b><span>Each one runs on real prices. Then the app looks for signs that the winners were luck.</span></li>
             <li><b>Shutdown at a 90% loss</b><span>If the money falls to a tenth of what you gave it, the AI is shut down for good.</span></li>
           </ol>
@@ -81,7 +81,7 @@ scripts: data.js story.js logo.js
   </div></section>
 
   <section class="brief"><div class="wrap split flip">
-    <div class="say"><h2>Holding the market did better</h2><p class="lede">In a trial of 60 spaces without AI, just holding the US market grew almost three times as fast.</p><a class="btn line" href="results.html">Read the results</a></div>
+    <div class="say"><h2>Not proven to beat the market</h2><p class="lede">The first version did clearly worse than just holding US stocks. The current one did better in a replay of the past, but only because of one year, 2008.</p><a class="btn line" href="results.html">Read the results</a></div>
     {{TRIAL}}
   </div></section>
 

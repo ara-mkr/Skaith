@@ -188,6 +188,21 @@ summary {
 .unseal {
   animation: unseal 900ms cubic-bezier(0.65, 0, 0.2, 1) both;
 }
+/* A figure that has just changed. */
+@keyframes flash {
+  from {
+    background: var(--flash);
+  }
+}
+.flash-up,
+.flash-down {
+  --flash: color-mix(in srgb, var(--up) 35%, transparent);
+  border-radius: 2px;
+  animation: flash 600ms ease-out;
+}
+.flash-down {
+  --flash: color-mix(in srgb, var(--down) 35%, transparent);
+}
 /* Nothing for the first 200ms, so a quick load never flashes a skeleton. */
 @keyframes skeleton-in {
   from {
