@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Ago, table } from "@/components/ui";
 import type { AiSpace } from "@/lib/api";
 import { cn, money, moneyChange, pct, pctChange, tone, toneOfPct } from "@/lib/format";
-import { MARKET_NAMES, authorName } from "./labels";
+import { authorName, sleeveMarket } from "./labels";
 
 const wide = "hidden @4xl:table-cell";
 
@@ -35,15 +35,15 @@ export function Strategies({ s }: { s: AiSpace }) {
                 {v.name}
               </Link>
             </td>
-            <td className={cn(wide, "whitespace-nowrap text-soft")}>{authorName(v.author)}</td>
-            <td className={cn(wide, "whitespace-nowrap text-soft")}>{MARKET_NAMES[v.market]}</td>
+            <td className={cn(wide, "whitespace-nowrap text-soft")}>{v.market === "core" ? "Fixed rule" : authorName(v.author)}</td>
+            <td className={cn(wide, "whitespace-nowrap text-soft")}>{sleeveMarket(v.market)}</td>
             <td className="whitespace-nowrap text-soft">{v.space.holdings.length ? v.space.holdings.map((h) => h.symbol).join(", ") : v.space.waiting_orders ? "Orders waiting" : "Cash"}</td>
             <td className="text-right font-semibold">{money(v.space.equity, 2)}</td>
             <td className={cn("text-right", toneOfPct(v.space.total_return))}>{pctChange(v.space.total_return, 2)}</td>
             <td className={cn(wide, "text-right text-soft whitespace-nowrap")}>
               {pct(Math.abs(v.space.drawdown))} of {pct(v.space.limits.max_drawdown, 0)}
             </td>
-            <td className={cn(wide, "whitespace-nowrap text-soft")}>{!v.tracking || v.tracking.in_range === null ? "Too early" : v.tracking.in_range ? "In range" : "Outside its range"}</td>
+            <td className={cn(wide, "whitespace-nowrap text-soft")}>{v.market === "core" ? "" : !v.tracking || v.tracking.in_range === null ? "Too early" : v.tracking.in_range ? "In range" : "Outside its range"}</td>
           </tr>
         ))}
         {s.plan.map((p) => (

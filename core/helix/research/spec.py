@@ -120,6 +120,13 @@ class Allocation(_Strict):
     kind: Literal["allocation"] = "allocation"
 
 
+class TrendSwitch(_Strict):
+    """Hold the first symbol while it is above its average, and the second one while it is not."""
+
+    kind: Literal["trend_switch"] = "trend_switch"
+    window: int = Field(default=200, ge=20, le=MAX_WINDOW)
+
+
 class LearnedRank(_Strict):
     """Gradient-boosted trees rank symbols by expected relative return, retrained walk-forward."""
 
@@ -166,7 +173,7 @@ class StrategySpec(_Strict):
     thesis: str = Field(default="", max_length=800)
     universe: list[str] = Field(min_length=1, max_length=30)
     benchmark: str
-    signal: Rules | Rotation | Allocation | LearnedRank = Field(discriminator="kind")
+    signal: Rules | Rotation | Allocation | TrendSwitch | LearnedRank = Field(discriminator="kind")
     sizing: Sizing = Field(default_factory=Sizing)
     exits: Exits = Field(default_factory=Exits)
     regime: RegimeFilter | None = None
@@ -192,6 +199,8 @@ class StrategySpec(_Strict):
         top_k = getattr(self.signal, "top_k", None)
         if top_k is not None and top_k >= len(self.universe) and len(self.universe) > 1:
             raise ValueError("top_k must be smaller than the universe, or nothing is being chosen")
+        if isinstance(self.signal, TrendSwitch) and len(self.universe) != 2:
+            raise ValueError("A trend switch needs two symbols: what to hold, and the refuge")
         if isinstance(self.signal, LearnedRank) and len(self.universe) < 5:
             raise ValueError("Ranking needs at least 5 symbols to compare")
         return self
@@ -239,6 +248,10 @@ class StrategySpec(_Strict):
                 f"return, retrained every {sig.retrain_every} days on past data only. "
                 f"Hold the top {sig.top_k}."
             )
+        elif isinstance(sig, TrendSwitch):
+            hold, refuge = self.universe
+            out.append(f"Hold {hold} while its price is above its {sig.window}-day average.")
+            out.append(f"Hold {refuge} while it is not.")
         else:
             out.append(f"Always hold {names}.")
         sz = self.sizing

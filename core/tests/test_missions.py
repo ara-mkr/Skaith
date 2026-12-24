@@ -83,7 +83,13 @@ class Pot:
         self.keeper.start()
 
     def open(self, **kw: Any) -> str:
-        body = {"name": "Seed", "capital": 1000.0, "markets": ["us_index"], **kw}
+        body = {
+            "name": "Seed",
+            "capital": 1000.0,
+            "markets": ["us_index"],
+            "idle_money": "cash",
+            **kw,
+        }
         return self.keeper.create(NewMission(**body)).id
 
     def jump(self, **prices: float) -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import threading
 import time
 import uuid
@@ -18,7 +19,7 @@ from helix.ai.providers.base import LLMResponse
 from helix.audit.log import AuditLog
 from helix.data.history import CorporateAction, DataUnavailableError
 from helix.fsio import atomic_write_text
-from helix.missions import authors
+from helix.missions import authors, core
 from helix.missions.authors import MARKETS, Written, judge, textbook, write_together
 from helix.missions.models import (
     MAX_CAPITAL,
@@ -183,6 +184,7 @@ class MissionKeeper:
             style=body.style,
             markets=body.markets,
             team=body.team,
+            idle_money=body.idle_money,
             created_at=now,
             next_cycle_at=now,
             peak=body.capital,
@@ -261,7 +263,7 @@ class MissionKeeper:
                     for s in m.sleeves:
                         if self.desk.get(s.space_id).status == "paused":
                             self.desk.resume(s.space_id)
-                if m.status == "cashed_out" or not m.sleeves:
+                if m.status == "cashed_out" or not m.strategies:
                     m.next_cycle_at = now  # its strategies are gone or being sold: start afresh
                 m.status, m.next_cycle_at = "alive", m.next_cycle_at or now
                 m.log(now, "info", "Running again")
@@ -340,6 +342,7 @@ class MissionKeeper:
             stopped = self.kill_switch.is_halted()
             if m.status == "alive" and not stopped:
                 self._fund(m, now)
+                self._park(m, now)
             self._announce(m, now)
             self._save(m)
             return (
@@ -420,6 +423,9 @@ class MissionKeeper:
             m.cash += home
             m.sleeves = [s for s in m.sleeves if s.space_id != sleeve.space_id]
             why = space.status_reason or "Replaced"
+            if sleeve.market == "core":
+                self._core_ended(m, now, space, home)
+                continue
             m.retired = [
                 *m.retired,
                 Retired(
@@ -452,9 +458,13 @@ class MissionKeeper:
         if any(self.desk.get(s.space_id).status != "running" for s in m.sleeves):
             return
         wanted = [p.weight * m.value for p in m.plan]
+        if (held := m.core) and m.cash < sum(wanted) * 0.999:
+            self.desk.liquidate(held.space_id, "Making room for a strategy")
+            return
         scale = min(1.0, m.cash / sum(wanted)) if sum(wanted) > 0 else 0.0
         for plan, amount in zip(m.plan, wanted, strict=True):
-            money = round(min(amount * scale, m.cash), 2)
+            # Down to the cent: rounding up would hand out money the pot does not have.
+            money = math.floor(min(amount * scale, m.cash) * 100) / 100
             if money < MIN_SLEEVE:
                 m.log(now, "info", f"{plan.name} skipped: its share would be under $10")
                 continue
@@ -466,6 +476,7 @@ class MissionKeeper:
                 run_id=report.id,
                 grade=report.verdict.grade,
                 mission_id=m.id,
+                idle=None if report.spec.crypto or not core.wanted(m) else core.spec(m.style),
             )
             m.cash -= money
             m.sleeves.append(
@@ -474,6 +485,57 @@ class MissionKeeper:
             m.log(now, "decision", f"Put ${money:,.2f} into {plan.name}")
             self._save(m)
         m.plan = []
+
+    def _park(self, m: Mission, now: datetime) -> None:
+        """Put money that nothing is using into the core holding."""
+        idle = m.cash / m.value if m.value > 0 else 0.0
+        if (
+            not core.wanted(m)
+            or m.plan
+            or m.id in self._live  # a round is about to decide what the money is for
+            or m.cash < core.SMALLEST
+            or idle < core.WORTH_MOVING
+            or (m.core_rests_until is not None and now < m.core_rests_until)
+        ):
+            return
+        if held := m.core:
+            space = self.desk.get(held.space_id)
+            if space.status == "running" and now - held.opened_at >= timedelta(days=1):
+                self.desk.liquidate(held.space_id, "Adding idle money")  # bought again, larger
+            return
+        money, rule = math.floor(m.cash * 100) / 100, core.spec(m.style)
+        space = self.desk.create(
+            CreateSpace(name=f"{m.name}: {core.NAME}"[:60], capital=money, limits=core.LIMITS),
+            rule,
+            mission_id=m.id,
+        )
+        m.cash -= money
+        m.sleeves.append(
+            Sleeve(
+                space_id=space.id,
+                market="core",
+                name=core.NAME,
+                author="textbook",
+                run_id="",
+                fingerprint=rule.fingerprint(),
+                weight=money / m.value,
+                opened_at=now,
+            )
+        )
+        m.log(now, "decision", f"Put ${money:,.2f} that no strategy is using into the core holding")
+        self._save(m)
+
+    def _core_ended(self, m: Mission, now: datetime, space: Space, home: float) -> None:
+        if space.status == "halted":
+            m.core_rests_until = now + core.REST
+            m.log(
+                now,
+                "warning",
+                f"The core holding stopped itself with ${home:,.2f} left. "
+                f"{space.status_reason}. It rests until {m.core_rests_until:%d %b %Y}",
+            )
+        self._save(m)  # first, so a crash in between cannot lose the money
+        self.desk.delete(space.id)
 
     def _announce(self, m: Mission, now: datetime) -> None:
         change = m.value / m.capital - 1
@@ -550,7 +612,7 @@ class MissionKeeper:
         """The slow part, done without holding any lock."""
         failing = self._failing(m)
         drop = [s.space_id for s, _ in failing]
-        busy = {s.market for s in m.sleeves if s.space_id not in drop}
+        busy = {s.market for s in m.strategies if s.space_id not in drop}
         open_markets: list[MarketId] = [k for k in m.markets if k not in busy]
         for sleeve, why in failing:
             text = f"Dropping {sleeve.name}. {why}"
@@ -591,7 +653,7 @@ class MissionKeeper:
                 "started_with": f"${m.capital:,.2f}",
                 "change": f"{m.value / m.capital - 1:+.1%}",
             },
-            "already_running": [s.name for s in m.sleeves],
+            "already_running": [s.name for s in m.strategies],
             "ended_here": [
                 {"name": r.name, "result": f"{r.came_out / r.put_in - 1:+.1%}", "why": r.reason}
                 for r in m.retired[-10:]
@@ -599,6 +661,15 @@ class MissionKeeper:
             "tried_before": _memory(m),
             "lessons": [row["lesson"] for row in self._lessons()],
         }
+        if core.wanted(m):
+            facts["to_beat"] = {
+                "rule": core.spec(m.style).describe(),
+                "note": (
+                    "Unused money already follows this rule. A strategy only gets money if its "
+                    "past shows, beyond luck, that it adds return on top of it. One that is "
+                    "invested part of the time gives up the rule's return only on that part."
+                ),
+            }
         try:
             wanted = [s for k in markets for s in MARKETS[k].symbols][:10]
             facts["prices"] = market_snapshot(self.lab.history, wanted)
@@ -765,10 +836,32 @@ class MissionKeeper:
             )
         elif trial is None or trial.growth <= 0:
             out.reason = "Following this search through the past would not have made money"
+        elif short := self._short_of_core(m, evidence.spec):
+            out.reason = short
         else:
             self._store_track(evidence.id, Track(trial.dates, trial.returns))
             out.passed, out.reason = True, verdict.summary
         return out
+
+    def _short_of_core(self, m: Mission, spec: StrategySpec) -> str:
+        """Why a strategy does not earn a place next to the core holding, or "" when it does."""
+        if not core.wanted(m):
+            return ""
+        rule = core.spec(m.style)
+        try:
+            seen = core.edge(
+                self.lab.returns_of(spec), self.lab.returns_of(rule), idle_works=not spec.crypto
+            )
+        except (DataUnavailableError, ValueError) as exc:
+            return f"It could not be compared with the core holding. {exc}"
+        if seen.enough:
+            return ""
+        if seen.yearly <= 0:
+            return f"It would have cost the core holding {-seen.yearly:.1%} a year"
+        return (
+            f"It would have added {seen.yearly:.1%} a year to the core holding, "
+            "which is too little to tell from luck"
+        )
 
     def _runner_up(
         self,
@@ -799,6 +892,8 @@ class MissionKeeper:
             if evidence.verdict.grade not in _PASSING:
                 continue
             if author != "textbook" and evidence.dsr < BETTER_THAN_LUCK:
+                continue
+            if self._short_of_core(m, spec):
                 continue
             run = self.lab.returns_of(spec)
             self._store_track(evidence.id, Track(run.dates, [float(x) for x in run.returns]))
@@ -838,7 +933,7 @@ class MissionKeeper:
                 }
                 for r in passing
             ],
-            "already_running": [s.name for s in m.sleeves if s.space_id not in dropped],
+            "already_running": [s.name for s in m.strategies if s.space_id not in dropped],
         }
         team = [c for c in self._assemble(m.team) if self._within_budget(c)]
         vetoes, summary, by = judge(
@@ -854,7 +949,7 @@ class MissionKeeper:
         if not kept:
             return []
         self._tell(m.id, report, 0.95, "Working out sizes and odds")
-        staying = [s for s in m.sleeves if s.space_id not in dropped]
+        staying = [s for s in m.strategies if s.space_id not in dropped]
         share = {s.space_id: self.desk.get(s.space_id).value() / m.value for s in staying}
         tracks: list[Track] = []
         held: list[float] = []
@@ -914,7 +1009,7 @@ class MissionKeeper:
             for sleeve in m.sleeves:
                 if sleeve.space_id in dropped:
                     self.desk.liquidate(sleeve.space_id, "Did much worse than its backtest")
-            taken = {s.market for s in m.sleeves if s.space_id not in dropped}
+            taken = {s.market for s in m.strategies if s.space_id not in dropped}
             m.plan = [p for p in plan if p.market not in taken]
             wait = CADENCE if cycle.markets or len(taken) == len(m.markets) else RETRY
             m.next_cycle_at, m.next_trigger = now + wait, "schedule"
@@ -954,8 +1049,12 @@ def _plain_decision(cycle: Cycle, plan: list[Planned], m: Mission) -> str:
     if cycle.vetoed:
         return "The strategies that passed were vetoed, so nothing new was funded."
     if not cycle.markets:
-        return "Nothing needed changing." if m.sleeves else "No market could be tested."
+        return "Nothing needed changing." if m.strategies else "No market could be tested."
     return (
         f"None of {sum(r.tried for r in cycle.markets)} ideas was good enough to trust with money. "
-        "Staying in cash is better than a bad bet."
+        + (
+            "The money stays in the core holding."
+            if core.wanted(m)
+            else "Staying in cash is better than a bad bet."
+        )
     )

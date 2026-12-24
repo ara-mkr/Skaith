@@ -18,6 +18,7 @@ from helix.research.spec import (
     Rotation,
     Rules,
     StrategySpec,
+    TrendSwitch,
 )
 
 Array = npt.NDArray[np.float64]
@@ -102,6 +103,8 @@ class SpecStrategy:
                 add(c)
         elif isinstance(sig, Rotation):
             need.append(max(m.lookback for m in sig.scores) + sig.skip + 1)
+        elif isinstance(sig, TrendSwitch):
+            need.append(sig.window + 2)
         elif isinstance(sig, LearnedRank):
             need.append(sig.train_bars + sig.horizon + 253)
         if spec.regime:
@@ -146,6 +149,15 @@ class SpecStrategy:
 
         if isinstance(sig, Allocation):
             return live, {s: "always held" for s in live}
+
+        if isinstance(sig, TrendSwitch):
+            hold, refuge = spec.universe
+            line = view.feature("sma", sig.window, as_of=now)[pos[hold]]
+            if not np.isfinite(line):
+                return [], {}
+            up = bool(price[pos[hold]] > line)
+            why = f"{hold} is {'above' if up else 'below'} its {sig.window}-day average"
+            return [s for s in live if s == (hold if up else refuge)], {hold: why, refuge: why}
 
         if isinstance(sig, Rules):
             enter = np.logical_and.reduce([self._holds(view, c, now) for c in sig.entry])
