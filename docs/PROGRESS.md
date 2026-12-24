@@ -165,8 +165,9 @@ Built after phase 4, on `feat/redesign-leftovers`:
   not offer it.
 - Mac only: a badge on the Dock icon, and an optional menu bar item with today's change in percent. Sounds are optional everywhere.
 - After ten minutes or more without the clock being looked at, the app fetches everything again and says what happened meanwhile.
-- `web/lib/changes.ts` holds a few lines for each version, shown once after an update. The lines for 1.2.0 are there; the version
-  number itself is raised when the release is made.
+- `web/lib/changes.ts` holds a few lines for each version, shown once after an update. A test fails when
+  the version being built has none. Someone counts as updating when the app already holds work, since 1.1.0 left nothing behind to
+  compare with. `docs/releases/` holds the longer notes for the release page.
 
 Still not built:
 - `Undo` for anything beyond renaming and pausing. Selling, closing and removing ask first instead.
