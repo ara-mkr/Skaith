@@ -165,7 +165,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       </div>
       <ContextMenu />
       <RenameSpace />
-      <Changes version={data?.version} />
+      <Changes data={data} />
       {open === "shortcuts" && <ShortcutSheet onClose={close} />}
       {open === "palette" && <Palette onClose={close} />}
       {open === "new-space" && <NewAiSpace onClose={close} />}
