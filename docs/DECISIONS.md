@@ -386,4 +386,12 @@
 - **Done:** the README, the app and the website say so where they describe the rule. The rule is not changed on this evidence.
 - **Month end:** the app checks the rule on the first trading day of a month. Earlier entries and studies say "month end". That day alone made 30 points of
   difference in 2020.
-- **Open, for the user:** what unused money does by default. Until then new AI spaces still start with the rule, and it can be turned off.
+
+## 2026-12-24 — Unused money holds US stocks
+- **Decision (the user's):** in new AI spaces, money that no strategy uses holds SPY all the time. Half of it in the Careful style. Cash stays a choice.
+- **Why:** the switching rule failed its final test. Holding is not a better forecast. It is the market, so a strategy now has to add to the market.
+- **No stop of its own:** the old holding sold itself after a 40% fall. SPY has fallen 55%, and selling late was what the rule did badly. The space's own
+  floor still closes it.
+- **Kept:** spaces started with the rule (`idle_money: "core"`) go on with it, and spaces from before it stay in cash. The live test runs on frozen code.
+- **Known limit:** a strategy's own loss limit looks at everything in its space, also the stocks that hold its unused money. In a deep fall of the market a
+  strategy can be dropped for that alone. Its money then goes back into stocks.

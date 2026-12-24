@@ -12,7 +12,9 @@ from helix.spaces.desk import DESK_LIMITS, EquityPoint, SpaceLimits
 MarketId = Literal["crypto", "cross_asset", "sectors", "us_index"]
 StyleId = Literal["careful", "balanced", "bold"]
 Trigger = Literal["start", "schedule", "stop", "asked"]
-IdleMoney = Literal["core", "cash"]
+# "stocks" holds SPY. "core" is the older rule that switched between SPY and IEF and failed its
+# final test. Spaces that were started with it keep it.
+IdleMoney = Literal["stocks", "core", "cash"]
 ALL_MARKETS: list[MarketId] = ["crypto", "cross_asset", "sectors", "us_index"]
 # A pot may go into one symbol in one order, so it cannot start above the largest order.
 MAX_CAPITAL = DESK_LIMITS.max_order_notional
@@ -64,7 +66,7 @@ class NewMission(BaseModel):
     )
     team: Team = Field(default_factory=Team)
     idle_money: IdleMoney = Field(
-        default="core", description="Where money goes that no strategy is using"
+        default="stocks", description="Where money goes that no strategy is using"
     )
 
     @model_validator(mode="after")

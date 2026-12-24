@@ -61,8 +61,8 @@ because of an account billing problem, so the Linux and Windows builds have not 
 - **Making the core rule lag less** (`studies/core_rule/README.md`): the best of five changes looked good on old US prices and failed its one test on 21
   countries. The rule is unchanged. It did well there itself, but is still unproven.
 - **The core rule failed its final test** (`studies/final_test/README.md`): 5.5% a year from 2019 to 2026 against 16.1% for SPY, with the same worst fall.
-  The user opened the sealed prices on 24 December 2026. **Open:** the user decides what unused money does by default. The bar for strategies compares
-  them with this rule and must follow that decision.
+  The user opened the sealed prices on 24 December 2026. The user then chose to hold US stocks instead,
+  which is the default for new AI spaces. A strategy must add to SPY to get money. Older spaces keep the rule.
 - No other sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining

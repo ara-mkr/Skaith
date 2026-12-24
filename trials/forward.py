@@ -62,7 +62,7 @@ if os.environ.get("FORWARD_SET") == "more":  # its own folder, start day and con
     }  # type: ignore[misc]
     SPACES["no-ai-balanced"] = ("app", "balanced", None, None)
     HOLDERS = {"hold-spy": "SPY"}
-IDLE: dict[str, str] = {}  # what unused money does; the app's default is the core holding
+IDLE: dict[str, str] = {}  # what unused money does; the app's own default otherwise
 if os.environ.get("FORWARD_SET") == "core":  # idle money at work; rules in studies/idle_money
     SPACES = {
         "core-balanced": ("app", "balanced", None, None),
@@ -70,7 +70,7 @@ if os.environ.get("FORWARD_SET") == "core":  # idle money at work; rules in stud
         "core-chatgpt": ("app", "balanced", GPT, None),
         "cash-balanced": ("app", "balanced", None, None),
     }
-    IDLE = {"cash-balanced": "cash"}
+    IDLE = {**dict.fromkeys(SPACES, "core"), "cash-balanced": "cash"}
     HOLDERS = {"hold-spy": "SPY", "core-alone": "core"}
 CAPITAL = 1000.0
 TICK_SECONDS = 60.0

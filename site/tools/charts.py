@@ -84,7 +84,7 @@ def bars(rows, top, y=0):
 
 
 def final():
-    names = (("Rule for unused money", "g"), ("Just holding", "w"))
+    names = (("The old rule", "g"), ("Just holding", "w"))
     part = ""
     for title, key, top, d in (("Growth a year", "grew", 0.2, 1), ("Worst fall", "fell", 0.6, 0)):
         rows = [(n, pct(v, d), v, c) for (n, c), v in zip(names, FINAL[key], strict=True)]
@@ -93,7 +93,7 @@ def final():
 
 
 def current():
-    names = (("Current version", "g"), ("First version", "s"), ("Just holding", "w"))
+    names = (("Second version", "g"), ("First version", "s"), ("Just holding", "w"))
     part = ""
     for title, key, who, top, d in (("Growth a year", "grew", names, 0.14, 1), ("The same without 2008", "no2008", (names[0], names[2]), 0.14, 1), ("Worst fall, all spaces averaged", "fell", names, 0.6, 0)):
         rows = [(n, pct(v, d), v, c) for (n, c), v in zip(who, CURRENT[key], strict=True)]
