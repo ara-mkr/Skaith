@@ -158,6 +158,9 @@ class Space(BaseModel):
         default=None, description="The rule for money that the strategy leaves uninvested"
     )
     idle_state: dict[str, Any] = Field(default_factory=dict)
+    idle_bar: datetime | None = Field(
+        default=None, description="Newest bar the idle rule saw, when it keeps its own calendar"
+    )
     own_growth: float = Field(
         default=1.0, description="What the strategy's own picks made, without the idle money"
     )
@@ -364,7 +367,7 @@ class PaperDesk:
                     space.strategy_state, space.idle_state = {}, {}
                     space.notified_return = space.value() / space.capital - 1
                 space.status, space.status_reason = "running", ""
-                space.last_bar = None  # decide again on the next tick
+                space.last_bar = space.idle_bar = None  # decide again on the next tick
                 space.log(now, "info", "Running")
                 self._save(space)
             return space.model_copy(deep=True)
@@ -508,14 +511,24 @@ class PaperDesk:
         # Slow network calls happen before taking the lock, so the UI never waits on a vendor.
         extra = space.idle.symbols() if space.idle else []
         bars, _ = self.history.panel(list(dict.fromkeys([*space.spec.symbols(), *extra])))
-        newest: datetime = bars["event_time"].max()  # type: ignore[assignment]
+        # Coins trade every day and stocks do not, so each side then reads its own calendar.
+        apart = space.idle is not None and space.idle.crypto != space.spec.crypto
+        own = bars.filter(bars["symbol"].is_in(space.spec.symbols())) if apart else bars
+        newest: datetime = own["event_time"].max()  # type: ignore[assignment]
         wanted = {*space.holdings, *(o.symbol for o in space.orders), space.spec.benchmark}
         quotes = {s: q for s in wanted if (q := self._fresh_quote(s, now)) is not None}
         last = {s: _last_price(space, s, bars) for s in quotes}
         news = {s: self.actions_of(s, now, q.price, last[s]) for s, q in quotes.items()}
         panel = None
         if space.status == "running" and (space.last_bar is None or newest > space.last_bar):
-            panel = prepare_panel(bars, make_config(space.spec))
+            panel = prepare_panel(own, make_config(space.spec))
+        idle_panel = None
+        if apart and space.idle and space.status == "running":
+            other = bars.filter(bars["symbol"].is_in(extra))
+            latest: datetime = other["event_time"].max()  # type: ignore[assignment]
+            if panel is not None or space.idle_bar is None or latest > space.idle_bar:
+                idle_panel = prepare_panel(other, make_config(space.idle))
+        due = panel is not None or idle_panel is not None
 
         with self._lock:
             space = self._own(space_id)
@@ -525,8 +538,8 @@ class PaperDesk:
             self._mark(space, quotes, bars, now)
             self._check_breakers(space, now)
             self._fill_orders(space, quotes, now)
-            if panel is not None and space.status == "running" and not self.kill_switch.is_halted():
-                self._decide(space, panel, now)
+            if due and space.status == "running" and not self.kill_switch.is_halted():
+                self._decide(space, panel, now, idle_panel)
             self._record_equity(space, now)
             self._notify_move(space)
             self._save(space)
@@ -745,9 +758,13 @@ class PaperDesk:
             if not any(o.symbol == s and o.side == "sell" for o in working)
         ]
 
-    def _decide(self, space: Space, panel: Any, now: datetime) -> None:
-        """Run the strategy over every bar closed since the last look, then queue trades."""
-        times: list[datetime] = panel.timestamps
+    def _decide(self, space: Space, panel: Any, now: datetime, idle_panel: Any = None) -> None:
+        """Run the strategy over every bar closed since the last look, then queue trades.
+
+        `idle_panel` is given when the idle rule keeps another calendar. `panel` is then None on
+        occasions when only the idle rule has a new bar.
+        """
+        times: list[datetime] = panel.timestamps if panel is not None else []
         first = space.last_bar is None
         strategy = SpecStrategy(space.spec)
         if space.strategy_state:
@@ -772,16 +789,26 @@ class PaperDesk:
             if idle and not first:
                 space.own_growth *= 1 + _moved(panel, i, strategy.state.targets)
             decision = strategy.decide(view, at, force_review=first)
-            spare = idle.decide(view, at, force_review=first) if idle else None
+            if idle and idle_panel is None:
+                spare = idle.decide(view, at, force_review=first)
+        if idle and idle_panel is not None:
+            spare = self._decide_idle(space, idle, idle_panel)
+            if decision is None:  # nothing new for the strategy, so it wants what it wanted
+                decision = Decision(dict(strategy.state.targets), {}, rebalanced=False)
         if decision is None:
             return
-        space.last_bar = times[-1]
+        space.last_bar = times[-1] if times else space.last_bar
         space.strategy_state = strategy.state.to_dict()
         if idle and spare:
             space.idle_state = idle.state.to_dict()
             decision = _fill_up(decision, spare)
 
-        closes = {s: float(panel._fill("closes")[-1, i]) for s, i in panel.sym_to_idx.items()}
+        closes = {
+            s: float(p._fill("closes")[-1, i])
+            for p in (panel, idle_panel)
+            if p is not None
+            for s, i in p.sym_to_idx.items()
+        }
         for s in decision.targets:
             if s not in space.holdings:  # nobody kept its price up to date since the last sale
                 space.prices[s] = closes[s]
@@ -810,16 +837,29 @@ class PaperDesk:
             )
         space.orders = [o for o in space.orders if o.submitted] + plan
         book = ", ".join(f"{s} {w:.0%}" for s, w in sorted(decision.targets.items())) or "all cash"
-        space.log(now, "decision", f"{times[-1]:%d %b} close: target {book}")
+        bar = max(t for t in (space.last_bar, space.idle_bar) if t is not None)
+        space.log(now, "decision", f"{bar:%d %b} close: target {book}")
         self._record(
             "decision",
             space,
             {
-                "bar": times[-1].isoformat(),
+                "bar": bar.isoformat(),
                 "targets": {s: round(w, 4) for s, w in decision.targets.items()},
                 "orders": len(plan),
             },
         )
+
+    def _decide_idle(self, space: Space, idle: SpecStrategy, panel: Any) -> Decision:
+        """The idle rule on its own calendar. Between its bars it wants what it wanted before."""
+        times: list[datetime] = panel.timestamps
+        seen = space.idle_bar
+        unseen = [len(times) - 1] if seen is None else [i for i, t in enumerate(times) if t > seen]
+        out = Decision(dict(idle.state.targets), {}, rebalanced=False)
+        for i in unseen:
+            view, at = view_at(panel, i)
+            out = idle.decide(view, at, force_review=seen is None)
+        space.idle_bar = times[-1]
+        return out
 
     def _fill_orders(self, space: Space, quotes: dict[str, Quote], now: datetime) -> None:
         halted = self.kill_switch.is_halted()
@@ -849,6 +889,10 @@ class PaperDesk:
                 # An overnight gap can make the planned size unaffordable; trim before judging it.
                 # The hair less keeps rounding from pushing it over the largest order.
                 affordable = max(space.cash, 0.0) / quote.price * (1 - 1e-12)
+                if order.quantity > affordable * 1.02 and _sale_is_coming(space, waiting):
+                    order.note = "Waiting for a sale to pay for it"
+                    waiting.append(order)
+                    continue
                 order.quantity = min(order.quantity, affordable)
                 if order.quantity * quote.price < 1.0:
                     space.log(now, "warning", f"{order.symbol} buy skipped: no cash left")
@@ -1225,6 +1269,13 @@ def _like_a_split(change: float) -> bool:
     """Is a new price over an old one close to a usual split, or to a reverse split?"""
     shares = max(change, 1 / change) if change > 0 else 0.0
     return any(abs(shares / ratio - 1) <= _SPLIT_TOLERANCE for ratio in _SPLIT_RATIOS)
+
+
+def _sale_is_coming(space: Space, waiting: list[PendingOrder]) -> bool:
+    """A coin signal can come at a weekend, when the stocks that pay for it cannot be sold yet."""
+    if space.idle is None or space.idle.crypto == space.spec.crypto:
+        return False
+    return any(o.side == "sell" for o in waiting)
 
 
 def _moved(panel: Any, i: int, weights: dict[str, float]) -> float:
