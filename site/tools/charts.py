@@ -18,8 +18,12 @@ HINDSIGHT = [("Crypto", 0.221, 0.531), ("Stocks, bonds, gold", 0.082, 0.139), ("
 # the average space alive each day. TRIAL is c_app.json, PICKS is d_random.json and d_no_checks.json, PASSED is b_reading.json.
 TRIAL = {"app": (0.0362, -0.156), "hold": (0.1031, -0.552)}
 PICKS = [("Skaith", 0.0378, "4 of 30", "g"), ("Random picks", 0.0444, "4 of 30", "s"), ("Checks switched off", 0.0460, "7 of 30", "s"), ("Just holding", 0.1099, "", "w")]
+# studies/idle_money, step five: 19 spaces, two years each, prices up to 2018. "no2008" leaves that year out.
+CURRENT = {"grew": (0.106, 0.031, 0.086), "no2008": (0.102, 0.130), "fell": (0.18, 0.09, 0.55)}
 # Next year of ideas asked for with names and dates hidden: e_judged.json (beat holding) and e_why.json (share of money invested).
 WRITERS = [("The app, without AI", 279, 0.072, 0.475), ("ChatGPT, cheaper model", 136, 0.184, 0.789), ("ChatGPT, stronger model", 124, 0.129, 0.646)]
+# c_ai.json: five one-year spaces, each with a twin without AI.
+AI_YEARS = [("Run by ChatGPT", 0.0118, "g"), ("Without AI", 0.0257, "s"), ("Just holding", 0.1108, "w")]
 PASSED = [("Made money", 0.693, 0.682), ("Beat just holding", 0.200, 0.218)]
 
 
@@ -77,16 +81,30 @@ def bars(rows, top, y=0):
     )
 
 
+def current():
+    names = (("Current version", "g"), ("First version", "s"), ("Just holding", "w"))
+    part = ""
+    for title, key, who, top, d in (("Growth a year", "grew", names, 0.14, 1), ("The same without 2008", "no2008", (names[0], names[2]), 0.14, 1), ("Worst fall, all spaces averaged", "fell", names, 0.6, 0)):
+        rows = [(n, pct(v, d), v, c) for (n, c), v in zip(who, CURRENT[key], strict=True)]
+        part += f"<div><h4>{title}</h4>{svg(len(rows) * 58 - 16, bars(rows, top), title + ': ' + ', '.join(f'{r[0]} {r[1]}' for r in rows))}</div>"
+    return figure("19 spaces without AI, prices up to 2018", part, "Two years each, against holding SPY with dividends. These are not the same dates as the 60 spaces of the first trial, so the first version&rsquo;s figure differs. Simulated: nobody earned this.")
+
+
 def trial():
     a, b = TRIAL["app"], TRIAL["hold"]
     grew = svg(100, bars([("Skaith", pct(a[0], 1), a[0], "g"), ("Just holding", pct(b[0], 1), b[0], "w")], 0.12), f"Growth a year: Skaith {pct(a[0], 1)}, just holding {pct(b[0], 1)}")
     fell = svg(100, bars([("Skaith", pct(a[1]), -a[1], "g"), ("Just holding", pct(b[1]), -b[1], "w")], 0.6), f"Worst fall: Skaith {pct(a[1])}, just holding {pct(b[1])}")
-    return figure("60 spaces without AI, against a US stock fund", f"<div><h4>Growth a year</h4>{grew}</div><div><h4>Worst fall on the way</h4>{fell}</div>", "The average of all 60 spaces, against holding SPY with dividends. The worst single space fell 20%. The smaller fall is mostly because about 78% of the money typically sat in cash. Simulated: nobody earned this.")
+    return figure("The first version: 60 spaces without AI", f"<div><h4>Growth a year</h4>{grew}</div><div><h4>Worst fall on the way</h4>{fell}</div>", "The average of all 60 spaces, against holding SPY with dividends. The worst single space fell 20%. The smaller fall is mostly because about 78% of the money typically sat in cash. Simulated: nobody earned this.")
 
 
 def picks():
     rows = [(n, pct(g, 1), g, c) for n, g, _, c in PICKS]
     return figure("Choosing and checking added nothing we could measure", svg(222, bars(rows, 0.12), ". ".join(f"{r[0]}: {r[1]}" for r in rows)), f"Growth a year for the same 30 start dates, up to two years each. {PICKS[0][2]} Skaith runs beat holding, {PICKS[1][2]} random ones and {PICKS[2][2]} with checks off. Simulated: nobody earned this.")
+
+
+def ai_years():
+    rows = [(name, pct(v, 1), v, cls) for name, v, cls in AI_YEARS]
+    return figure("Average growth over five separate years", svg(174, bars(rows, 0.12), ". ".join(f"{r[0]} {r[1]}" for r in rows)), "Years starting November 2006, March 2012, July 2017, October 2022 and December 2025, on past prices.")
 
 
 def passed():
@@ -189,7 +207,7 @@ def sketch(kind):
 
 
 TOKENS = {
-    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "PICKS": picks, "PASSED": passed, "WRITERS": writers, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
+    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "CURRENT": current, "PICKS": picks, "PASSED": passed, "WRITERS": writers, "AI_YEARS": ai_years, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
     **{f"SKETCH_{k.upper()}": (lambda k=k: sketch(k)) for k in ("rule", "enough", "better", "luck", "life")},
     "CHECKS_SHORT": lambda: checks_passed(["costs", "alpha", "timing", "validation", "dsr", "drawdown"]),
 }
