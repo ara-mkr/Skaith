@@ -49,18 +49,26 @@ export function CoachPanel({
   voice?: ReactNode;
 }) {
   const [text, setText] = useState("");
+  const log = useRef<HTMLDivElement | null>(null);
   const end = useRef<HTMLDivElement | null>(null);
+  const seen = useRef<string | null>(null);
+  const loaded = state !== null;
   const messages = state?.messages ?? [];
   const last = messages[messages.length - 1];
   const working = last?.status === "working";
   const name = state?.name ?? "Coach";
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
-  }, [messages.length, last?.status]);
+    if (!loaded) return;
+    const now = `${messages.length} ${last?.status}`;
+    if (messages.length && log.current) log.current.scrollTop = log.current.scrollHeight;
+    // Move the page only for a reply that arrives later. On load it would hide the chart.
+    if (seen.current !== null && seen.current !== now) end.current?.scrollIntoView({ block: "nearest" });
+    seen.current = now;
+  }, [loaded, messages.length, last?.status]);
 
   return (
     <section aria-label={`${name}, your coach`} className="flex min-h-64 flex-1 flex-col border-t border-line lg:min-h-0">
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
+      <div ref={log} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 && (
           <div>
             <p className="font-semibold">{name}, trading coach</p>
