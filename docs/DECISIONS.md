@@ -395,3 +395,7 @@
 - **Kept:** spaces started with the rule (`idle_money: "core"`) go on with it, and spaces from before it stay in cash. The live test runs on frozen code.
 - **Known limit:** a strategy's own loss limit looks at everything in its space, also the stocks that hold its unused money. In a deep fall of the market a
   strategy can be dropped for that alone. Its money then goes back into stocks.
+- **Seen in two replays through 2008** (24 December 2026, a check of the machinery and not evidence for the choice): the books balanced and SPY was held
+  all the way down. The space that funded nothing ended exactly like SPY, -29.8%. The other lost 18.7% against 8.5% for SPY. Two strategies in it were
+  stopped after falls of 29% and 26% that came largely from the stocks around them, and each time those stocks were sold near a low and bought back about a day later.
+  Whether that limit should look at the strategy's own picks only is **open**, for the user, since it loosens a loss limit.
