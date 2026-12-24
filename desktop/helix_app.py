@@ -189,7 +189,10 @@ def corner(services: Any) -> tuple[str, str | None]:
     before = total["equity"] - total["day_pnl"]
     if not total["spaces"] or before <= 0:
         return badge, APP_NAME
-    return badge, f"{total['day_pnl'] / before:+.2%}".replace("-", "\u2212")
+    change = f"{total['day_pnl'] / before:+.2%}"
+    if change[1:] == "0.00%":
+        return badge, change[1:]
+    return badge, change.replace("-", "\u2212")
 
 
 def watch_corner(services: Any, show: Any) -> None:

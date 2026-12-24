@@ -124,6 +124,8 @@ def test_the_corner_shows_what_is_new_and_no_amounts(app: ModuleType) -> None:
     assert app.corner(services) == ("3", None)
     wants.menu_bar = True
     assert app.corner(services) == ("3", "\u22121.00%")
+    total.update(day_pnl=-0.01)
+    assert app.corner(services) == ("3", "0.00%")
     total.update(spaces=0, equity=0.0, day_pnl=0.0)
     services.notices.unread = lambda: 0
     assert app.corner(services) == ("", "Skaith")

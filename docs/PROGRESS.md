@@ -153,9 +153,21 @@ the sidebar takes a share of it. Use `Views` and `ActionLabel` from `components/
 
 The coach no longer scrolls the Trade page down past its chart on load. In a narrow window the page still follows a new reply.
 
-Not built, from the plan:
-- Rename a space: the engine has no way to rename one.
-- Export PDF and Copy link on a report, `Space` to preview a row, resizing, hiding and reordering columns, `Undo` in a toast.
-- The Dock badge, a menu bar item, notification sounds, the "What changed" note after an update, and the summary after sleep.
-- Skeletons are not held for 300 ms, and not every disabled button says why.
-- Desktop notifications are written by the engine and still show amounts while balances are hidden.
+Built after phase 4, on `feat/redesign-leftovers`:
+- Lists share `components/ui/data-table.tsx`. A right-click on a heading moves, hides or resets columns, headings can be dragged, and
+  their right edge resizes. The choice is kept per list. `Space` previews a row, with the columns that do not fit.
+- Spaces and AI spaces can be renamed (`PUT /spaces/{id}/name`, `/missions/{id}/name`). A job now carries the id of what it works
+  on in `subject`, because a name can change while a round is running.
+- A message can offer `Undo`: after a rename and after a pause. Real money never restarts from a message. Errors stay until dismissed.
+- "Hide balances" also covers the notifications window, messages, and the computer's own notices. The engine writes those, so the
+  page tells it (`hide_amounts`). Telegram alerts keep their amounts.
+- Reports print on white with their rules and figures, and the Mac's print dialog saves a PDF. The Linux app cannot print, so it does
+  not offer it.
+- Mac only: a badge on the Dock icon, and an optional menu bar item with today's change in percent. Sounds are optional everywhere.
+- After ten minutes or more without the clock being looked at, the app fetches everything again and says what happened meanwhile.
+- `web/lib/changes.ts` holds a few lines for each version, shown once after an update. The lines for 1.2.0 are there; the version
+  number itself is raised when the release is made.
+
+Still not built:
+- `Undo` for anything beyond renaming and pausing. Selling, closing and removing ask first instead.
+- The badge and a menu bar item on Windows and Linux.
