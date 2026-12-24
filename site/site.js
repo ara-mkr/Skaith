@@ -45,7 +45,7 @@ if (lenis) addEventListener("scroll", () => {
 }, { passive: true });
 
 /* Downloads name the visitor's system when it is one we build for. */
-const system = /Mac/.test(navigator.platform) && !navigator.maxTouchPoints ? "Mac" : /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent) ? "Linux" : "";
+const system = /Mac/.test(navigator.platform) && !navigator.maxTouchPoints ? "Mac" : /^Win/.test(navigator.platform) ? "Windows" : /Linux/.test(navigator.platform) && !/Android/.test(navigator.userAgent) ? "Linux" : "";
 if (system) $$(".get:not(.small)").forEach((a) => (a.textContent = `Download for ${system}`));
 
 /* Navigation */
