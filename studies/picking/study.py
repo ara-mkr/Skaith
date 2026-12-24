@@ -3,6 +3,7 @@
     python studies/picking/study.py check                     look-ahead and accounting, on invented prices
     python studies/picking/study.py <folder> first            core, kinds and ways of choosing, 1928 to 1959
     python studies/picking/study.py <folder> second <kinds> <way>    once, for what the first half chose
+    python studies/picking/study.py <raw prices> funds        step two, on funds from 1997 to 2018
 """
 
 from __future__ import annotations
@@ -51,8 +52,9 @@ def table(path: Path) -> tuple[np.ndarray, np.ndarray]:
 @dataclass
 class Data:
     days: np.ndarray
-    r: np.ndarray  # market first, then the 12 industries
-    bill: np.ndarray
+    r: np.ndarray  # market first, then the industries
+    bill: np.ndarray  # what unused money earns while the core is out of the market
+    refuge_cost: float = 0.0
 
     def __post_init__(self) -> None:
         self.p = np.cumprod(1 + self.r, axis=0)
@@ -68,6 +70,25 @@ def load(folder: Path) -> Data:
     if not np.array_equal(d1, d2):
         raise ValueError("The two files have different days")
     return Data(d1, np.column_stack([f[:, 0] + f[:, 3], ind]), f[:, 3])
+
+
+def funds(folder: Path, names: list[str], start: str) -> Data:
+    """Step two: real funds to the end of 2018, with the bond fund as the core's refuge."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "idle_money"))
+    import study as old
+
+    spy = old.load(folder, "SPY")
+    closes = {s: old.closes(folder, s) for s in names}
+    days = [x for x in spy["days"] if x >= start]
+    if gaps := {s: sum(x not in c for x in days) for s, c in closes.items() if any(x not in c for x in days)}:
+        print("days without a price, carried forward:", gaps)
+    p = np.array([[c.get(x, np.nan) for c in closes.values()] for x in days])
+    for i in range(1, len(p)):
+        p[i] = np.where(np.isnan(p[i]), p[i - 1], p[i])
+    r = np.vstack([np.zeros((1, len(names))), p[1:] / p[:-1] - 1])
+    at = np.isin(spy["days"], days)
+    whole = np.array([int(x.replace("-", "")) for x in days])
+    return Data(whole, np.column_stack([spy["stock"][at], r]), spy["bond"][at], 1.0)
 
 
 # Signals. Row i uses closes up to and including day i.
@@ -148,7 +169,7 @@ def wish(d: Data, kind: str, a: tuple) -> tuple[np.ndarray, np.ndarray, bool]:
         out[:, 1:] = top(-change(ind, a[0]), a[1]) * gate[:, None]
         return hold_from(out, week), week, False
     if kind == "industry_trend":
-        out[:, 1:] = above(ind, a[0]) / 12
+        out[:, 1:] = above(ind, a[0]) / ind.shape[1]
         return hold_from(out, d.month_end), d.month_end, False
     if kind == "graded_trend":
         out[:, 0] = np.mean([above(p[:, :1], w)[:, 0] for w in a[0]], axis=0)
@@ -158,15 +179,15 @@ def wish(d: Data, kind: str, a: tuple) -> tuple[np.ndarray, np.ndarray, bool]:
         out[:, 0] = d.up * np.nan_to_num(np.minimum(1.0, calm))
         return hold_from(out, d.month_end), d.month_end, True
     if kind == "dip":
-        cols = slice(0, 1) if a[1] else slice(1, 13)
+        cols = slice(0, 1) if a[1] else slice(1, None)
         x = p[:, cols]
         on = in_out(above(x, 200) & (rsi2(x) < a[0]), above(x, 5), 10)
         out[:, cols] = on / np.maximum(on.sum(axis=1, keepdims=True), 1 if a[1] else 3)
         return out, np.zeros(n, bool), False
     if kind == "breakout":
         high, low = rolling(ind, a[0], "max"), rolling(ind, a[1], "min")
-        before = lambda x: np.vstack([np.full((1, 12), np.nan), x[:-1]])  # noqa: E731
-        out[:, 1:] = in_out(ind > before(high), ind < before(low)) / 12
+        before = lambda x: np.vstack([np.full((1, ind.shape[1]), np.nan), x[:-1]])  # noqa: E731
+        out[:, 1:] = in_out(ind > before(high), ind < before(low)) / ind.shape[1]
         return out, np.zeros(n, bool), False
     if kind == "month_turn":
         # Orders go out a day early, so today's wish is about the day after tomorrow's open position.
@@ -204,6 +225,7 @@ def trade(d: Data, target: np.ndarray, review: np.ndarray, cost: float = COST) -
         held = held * (1 + d.r[i]) / (1 + gain)
         if i and changed[i - 1]:
             gain -= cost * np.abs(target[i - 1] - held).sum()
+            gain -= cost * d.refuge_cost * abs(target[i - 1].sum() - held.sum())
             held = target[i - 1]
         out[i] = gain
     return out
@@ -384,6 +406,17 @@ def check() -> None:
 def main() -> None:
     if sys.argv[1] == "check":
         check()
+        return
+    if sys.argv[2] == "funds":
+        sectors = "XLB XLE XLF XLI XLK XLP XLU XLV XLY".split()
+        countries = "EWA EWC EWD EWG EWH EWI EWJ EWK EWL EWM EWN EWO EWP EWQ EWS EWU EWW".split()
+        for name, group, start in (("sectors", sectors, "1998-12-22"), ("countries", countries, "1996-04-01")):
+            d = funds(Path(sys.argv[1]), group, start)
+            span = (int(d.days[252]), 20181231)
+            on, y = between(d, span), per_year(d.days[between(d, span)])
+            base, spy = core(d)[on], d.r[on, 0]
+            print(f"{name}, {span[0]} on. Core {growth(base, y):.2%}, worst fall {fall(base):.1%}. SPY {growth(spy, y):.2%}, {fall(spy):.1%}")
+            judge_kinds(d, span, ["breakout", "momentum"], 95)
         return
     d = load(Path(sys.argv[1]))
     print("days", d.days[0], "to", d.days[-1], len(d.days))

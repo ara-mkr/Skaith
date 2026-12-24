@@ -101,3 +101,35 @@ Files as published on 8 December 2026 (SHA-256 starts `22ddbe90` for the factors
 | `all` | +1.5% | -0.2 to +3.3 | +1.65 |
 
 **Going on, by the rules above:** the kinds `breakout` and `momentum`, and the way `steady`. Written down before the second half was run.
+
+## Result of the second half (23 December 2026, one run)
+| Kind, 1960 to 1992 | t | Edge a year | 97.5% range | At double costs | Adds? |
+|---|---|---|---|---|---|
+| `breakout` | +3.08 | +1.4% | +0.1 to +2.6 | +0.9% | **yes** |
+| `momentum` | +2.87 | +1.4% | +0.0 to +2.8 | +1.3% | **yes** |
+
+| Way of choosing, 1960 to 1992 | Average year | 95% range |
+|---|---|---|
+| **`steady`, the chosen one** | **+1.6%** | **+0.2 to +2.8** |
+| `bar` | +1.9% | +0.3 to +3.1 |
+| `high_bar` | +1.8% | +0.9 to +2.6 |
+| `kind` | +1.7% | -0.1 to +3.1 |
+| `recent` | +1.6% | +0.3 to +2.9 |
+| `best` | +1.4% | +0.2 to +2.4 |
+| `all` | +0.3% | -1.3 to +1.6 |
+
+**Verdict:** both kinds **add**, and `steady` **works**. `steady` was no better than `bar`, though: what these years show is that choosing by the
+past record against the core helps at all (every such way did, and `all` did not), not that `steady` is the best way to do it.
+
+# Step two: is the effect still alive?
+Trends and momentum were stronger before computers, and industry returns from before the 1970s look smoother than anyone could have traded. So the
+two kinds are run on funds people could really buy, against the core as the app ships it (US stocks, or IEF while they are below their average).
+
+## Fixed before the run
+- **Sectors:** the 9 US sector funds, from 1999 to 2018. **Countries:** the 17 country funds, from 1997 to 2018. Same textbook settings, one share for
+  each fund (1/9 or 1/17), 4 held for `momentum`, same costs, also charged on the bond fund.
+- Earlier studies used these prices, also for strategies much like these. This can show that an effect **died**. It cannot prove that it lives.
+- **Edge above 0 on the sectors:** the kind joins the ideas an AI space considers for US sectors, with exactly these rules. It still has to pass the bar
+  on its own past to get money.
+- **Edge at or below 0 on the sectors:** the kind is reported as faded. It gets no place in the app because of this study.
+- The countries are reported and decide nothing.
