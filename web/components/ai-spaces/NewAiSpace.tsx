@@ -21,6 +21,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
   const [style, setStyle] = useState<StyleId>("balanced");
   const [floor, setFloor] = useState("10");
   const [markets, setMarkets] = useState<Market[]>(["crypto", "cross_asset", "sectors", "us_index"]);
+  const [useCore, setUseCore] = useState(true);
   const [lead, setLead] = useState<ModelRef | null>(null);
   const [partner, setPartner] = useState<ModelRef | null>(null);
   const [pair, setPair] = useState(false);
@@ -39,6 +40,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
         style,
         floor: Number(floor) / 100,
         markets,
+        idle_money: useCore ? "core" : "cash",
         team: { lead, partner: pair ? partner : null },
       });
       router.push(`/ai-space?id=${made.id}`);
@@ -130,6 +132,21 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </fieldset>
+
+        {markets.some((m) => m !== "crypto") && (
+          <fieldset>
+            <legend className="mb-2 font-semibold">Unused money</legend>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" className="size-4 accent-(--ink)" checked={useCore} onChange={(e) => setUseCore(e.target.checked)} />
+              Hold US stocks or bonds with money that no strategy is using
+            </label>
+            <p className="mt-1 max-w-[62ch] text-body text-muted">
+              {useCore
+                ? "US stocks (SPY) while they are above their 200-day average, otherwise US government bonds (IEF). A strategy only gets money if its past adds to this."
+                : "It stays in cash and earns nothing."}
+            </p>
+          </fieldset>
+        )}
 
         <ErrorNote>{error}</ErrorNote>
         <div className="flex justify-end gap-2">

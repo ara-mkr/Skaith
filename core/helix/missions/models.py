@@ -12,6 +12,7 @@ from helix.spaces.desk import DESK_LIMITS, EquityPoint, SpaceLimits
 MarketId = Literal["crypto", "cross_asset", "sectors", "us_index"]
 StyleId = Literal["careful", "balanced", "bold"]
 Trigger = Literal["start", "schedule", "stop", "asked"]
+IdleMoney = Literal["core", "cash"]
 ALL_MARKETS: list[MarketId] = ["crypto", "cross_asset", "sectors", "us_index"]
 # A pot may go into one symbol in one order, so it cannot start above the largest order.
 MAX_CAPITAL = DESK_LIMITS.max_order_notional
@@ -62,6 +63,9 @@ class NewMission(BaseModel):
         default=0.10, ge=0.05, le=0.90, description="Shut down at this share of the start"
     )
     team: Team = Field(default_factory=Team)
+    idle_money: IdleMoney = Field(
+        default="core", description="Where money goes that no strategy is using"
+    )
 
     @model_validator(mode="after")
     def _tidy(self) -> NewMission:
@@ -147,7 +151,7 @@ class Sleeve(BaseModel):
     """A running strategy: one ordinary space, funded from the pot."""
 
     space_id: str
-    market: MarketId
+    market: MarketId | Literal["core"]
     name: str
     author: str
     run_id: str
@@ -197,6 +201,8 @@ class Mission(BaseModel):
     style: StyleId
     markets: list[MarketId]
     team: Team
+    idle_money: IdleMoney = "cash"  # what spaces from before the core holding keep doing
+    core_rests_until: datetime | None = None
     created_at: datetime
     ended_at: datetime | None = None
     end_reason: str = ""
@@ -218,6 +224,15 @@ class Mission(BaseModel):
     ai_cost: float = 0.0
     notified_return: float = 0.0
     milestones: int = 0
+
+    @property
+    def strategies(self) -> list[Sleeve]:
+        """Everything that is running except the core holding."""
+        return [s for s in self.sleeves if s.market != "core"]
+
+    @property
+    def core(self) -> Sleeve | None:
+        return next((s for s in self.sleeves if s.market == "core"), None)
 
     @property
     def floor_value(self) -> float:

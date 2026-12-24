@@ -9,6 +9,9 @@ export const MARKET_NAMES: Record<Market, string> = {
   us_index: "US index funds",
 };
 
+/** Where a running part of a space belongs. The core holding is not in a market: it is the money left over. */
+export const sleeveMarket = (market: Market | "core") => (market === "core" ? "Unused money" : MARKET_NAMES[market]);
+
 export const STYLES: { id: StyleId; label: string; note: string }[] = [
   { id: "careful", label: "Careful", note: "Small swings. Drops a strategy after a 15% fall." },
   { id: "balanced", label: "Balanced", note: "Medium swings. Drops a strategy after a 25% fall." },
