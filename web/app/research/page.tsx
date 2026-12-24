@@ -8,7 +8,7 @@ import { SearchDialog } from "@/components/research/SearchDialog";
 import { SearchesTable } from "@/components/research/SearchesTable";
 import { StrategyDetails } from "@/components/research/StrategyDetails";
 import { StrategyTable } from "@/components/research/StrategyTable";
-import { Button, Empty, ErrorNote, Find, JobBar, Loading, Page, PaneBar, Tabs } from "@/components/ui";
+import { ActionLabel, Button, Empty, ErrorNote, Find, JobBar, Loading, Page, PaneBar, Views } from "@/components/ui";
 import { api, post, type CatalogItem, type Job, type Report, type RunRow, type SearchRow, type Spec } from "@/lib/api";
 import { run, useCommand } from "@/lib/commands";
 import { useApi, useJob } from "@/lib/hooks";
@@ -20,14 +20,6 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "reports", label: "Reports" },
   { id: "searches", label: "Searches" },
 ];
-
-/** The whole label where there is room for it, and only its verb in a narrow window. */
-const Label = ({ verb, rest }: { verb: string; rest: string }) => (
-  <span>
-    {verb}
-    <span className="hidden min-[1000px]:inline"> {rest}</span>…
-  </span>
-);
 
 export default function ResearchPage() {
   const router = useRouter();
@@ -100,13 +92,13 @@ export default function ResearchPage() {
     <Page
       title="Research"
       help="Published ideas come with their textbook settings, and every test is kept, including the bad ones. Hiding failures is how people fool themselves."
-      views={<Tabs label="Show" value={view} options={VIEWS} onChange={setView} />}
+      views={<Views label="Show" value={view} options={VIEWS} onChange={setView} />}
       flush
       actions={
         <>
-          {search(<Label verb="Search" rest="for a strategy" />)}
+          {search(<ActionLabel verb="Search" rest="for a strategy" more />)}
           <Button small look="primary" disabled={!build} onClick={() => build?.()} aria-label="Build a strategy" title="Build a strategy…  ⌘N">
-            <Label verb="Build" rest="a strategy" />
+            <ActionLabel verb="Build" rest="a strategy" more />
           </Button>
         </>
       }

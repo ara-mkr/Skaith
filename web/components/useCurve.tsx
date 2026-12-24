@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Tabs } from "@/components/ui";
+import { Views } from "@/components/ui";
 import type { MoneyPoint } from "@/lib/api";
 import { useLayout } from "@/lib/layout";
 
@@ -33,6 +33,6 @@ export function useCurve(curve: MoneyPoint[] | undefined, name: string) {
     points,
     cursor,
     then: at === null ? null : (points[at] ?? null),
-    ranges: <Tabs label="Time shown" value={range.id} onChange={setRange} options={RANGES} />,
+    ranges: <Views label="Time shown" value={range.id} onChange={setRange} options={RANGES} />,
   };
 }

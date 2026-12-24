@@ -110,13 +110,13 @@ function Frame({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-0 flex-1">
           <Sidebar key={`side ${veiled}`} data={data} small={small} onBar={onBar} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <header onMouseDown={onBar} className={cn("flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
+            <header onMouseDown={onBar} className={cn("@container/bar flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
               <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ${mod}\\`} className={tool}>
                 <PanelLeft className="size-4" aria-hidden />
               </button>
-              <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-4" />
+              <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-4 @max-[860px]/bar:gap-3" />
               <div className="flex shrink-0 items-center gap-2 border-l border-line pl-3">
-                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold min-[1200px]:inline">{money(data.equity)}</span>}
+                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold @min-[1120px]/bar:inline">{money(data.equity)}</span>}
                 <span className={cn("rounded-full px-2 text-meta leading-5 font-medium", live ? "bg-warn/15 text-warn" : "bg-raised text-soft")}>{live ? "Real money" : "Paper"}</span>
                 <button
                   type="button"
@@ -126,7 +126,7 @@ function Frame({ children }: { children: React.ReactNode }) {
                   className="flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-muted hover:bg-raised hover:text-ink"
                 >
                   <SearchIcon className="size-4" aria-hidden />
-                  <kbd className="font-sans text-meta">{mod}K</kbd>
+                  <kbd className="font-sans text-meta @max-[860px]/bar:hidden">{mod}K</kbd>
                 </button>
                 <button type="button" onClick={() => run("notices")} className={cn(tool, "relative")} aria-label={data?.unread ? `Notifications, ${data.unread} new` : "Notifications"} title="Notifications">
                   <Bell className="size-4" aria-hidden />
@@ -135,7 +135,7 @@ function Frame({ children }: { children: React.ReactNode }) {
                 <Button small look={data?.halted ? "destroy" : "danger"} onClick={() => run("stop")} title={`Stop all trading…  ⇧${mod}.`}>
                   <OctagonX className="size-4" aria-hidden />
                   {data?.halted ? "Stopped" : "Stop"}
-                  {!data?.halted && <span className="-ml-1 hidden min-[1200px]:inline">trading</span>}
+                  {!data?.halted && <span className="-ml-1 hidden @min-[1120px]/bar:inline">trading</span>}
                 </Button>
               </div>
             </header>

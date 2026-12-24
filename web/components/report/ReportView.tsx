@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { MonthGrid, RangeStrip, YearBars } from "@/components/charts";
 import { FundDialog } from "@/components/FundDialog";
 import { Rules } from "@/components/Rules";
-import { Block, Button, Facts, GradeMark, Page, Section, buttonClass, table } from "@/components/ui";
+import { ActionLabel, Block, Button, Facts, GradeMark, Page, Section, buttonClass, table } from "@/components/ui";
 import { type Report } from "@/lib/api";
 import { cn, day, dollars as money, dollarChange as moneyChange, pct, pctChange, price, ratio, tone } from "@/lib/format";
 import { StatRows } from "./StatRows";
@@ -39,11 +39,11 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
       views={scrolled && <GradeMark grade={report.verdict.grade} />}
       actions={
         <>
-          <Link className={buttonClass("plain", true)} href={`/copilot?run=${report.id}`}>
-            Ask about this
+          <Link className={buttonClass("plain", true)} href={`/copilot?run=${report.id}`} aria-label="Ask about this">
+            <ActionLabel verb="Ask" rest="about this" />
           </Link>
-          <Button small look="primary" onClick={() => setDialog("fund")}>
-            Start a space…
+          <Button small look="primary" onClick={() => setDialog("fund")} aria-label="Start a space">
+            <ActionLabel verb="Start" rest="a space" more />
           </Button>
         </>
       }
