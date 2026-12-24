@@ -48,3 +48,19 @@ none, the study ends.
 Book values were not all public on the day. Costs are a guess, and were higher in earlier decades.
 
 Whatever comes out is added below, good or bad.
+
+## Result of the first half (24 December 2026)
+Files as published in December 2026 (SHA-256 of the US files starts `c1c0a2ed`, `5fe6dc4e`, `3e998f9a`; abroad `c35a327a`, `fdb422c4`, `8347e062`,
+`1a332cb1`). US, July 1963 to December 1992. The market grew 10.7% a year, with a worst fall of 46.4%.
+
+| Candidate | Growth a year | Lead | t | At double costs | Worst fall |
+|---|---|---|---|---|---|
+| `cheap` | 15.3% | +4.6 | 3.35 | +4.3 | 33.2% |
+| `profitable` | 11.6% | +0.9 | 1.61 | +0.6 | 48.2% |
+| `rising` | 14.6% | +4.0 | 3.33 | +2.6 | 41.6% |
+| `cheap+profitable` | 13.5% | +2.9 | 4.63 | +2.5 | 39.1% |
+| `cheap+rising` | 15.1% | +4.4 | 4.87 | +3.6 | 35.5% |
+| `profitable+rising` | 13.1% | +2.5 | 3.38 | +1.6 | 45.0% |
+| **`all three`** | **14.0%** | **+3.3** | **5.43** | **+2.6** | **39.9%** |
+
+`all three` goes on. Written down before the later years and the other countries were run.
