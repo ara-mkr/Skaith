@@ -233,7 +233,8 @@ export function DataTable<T>({
             }}
             tabIndex={-1}
             data-autofocus
-            className="outline-none"
+            // The dialog around it already shows where the keyboard is.
+            style={{ outline: "none" }}
           >
             <Facts rows={ordered.slice(1).map((c) => [c.label, <span key={c.id}>{c.cell(looked)}</span>])} />
             <p className="mt-4 text-meta text-muted">{onOpen ? "↩ opens it. " : ""}↑ and ↓ show the next one. Space closes this.</p>

@@ -258,7 +258,15 @@ summary {
     display: none;
   }
   svg,
-  tr {
+  tr,
+  li {
     break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  th {
+    box-shadow: none !important;
   }
 }
