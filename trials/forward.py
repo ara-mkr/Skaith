@@ -72,6 +72,14 @@ if os.environ.get("FORWARD_SET") == "core":  # idle money at work; rules in stud
     }
     IDLE = {**dict.fromkeys(SPACES, "core"), "cash-balanced": "cash"}
     HOLDERS = {"hold-spy": "SPY", "core-alone": "core"}
+if os.environ.get("FORWARD_SET") == "stocks":  # rules in studies/forward_stocks
+    SPACES = {
+        "stocks-no-ai": ("app", "balanced", None, None),
+        "stocks-random": ("random", "balanced", None, None),
+        "stocks-chatgpt": ("app", "balanced", GPT, None),
+    }
+    IDLE = dict.fromkeys(SPACES, "stocks")
+    HOLDERS = {"hold-spy": "SPY"}
 CAPITAL = 1000.0
 TICK_SECONDS = 60.0
 log = logging.getLogger("trial.forward")
