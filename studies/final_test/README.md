@@ -42,3 +42,37 @@ and cash below it. The core rule itself, with bonds and month-end reviews, was n
 known, to whoever wrote these rules too.
 
 Whatever comes out is added below, good or bad.
+
+## Result (24 December 2026, one run): does not work
+2 January 2019 to 18 December 2026. The full output is in `result.txt`.
+
+| | Rule, as the app runs it | Rule, the study's calculation | Holding SPY |
+|---|---|---|---|
+| Growth a year | **5.5%** | 8.6% | **16.1%** |
+| $1,000 became | $1,530 | $1,930 | $3,270 |
+| Worst fall | 33.7% | 31.1% | 33.7% |
+| Sharpe | 0.24 | 0.47 | 0.72 |
+| Growth, 95% range against SPY | -18.1 to -4.0 points | -15.1 to +1.0 | |
+| Periods ahead of SPY | 0 of 4 | 1 of 4 | |
+
+| Period | App | Study | SPY |
+|---|---|---|---|
+| Rise to 19 February 2020 | +14.3% | +13.5% | +37.9% |
+| Crash and recovery to the end of 2021 | +15.6% | +51.8% | +44.9% |
+| 2022 | -26.8% | -28.1% | -18.2% |
+| 2023 on | +57.8% | +56.1% | +100.1% |
+
+**Verdict: "Does not work"** in both calculations. It gave up most of the market's growth and did not protect. As the app runs it, even the 95% range
+of the difference in growth is wholly below 0.
+
+**Where it went wrong**
+- **2022.** Stocks and bonds fell together, so the refuge lost money too. This was the known weakness, and it happened.
+- **Quick rebounds.** It switched 16 times in eight years and often sold after a fall and came back after the rise.
+- **One day decided 2020.** The app looks at the average on the *first* trading day of a month, the study on the *last*. SPY closed below it on 28 February
+  2020 and above it on 2 March. The study's version left before the crash and made 24.0% that year. The app's stayed in and lost 5.6%. The rules above
+  say "at each month end", which was not exact for the app. A rule whose result hangs on one day is not a dependable one.
+
+**What follows,** as fixed above: the README, the app and the website say so. The rule is not repaired on these prices. What unused money does by default
+is the user's decision. The bar for strategies compares them with this rule, so it has to be looked at again with that decision.
+
+SPY, IEF and T-bills from 2019 to 2026 are now used up as an unseen test for any rule that times US stocks against bonds.

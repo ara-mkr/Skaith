@@ -23,10 +23,26 @@ money, and shows you which ones it failed. Money that no strategy uses follows o
 
 ## Does it work?
 
-**Not proven.** The first version did clearly worse than just holding the market, and AI did not change that. The current version did
-better than the market in a replay of the past, but only because of one year, 2008. It has not been tested on prices it has never seen.
+**No, not so far.** The first version did clearly worse than just holding the market, and AI did not change that. The current version did better in a
+replay up to 2018, but the rule that holds most of its money then **failed its final test** on the years from 2019 on.
 
-### The current version
+### The final test, 2019 to 2026
+
+Money that no strategy uses is in US stocks while they are above their 200-day average, and in US government bonds while they are not. The app checks
+that once a month. We kept the prices from 2019 on sealed, fixed the pass marks, and ran the rule on them once, in December 2026.
+
+| | The rule | Holding a US stock fund (SPY) |
+|---|---|---|
+| Growth a year | 5.5% | 16.1% |
+| Worst fall | 34% | 34% |
+| $1,000 became | $1,530 | $3,270 |
+
+- **It earned far less and did not protect.** In 2022 stocks and bonds fell together, and it lost more than the fund.
+- **It hangs on single days.** In a second calculation, which checked one trading day earlier each month, it grew 8.6% a year. That is still far behind.
+- **It has not been changed since,** because a rule repaired on these years would prove nothing. It is still what a new AI space starts with, and you can
+  turn it off. See [the final test](studies/final_test/README.md).
+
+### The current version, up to 2018
 
 In the first version, most of the money sat in cash and earned nothing. Now, money that no strategy uses is in US stocks while they are
 above their 200-day average, and in US government bonds while they are not. A strategy only gets money if its past shows that it adds to
@@ -47,7 +63,7 @@ that. We replayed 19 simulated $1,000 spaces without AI, two years each, with pr
   In 21 other countries from 1976 to 1995, with bonds, it grew 18.6% and their markets 15.9%. Both gaps could be luck. See the
   [second](studies/picking/README.md) and [third study](studies/core_rule/README.md).
 
-This version has not seen prices from 2019 on. They are kept for one final test. A live test with pretend money started on 24 December 2026. The rules, every
+A live test with pretend money started on 24 December 2026. The rules, every
 result and the first failed attempt are in [the study](studies/idle_money/README.md).
 
 ### The first version, without AI

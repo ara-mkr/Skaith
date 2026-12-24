@@ -19,6 +19,8 @@ HINDSIGHT = [("Crypto", 0.221, 0.531), ("Stocks, bonds, gold", 0.082, 0.139), ("
 TRIAL = {"app": (0.0362, -0.156), "hold": (0.1031, -0.552)}
 PICKS = [("Skaith", 0.0378, "4 of 30", "g"), ("Random picks", 0.0444, "4 of 30", "s"), ("Checks switched off", 0.0460, "7 of 30", "s"), ("Just holding", 0.1099, "", "w")]
 # studies/idle_money, step five: 19 spaces, two years each, prices up to 2018. "no2008" leaves that year out.
+# studies/final_test: growth a year and worst fall, 2019 to 2026. The rule as the app runs it, then SPY.
+FINAL = {"grew": (0.055, 0.161), "fell": (0.337, 0.337)}
 CURRENT = {"grew": (0.106, 0.031, 0.086), "no2008": (0.102, 0.130), "fell": (0.18, 0.09, 0.55)}
 # Next year of ideas asked for with names and dates hidden: e_judged.json (beat holding) and e_why.json (share of money invested).
 WRITERS = [("The app, without AI", 279, 0.072, 0.475), ("ChatGPT, cheaper model", 136, 0.184, 0.789), ("ChatGPT, stronger model", 124, 0.129, 0.646)]
@@ -79,6 +81,15 @@ def bars(rows, top, y=0):
         f'<rect class="track" x="0" y="{y + k * 58 + 26}" width="100%" height="12" rx="4"/><rect class="{cls}" x="0" y="{y + k * 58 + 26}" width="{size / top * 100:.2f}%" height="12" rx="4"/>'
         for k, (name, shown, size, cls) in enumerate(rows)
     )
+
+
+def final():
+    names = (("Rule for unused money", "g"), ("Just holding", "w"))
+    part = ""
+    for title, key, top, d in (("Growth a year", "grew", 0.2, 1), ("Worst fall", "fell", 0.6, 0)):
+        rows = [(n, pct(v, d), v, c) for (n, c), v in zip(names, FINAL[key], strict=True)]
+        part += f"<div><h4>{title}</h4>{svg(100, bars(rows, top), title + ': ' + ', '.join(f'{r[0]} {r[1]}' for r in rows))}</div>"
+    return figure("Final test, January 2019 to December 2026", part, "The rule on its own, as the app runs it, against holding SPY with dividends. Run once. Simulated: nobody earned this.")
 
 
 def current():
@@ -207,7 +218,7 @@ def sketch(kind):
 
 
 TOKENS = {
-    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "CURRENT": current, "PICKS": picks, "PASSED": passed, "WRITERS": writers, "AI_YEARS": ai_years, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
+    "FUNNEL": funnel, "CHECKS": checks_passed, "HINDSIGHT": hindsight, "TRIAL": trial, "FINAL": final, "CURRENT": current, "PICKS": picks, "PASSED": passed, "WRITERS": writers, "AI_YEARS": ai_years, "AUTHORS": authors, "FAN": fan, "STYLES": styles, "SEALED": sealed,
     **{f"SKETCH_{k.upper()}": (lambda k=k: sketch(k)) for k in ("rule", "enough", "better", "luck", "life")},
     "CHECKS_SHORT": lambda: checks_passed(["costs", "alpha", "timing", "validation", "dsr", "drawdown"]),
 }

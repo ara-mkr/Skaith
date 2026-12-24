@@ -142,7 +142,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
             </label>
             <p className="mt-1 max-w-[62ch] text-body text-muted">
               {useCore
-                ? "US stocks (SPY) while they are above their 200-day average, otherwise US government bonds (IEF). A strategy only gets money if its past adds to this."
+                ? "US stocks (SPY) while they are above their 200-day average, otherwise US government bonds (IEF). From 2019 to 2026 this grew 5.5% a year in a simulation, and just holding SPY 16.1%. A strategy only gets money if its past adds to this."
                 : "It stays in cash and earns nothing."}
             </p>
           </fieldset>

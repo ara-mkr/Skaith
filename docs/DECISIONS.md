@@ -379,3 +379,11 @@
 - **The rule itself** was 2.7 points a year ahead of holding in those countries. That range includes 0, so it is still unproven.
 - **Data:** the countries before 1996 and US prices before 1993 are used up for this question. A further change needs other data, the live test, or the sealed
   prices, which are the user's decision.
+
+## 2026-12-24 — The core rule failed its final test
+- **Test:** `studies/final_test/README.md`. The user decided to open the sealed prices. The rule, the pass marks and the consequences were committed first.
+- **Result:** "Does not work". 5.5% a year from 2019 to 2026 as the app runs it, SPY 16.1%, both with a worst fall of 34%.
+- **Done:** the README, the app and the website say so where they describe the rule. The rule is not changed on this evidence.
+- **Month end:** the app checks the rule on the first trading day of a month. Earlier entries and studies say "month end". That day alone made 30 points of
+  difference in 2020.
+- **Open, for the user:** what unused money does by default. Until then new AI spaces still start with the rule, and it can be turned off.

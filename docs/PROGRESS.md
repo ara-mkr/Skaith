@@ -60,7 +60,10 @@ because of an account billing problem, so the Linux and Windows builds have not 
   The core rule itself did not beat the market in those years. The live test of 24 December runs on frozen code from before this bar.
 - **Making the core rule lag less** (`studies/core_rule/README.md`): the best of five changes looked good on old US prices and failed its one test on 21
   countries. The rule is unchanged. It did well there itself, but is still unproven.
-- No sealed data has been opened. That is the user's decision, once per strategy.
+- **The core rule failed its final test** (`studies/final_test/README.md`): 5.5% a year from 2019 to 2026 against 16.1% for SPY, with the same worst fall.
+  The user opened the sealed prices on 24 December 2026. **Open:** the user decides what unused money does by default. The bar for strategies compares
+  them with this rule and must follow that decision.
+- No other sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining
 These items require user API keys, a live VPS, Chromium, or elapsed calendar trading days:

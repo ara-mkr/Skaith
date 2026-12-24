@@ -1,6 +1,7 @@
 """The core holding: where an AI space keeps money that no strategy is using.
 
-The rule and the evidence for it are in `studies/idle_money/README.md`. What a strategy must show to
+The rule and why it was chosen are in `studies/idle_money/README.md`. It failed its final test, on
+prices from 2019 to 2026: `studies/final_test/README.md`. What a strategy must show to
 get money next to it was tested on prices from 1926 to 1992 in `studies/picking/README.md`.
 """
 
@@ -75,7 +76,7 @@ def spec(style: StyleId) -> StrategySpec:
         name=NAME,
         thesis=(
             "Holds the US stock market while its long trend is up and government bonds while it is "
-            "not. It aims to avoid the worst of long falls, not to beat every rise."
+            "not. In its final test, from 2019 to 2026, it did much worse than holding stocks."
         ),
         universe=[STOCKS, BONDS],
         benchmark=STOCKS,
