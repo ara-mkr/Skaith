@@ -203,3 +203,28 @@ This is the fourth look at these dates.
 - All 19 spaces made money. The worst single one fell 18.7% on the way. The books balanced in every run.
 
 This was the fourth look at these dates. Nothing further can be learned from them. The next evidence has to come from sealed prices or live paper.
+
+# Step six: live, on prices nobody has seen
+Pretend money on live prices, from 24 December 2026. `FORWARD_SET=core trials/forward.sh start` runs it from a frozen copy of the code in
+`~/skaith-forward-trial-core`, apart from the older live tests.
+
+## Fixed before it started
+**Six accounts of $1,000**, all started together:
+
+| Account | What it is | What it tells |
+|---|---|---|
+| `core-balanced` | The app as shipped, no AI | **The one that is judged** |
+| `cash-balanced` | The same, but unused money stays in cash | What the core adds |
+| `core-alone` | Only the core rule | What the strategies add or cost |
+| `core-chatgpt` | As shipped, ChatGPT leading | Whether the AI helps |
+| `core-bold` | As shipped, bold style | Whether the style matters |
+| `hold-spy` | Holds SPY | The market |
+
+- **Nothing is edited while it runs.** A change to the app means a new test with a new start date. This one is kept and reported.
+- **Looked at** after 30 days (23 January 2027) and 90 days (24 March 2027). Not used to pick a winner in between.
+- **Reported each time:** value, worst fall, rounds, trades, and every hour it was down (`outages.jsonl`).
+- **Judged** by the trial plan's table. 90 days can show that something is broken. It is far too short to show that something works: with SPY's
+  usual swings, a true lead of 5 points a year would need many years to stand out from luck.
+- **It allows no real money**, whatever it shows.
+
+On the start date SPY was below its 200-day average, so the core begins in bonds. If stocks jump back quickly it will miss the first part of that.

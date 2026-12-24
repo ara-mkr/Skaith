@@ -3,6 +3,7 @@
 # Everything lives in ~/skaith-forward-trial, apart from the app's own data.
 # FORWARD_SET=more trials/forward.sh start: spaces for the models added later, in their own folder, on
 # the app as it is on main that day.
+# FORWARD_SET=core trials/forward.sh start: idle money at work, with its controls.
 set -e
 home="$HOME/skaith-forward-trial${FORWARD_SET:+-$FORWARD_SET}"
 app=HEAD
