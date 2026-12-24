@@ -487,7 +487,7 @@ class MissionKeeper:
                 run_id=report.id,
                 grade=report.verdict.grade,
                 mission_id=m.id,
-                idle=core.spec(m.style) if core.wanted(m) else None,
+                idle=core.rule_for(m) if core.wanted(m) else None,
             )
             m.cash -= money
             m.sleeves.append(
@@ -514,9 +514,11 @@ class MissionKeeper:
             if space.status == "running" and now - held.opened_at >= timedelta(days=1):
                 self.desk.liquidate(held.space_id, "Adding idle money")  # bought again, larger
             return
-        money, rule = math.floor(m.cash * 100) / 100, core.spec(m.style)
+        money, rule = math.floor(m.cash * 100) / 100, core.rule_for(m)
         space = self.desk.create(
-            CreateSpace(name=f"{m.name}: {core.NAME}"[:60], capital=money, limits=core.LIMITS),
+            CreateSpace(
+                name=f"{m.name}: {core.NAME}"[:60], capital=money, limits=core.limits_for(m)
+            ),
             rule,
             mission_id=m.id,
         )
@@ -674,7 +676,7 @@ class MissionKeeper:
         }
         if core.wanted(m):
             facts["to_beat"] = {
-                "rule": core.spec(m.style).describe(),
+                "rule": core.rule_for(m).describe(),
                 "note": (
                     "Unused money already follows this rule. A strategy only gets money if its "
                     "past shows, beyond luck, that it adds return on top of it. One that is "
@@ -858,7 +860,7 @@ class MissionKeeper:
         """Why a strategy does not earn a place next to the core holding, or "" when it does."""
         if not core.wanted(m):
             return ""
-        rule = core.spec(m.style)
+        rule = core.rule_for(m)
         try:
             seen = core.edge(
                 self.lab.returns_of(spec), self.lab.returns_of(rule), idle_works=not spec.crypto

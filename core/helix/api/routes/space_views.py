@@ -9,6 +9,8 @@ from helix.spaces import Space
 
 def _space_row(svc: Services, space: Space) -> dict[str, Any]:
     value = space.value()
+    same_day = space.day == datetime.now(tz=UTC).date().isoformat()
+    fallen, lost_today = space.fallen()  # what the loss limits compare
     return {
         "id": space.id,
         "name": space.name,
@@ -24,12 +26,10 @@ def _space_row(svc: Services, space: Space) -> dict[str, Any]:
         "equity": value,
         "cash": space.cash,
         "total_return": value / space.capital - 1,
-        "day_return": (
-            value / space.day_start - 1
-            if space.day == datetime.now(tz=UTC).date().isoformat() and space.day_start
-            else 0.0
-        ),
-        "drawdown": value / space.peak - 1 if space.peak else 0.0,
+        "day_return": (value / space.day_start - 1 if same_day and space.day_start else 0.0),
+        "drawdown": fallen,
+        "limit_day": lost_today if same_day else 0.0,
+        "limits_own_trades": space.idle is not None,
         "limits": space.limits.model_dump(),
         "waiting_orders": len(space.orders),
         "holdings": [

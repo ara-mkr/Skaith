@@ -10,10 +10,10 @@ import numpy as np
 import pytest
 
 from helix.backtest.engine import prepare_panel, view_at
-from helix.data.history import HistoryStore, RawHistory
+from helix.data.history import CorporateAction, HistoryStore, RawHistory
 from helix.missions import core
 from helix.missions.keeper import CADENCE
-from helix.missions.models import Mission
+from helix.missions.models import Mission, NewMission
 from helix.research.evidence import Run, make_config
 from helix.research.spec import StrategySpec
 from helix.research.strategy import Decision, SpecStrategy
@@ -50,7 +50,7 @@ def pot(tmp_path: Path) -> Pot:
 
 def idle(pot: Pot, **kw: object) -> str:
     """A space whose first round is over and found nothing."""
-    mid = pot.open(idle_money="core", **kw)
+    mid = pot.open(**{"idle_money": "core", **kw})
     pot.keeper._finish_live(mid)
     pot.keeper._own(mid).next_cycle_at = pot.world.now + 10 * CADENCE
     return mid
@@ -152,6 +152,41 @@ def test_pause_cash_out_and_a_restart_leave_nothing_behind(pot: Pot) -> None:
     pot.keeper.cash_out(mid)
     m = settle(pot, mid)
     assert m.sleeves == [] and m.cash == pytest.approx(m.value) and m.value > 990
+
+
+def test_a_new_space_holds_stocks_and_older_ones_keep_what_they_had(pot: Pot) -> None:
+    assert NewMission(name="New").idle_money == "stocks"
+    m = pot.keeper.get(idle(pot))
+    for choice, held in (("stocks", ["SPY"]), ("core", ["SPY", "IEF"])):
+        assert core.rule_for(m.model_copy(update={"idle_money": choice})).universe == held
+
+
+@pytest.mark.parametrize(("style", "share"), [("balanced", 1.0), ("careful", 0.5)])
+def test_stocks_are_held_through_a_crash_that_the_old_rule_would_have_sold(
+    pot: Pot, style: str, share: float
+) -> None:
+    mid = idle(pot, idle_money="stocks", style=style)
+    m = settle(pot, mid)
+    assert m.core is not None
+    before = pot.world.desk.get(m.core.space_id)
+    assert set(before.holdings) == {"SPY"}
+    assert before.holdings["SPY"].quantity * 100 == pytest.approx(1000 * share, rel=0.02)
+    for price in (80.0, 60.0, 45.0):
+        pot.world.now += timedelta(days=35)
+        pot.world.tick(SPY=price)
+        pot.world.tick(pot.world.now + timedelta(minutes=30))
+        m = settle(pot, mid)
+    assert m.status == "alive" and m.core_rests_until is None and m.core is not None
+    assert set(pot.world.desk.get(m.core.space_id).holdings) == {"SPY"}
+    assert m.value == pytest.approx(1000 * (1 - share * 0.55), rel=0.08)
+
+
+def test_the_floor_still_closes_a_space_that_holds_stocks(pot: Pot) -> None:
+    mid = idle(pot, idle_money="stocks", floor=0.6)
+    settle(pot, mid)
+    pot.jump(SPY=55.0)
+    m = settle(pot, mid)
+    assert m.status == "dead" and m.sleeves == []
 
 
 def test_spaces_from_before_keep_their_cash() -> None:
@@ -298,6 +333,19 @@ def test_a_strategy_must_beat_the_core_to_get_money(tmp_path: Path) -> None:
     assert "would have cost the core holding" in said["worse"] and said["better"] == ""
 
 
+def test_with_stocks_as_the_default_a_strategy_must_beat_holding_them(tmp_path: Path) -> None:
+    """In a fall the old rule sits in bonds. Holding stocks is the lower bar there."""
+    pot = Pot(tmp_path)
+    pot.world.fetch = moving({"SPY": -0.0010, "QQQ": -0.0005, "IEF": 0.0001})
+    held = StrategySpec.model_validate(
+        HOLD.model_dump(mode="json") | {"name": "Holds QQQ", "universe": ["QQQ"]}
+    )
+    m = pot.keeper.get(pot.open(idle_money="stocks"))
+    assert pot.keeper._short_of_core(m, held) == ""
+    old = m.model_copy(update={"idle_money": "core"})
+    assert "would have cost" in pot.keeper._short_of_core(old, held)
+
+
 def test_a_coin_strategy_gets_the_core_too_unless_the_space_is_coins_only(pot: Pot) -> None:
     pot.world.price["BTC/USD"] = 100.0
     never = {"indicator": "sma", "window": 180, "multiplier": 2.0}
@@ -322,3 +370,103 @@ def test_a_coin_strategy_gets_the_core_too_unless_the_space_is_coins_only(pot: P
     m = settle(pot, only)
     child = pot.world.desk.get(m.strategies[0].space_id)
     assert child.idle is None and child.holdings == {} and child.cash == child.capital
+
+
+# A strategy's loss limit counts its own trades, not the stocks that hold its unused money.
+
+
+def half_in_qqq() -> StrategySpec:
+    body = HOLD.model_dump(mode="json")
+    return StrategySpec.model_validate(
+        body | {"name": "Half in QQQ", "universe": ["QQQ"], "sizing": {"max_gross": 0.5}}
+    )
+
+
+def busy_half(pot: Pot) -> tuple[str, str]:
+    """An AI space with one strategy: half in QQQ, and SPY with the other half."""
+    pot.world.price["QQQ"] = 100.0
+    mid = idle(pot, idle_money="stocks")
+    pot.fund(mid, pot.world.desk.lab.evaluate(half_in_qqq()))
+    pot.world.tick(pot.world.now + timedelta(days=1))  # so the day starts at these prices
+    sid = settle(pot, mid).strategies[0].space_id
+    assert set(pot.world.desk.get(sid).holdings) == {"SPY", "QQQ"}
+    return mid, sid
+
+
+def real_fall(pot: Pot, **prices: float) -> None:
+    """A fall in steps too small to look like a split."""
+    start = {s: pot.world.price[s] for s in prices}
+    for k in range(1, 9):
+        pot.world.tick(**{s: start[s] + (p - start[s]) * k / 8 for s, p in prices.items()})
+
+
+def test_a_market_fall_in_its_unused_money_does_not_stop_a_strategy(pot: Pot) -> None:
+    _, sid = busy_half(pot)
+    real_fall(pot, SPY=45.0)
+    space = pot.world.desk.get(sid)
+    assert space.value() < 0.75 * space.capital, "the old limit would have sold everything"
+    assert space.status == "running" and set(space.holdings) == {"SPY", "QQQ"}
+
+
+def test_its_own_loss_stops_it_even_when_the_market_hides_it(pot: Pot) -> None:
+    _, sid = busy_half(pot)
+    for day in range(1, 8):  # 5% of the space each day: under the daily limit
+        pot.world.now += timedelta(days=1)
+        real_fall(pot, QQQ=100.0 - 9 * day, SPY=100.0 + 10 * day)
+        space = pot.world.desk.get(sid)
+        if space.status == "halted":
+            break
+    assert space.status == "halted" and space.value() > 0.9 * space.capital
+    assert "Its own trades are down" in space.status_reason
+    assert space.post_mortem and "The strategy was wrong" in " ".join(space.post_mortem["findings"])
+
+
+def test_its_own_loss_in_one_day_stops_it(pot: Pot) -> None:
+    _, sid = busy_half(pot)
+    real_fall(pot, QQQ=80.0)  # 10% of the space, and the limit is 8%
+    space = pot.world.desk.get(sid)
+    assert space.status == "halted" and "today" in space.status_reason
+
+
+def test_splits_and_dividends_are_not_losses_of_its_own(pot: Pot) -> None:
+    _, sid = busy_half(pot)
+    at = pot.world.now + timedelta(minutes=2)
+    pot.world.actions = [CorporateAction("QQQ", at, "split", 2.0)]
+    pot.world.tick(at + timedelta(hours=2), QQQ=50.0)
+    space = pot.world.desk.get(sid)
+    assert space.status == "running" and space.own_value() == pytest.approx(1.0, abs=0.01)
+    later = pot.world.now + timedelta(minutes=2)
+    pot.world.actions.append(CorporateAction("QQQ", later, "dividend", 10.0))
+    pot.world.tick(later + timedelta(hours=2), QQQ=40.0)
+    assert pot.world.desk.get(sid).own_value() == pytest.approx(1.0, abs=0.01)
+
+
+def test_its_own_loss_survives_a_pause_and_a_restart_of_the_app(pot: Pot) -> None:
+    _, sid = busy_half(pot)
+    real_fall(pot, QQQ=90.0)
+    lost = pot.world.desk.get(sid).own_value()
+    assert lost == pytest.approx(0.95, abs=0.01)
+    pot.reboot()
+    assert pot.world.desk.get(sid).own_value() == pytest.approx(lost)
+    pot.world.desk.pause(sid)
+    pot.world.desk.liquidate(sid, "Test")
+    assert pot.world.desk.get(sid).own_value() == pytest.approx(lost), "selling does not undo it"
+
+
+def test_a_space_saved_before_this_is_not_stopped_on_its_first_tick(pot: Pot) -> None:
+    _, sid = busy_half(pot)
+    space = pot.world.desk._own(sid)
+    space.own_growth, space.own_marks = 0.88, {}
+    space.own_peak, space.own_day_start = 1.0, 0.0  # what an older file loads as
+    pot.world.tick()
+    assert pot.world.desk.get(sid).status == "running"
+
+
+def test_days_spent_paused_are_counted_once(pot: Pot) -> None:
+    """The quote falls to 90, but the closes in the history stay near 100."""
+    _, sid = busy_half(pot)
+    real_fall(pot, QQQ=90.0)
+    pot.world.desk.pause(sid)
+    pot.world.desk.resume(sid)
+    pot.world.tick(QQQ=100.0)
+    assert pot.world.desk.get(sid).own_value() == pytest.approx(1.0, abs=0.01)

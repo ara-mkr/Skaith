@@ -379,3 +379,33 @@
 - **The rule itself** was 2.7 points a year ahead of holding in those countries. That range includes 0, so it is still unproven.
 - **Data:** the countries before 1996 and US prices before 1993 are used up for this question. A further change needs other data, the live test, or the sealed
   prices, which are the user's decision.
+
+## 2026-12-24 — The core rule failed its final test
+- **Test:** `studies/final_test/README.md`. The user decided to open the sealed prices. The rule, the pass marks and the consequences were committed first.
+- **Result:** "Does not work". 5.5% a year from 2019 to 2026 as the app runs it, SPY 16.1%, both with a worst fall of 34%.
+- **Done:** the README, the app and the website say so where they describe the rule. The rule is not changed on this evidence.
+- **Month end:** the app checks the rule on the first trading day of a month. Earlier entries and studies say "month end". That day alone made 30 points of
+  difference in 2020.
+
+## 2026-12-24 — Unused money holds US stocks
+- **Decision (the user's):** in new AI spaces, money that no strategy uses holds SPY all the time. Half of it in the Careful style. Cash stays a choice.
+- **Why:** the switching rule failed its final test. Holding is not a better forecast. It is the market, so a strategy now has to add to the market.
+- **No stop of its own:** the old holding sold itself after a 40% fall. SPY has fallen 55%, and selling late was what the rule did badly. The space's own
+  floor still closes it.
+- **Kept:** spaces started with the rule (`idle_money: "core"`) go on with it, and spaces from before it stay in cash. The live test runs on frozen code.
+- **Seen in two replays through 2008** (24 December 2026, a check of the machinery and not evidence for the choice): the books balanced and SPY was held
+  all the way down. The space that funded nothing ended exactly like SPY, -29.8%. The other lost 18.7% against 8.5% for SPY. Two strategies in it were
+  stopped after falls of 29% and 26% that came largely from the stocks around them, and each time those stocks were sold near a low and bought back about a day later.
+  This is why the next entry was made.
+
+## 2026-12-24 — A strategy's loss limit counts its own trades
+- **Decision (the user's):** in an AI space, the loss limits of a strategy whose unused money follows the holding compare what its own picks made. They
+  used to look at everything in its space, so a fall of the market could stop a strategy that had done nothing.
+- **How:** `Space.fallen()` gives the fall from the peak and the loss of the day. Own picks are counted at each daily close (`own_growth`) and, between closes,
+  at the latest price. Splits and dividends do not count as losses. Trading costs are not in it.
+- **Looser in one way, stricter in another:** the market alone no longer stops a strategy, and a rising market no longer hides a strategy's own losses.
+- **Checked on the same replay through 2008:** the strategy that had been stopped twice ran on, and the space lost 7.9% instead of 18.7%. SPY lost 8.5%. One
+  replay shows that the limit works as meant, not that spaces will do better.
+- **What limits the whole:** the AI space's floor, 10% of the start unless changed. In a crash the money rides the market down to there.
+- **Applies to** every strategy in an AI space that holds unused money in stocks or by the older rule, running ones too after an update. Spaces that keep
+  cash, spaces with one strategy, and anything at a broker are judged as before.

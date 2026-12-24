@@ -23,16 +23,37 @@ money, and shows you which ones it failed. Money that no strategy uses follows o
 
 ## Does it work?
 
-**Not proven.** The first version did clearly worse than just holding the market, and AI did not change that. The current version did
-better than the market in a replay of the past, but only because of one year, 2008. It has not been tested on prices it has never seen.
+**No, not so far.** The first version did clearly worse than just holding the market, and AI did not change that. The second did better in a replay up
+to 2018, but the rule that held most of its money then **failed its final test** on the years from 2019 on. That rule is gone: unused money now simply
+holds US stocks, and a strategy must add to that to get any.
 
-### The current version
+### Now: unused money holds the market
 
-In the first version, most of the money sat in cash and earned nothing. Now, money that no strategy uses is in US stocks while they are
-above their 200-day average, and in US government bonds while they are not. A strategy only gets money if its past shows that it adds to
-that. We replayed 19 simulated $1,000 spaces without AI, two years each, with prices up to 2018.
+Since 24 December 2026, money that no strategy uses in a new AI space is in a US stock fund (SPY). It earns what the market earns and falls as far, 55%
+at worst from 2007 to 2009. Whatever an AI space does better or worse than SPY then comes from its strategies. None has been shown to do better.
+Version 1.2.0 and spaces that were started with it still use the old rule.
 
-| | Current version | First version | Holding a US stock fund (SPY) |
+### The final test of the old rule, 2019 to 2026
+
+Unused money used to be in US stocks while they were above their 200-day average, and in US government bonds while they were not. The app checked
+that once a month. We kept the prices from 2019 on sealed, fixed the pass marks, and ran the rule on them once, in December 2026.
+
+| | The old rule | Holding a US stock fund (SPY) |
+|---|---|---|
+| Growth a year | 5.5% | 16.1% |
+| Worst fall | 34% | 34% |
+| $1,000 became | $1,530 | $3,270 |
+
+- **It earned far less and did not protect.** In 2022 stocks and bonds fell together, and it lost more than the fund.
+- **It hung on single days.** In a second calculation, which checked one trading day earlier each month, it grew 8.6% a year. That is still far behind.
+- **It was replaced, not repaired,** because a rule repaired on these years would prove nothing. See [the final test](studies/final_test/README.md).
+
+### The second version, up to 2018
+
+In the first version, most of the money sat in cash and earned nothing. In the second, money that no strategy used followed that rule. A strategy only
+got money if its past showed that it added to it. We replayed 19 simulated $1,000 spaces without AI, two years each, with prices up to 2018.
+
+| | Second version | First version | Holding a US stock fund (SPY) |
 |---|---|---|---|
 | Growth a year | 10.6% | 3.1% | 8.6% |
 | Worst fall, all spaces averaged | 18% | 9% | 55% |
@@ -47,7 +68,7 @@ that. We replayed 19 simulated $1,000 spaces without AI, two years each, with pr
   In 21 other countries from 1976 to 1995, with bonds, it grew 18.6% and their markets 15.9%. Both gaps could be luck. See the
   [second](studies/picking/README.md) and [third study](studies/core_rule/README.md).
 
-This version has not seen prices from 2019 on. They are kept for one final test. A live test with pretend money started on 24 December 2026. The rules, every
+A live test with pretend money started on 24 December 2026. The rules, every
 result and the first failed attempt are in [the study](studies/idle_money/README.md).
 
 ### The first version, without AI
@@ -97,7 +118,7 @@ Then we let the cheaper ChatGPT run whole spaces for five separate years, each n
 | Holding the market | 11.1% |
 
 ChatGPT did better in one year, worse in two and the same in two. Five years is far too few to say that it hurts, but nothing here
-suggests that it helps. The current version has not been replayed with AI yet. One of the six accounts in the
+suggests that it helps. Later versions have not been replayed with AI yet. One of the six accounts in the
 live test is run by ChatGPT.
 
 ## Download
@@ -146,8 +167,9 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 - The models read the markets, their own past results and the lessons from earlier losses, then write strategies as exact rules.
 - Their ideas compete against published and generated ones, on the earlier part of history only.
 - A model may veto a strategy that passed. It cannot let through one that failed.
-- A strategy also has to have added something, beyond luck, to simply holding US stocks or bonds by one fixed rule.
-- Survivors share the money by risk. Whatever they do not use follows that rule. You can turn it off and keep it in cash.
+- A strategy also has to have added something, beyond luck, to simply holding US stocks.
+- Survivors share the money by risk. Whatever they do not use is in US stocks. You can keep it in cash instead.
+- A strategy that loses too much on its own trades is sold. A fall of the whole market does not count against it.
 - You see the simulated odds of being shut down, losing and doubling.
 - It never borrows. At its floor, 10% of the start unless you change it, everything is sold and it cannot be restarted.
 - Connect two models and each writes its own strategies.

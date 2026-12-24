@@ -1,6 +1,8 @@
 """The core holding: where an AI space keeps money that no strategy is using.
 
-The rule and the evidence for it are in `studies/idle_money/README.md`. What a strategy must show to
+New spaces hold US stocks. Older ones follow a rule that switches between stocks and bonds. It was
+chosen in `studies/idle_money/README.md` and failed its final test, on prices from 2019 to 2026, in
+`studies/final_test/README.md`. What a strategy must show to
 get money next to it was tested on prices from 1926 to 1992 in `studies/picking/README.md`.
 """
 
@@ -14,13 +16,15 @@ import numpy as np
 
 from helix.missions.models import Mission, StyleId
 from helix.research.evidence import Run
-from helix.research.spec import Sizing, StrategySpec, TrendSwitch
+from helix.research.spec import Allocation, Sizing, StrategySpec, TrendSwitch
 from helix.spaces.desk import SpaceLimits
 
 NAME = "Core holding"
 STOCKS, BONDS = "SPY", "IEF"
 # Only for a disaster. In the study its worst fall was 20% on US stocks and 23% abroad.
 LIMITS = SpaceLimits(max_drawdown=0.40, max_daily_loss=0.15, auto_restart=False)
+# Selling stocks after a fall is what the switching rule did badly. The space's own floor closes it.
+HOLD_LIMITS = SpaceLimits(max_drawdown=0.90, max_daily_loss=0.90, auto_restart=False)
 REST = timedelta(days=90)  # after such a disaster
 SMALLEST = 10.0
 WORTH_MOVING = 0.10  # idle share of the space at which the core is bought again at its new size
@@ -70,12 +74,25 @@ def edge(run: Run, base: Run, *, idle_works: bool = True) -> Edge:
     return Edge(mean * 252, mean / spread * math.sqrt(len(x)), len(x), lasting)
 
 
+def stocks(style: StyleId) -> StrategySpec:
+    return StrategySpec(
+        name=NAME,
+        thesis="Holds the US stock market all the time, so it falls as far as the market does.",
+        universe=[STOCKS],
+        benchmark=STOCKS,
+        signal=Allocation(),
+        sizing=Sizing(max_gross=0.5 if style == "careful" else 1.0),
+        rebalance="monthly",
+    )
+
+
 def spec(style: StyleId) -> StrategySpec:
+    """The older rule."""
     return StrategySpec(
         name=NAME,
         thesis=(
             "Holds the US stock market while its long trend is up and government bonds while it is "
-            "not. It aims to avoid the worst of long falls, not to beat every rise."
+            "not. In its final test, from 2019 to 2026, it did much worse than holding stocks."
         ),
         universe=[STOCKS, BONDS],
         benchmark=STOCKS,
@@ -85,6 +102,14 @@ def spec(style: StyleId) -> StrategySpec:
     )
 
 
+def rule_for(m: Mission) -> StrategySpec:
+    return stocks(m.style) if m.idle_money == "stocks" else spec(m.style)
+
+
+def limits_for(m: Mission) -> SpaceLimits:
+    return HOLD_LIMITS if m.idle_money == "stocks" else LIMITS
+
+
 def wanted(m: Mission) -> bool:
     """A space that was told to trade coins only is not given stocks."""
-    return m.idle_money == "core" and any(k != "crypto" for k in m.markets)
+    return m.idle_money != "cash" and any(k != "crypto" for k in m.markets)

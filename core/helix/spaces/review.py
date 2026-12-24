@@ -211,7 +211,7 @@ class LossReviewer:
             report = self.lab.get(space.source_run_id)
         except (KeyError, ValueError):
             return False, "The original report is missing, so the loss cannot be compared."
-        drop = 1 - space.value() / space.peak if space.peak else 0.0
+        drop = -space.fallen()[0]
         worst = -report.monte_carlo.max_drawdown.p05
         good = report.verdict.grade in {"promising", "strong"}
         tracking = self.desk.tracking(space) or {}

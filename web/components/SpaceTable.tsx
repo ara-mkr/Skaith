@@ -68,7 +68,7 @@ const own = (s: SpaceRow): Row => ({
   day: s.day_return,
   total: s.total_return,
   used: s.limits.max_drawdown ? -s.drawdown / s.limits.max_drawdown : 0,
-  limit: `${pct(Math.abs(s.drawdown))} below its peak. Stops at ${pct(s.limits.max_drawdown, 0)}.`,
+  limit: `${s.limits_own_trades ? "Its own trades are " : ""}${pct(Math.abs(s.drawdown))} below ${s.limits_own_trades ? "their" : "its"} peak. Stops at ${pct(s.limits.max_drawdown, 0)}.`,
   holding: s.holdings.length ? s.holdings.map((h) => h.symbol).join(", ") : s.waiting_orders ? "Orders waiting" : "Cash",
 });
 

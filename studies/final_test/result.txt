@@ -1,0 +1,51 @@
+judged 2019-01-02 to 2026-12-18 2003 days
+the study's own calculation
+  rule           growth  8.64%  worst fall -31.1%  Sharpe 0.47  1 becomes 1.93
+  SPY            growth 16.08%  worst fall -33.7%  Sharpe 0.72  1 becomes 3.27
+  double costs   growth  8.40%  worst fall -31.5%  Sharpe 0.45  1 becomes 1.90
+  95% range, excess_sharpe: -0.7296 to +0.2096
+  95% range, smaller_fall: -0.1202 to +0.2547
+  95% range, excess_growth: -0.1507 to +0.0099
+  rise to 19 February 2020     rule  +13.5%  SPY  +37.9%  worst fall -10.0% against  -6.6%
+  crash and recovery to 2021   rule  +51.8%  SPY  +44.9%  worst fall -12.4% against -33.7%
+  2022                         rule  -28.1%  SPY  -18.2%  worst fall -29.6% against -24.5%
+  2023 on                      rule  +56.1%  SPY +100.1%  worst fall -11.6% against -18.8%
+  deflated Sharpe 0.382, periods ahead 1 of 4
+the app's own calculation (double costs: less the study's own extra cost)
+  rule           growth  5.47%  worst fall -33.7%  Sharpe 0.24  1 becomes 1.53
+  SPY            growth 16.08%  worst fall -33.7%  Sharpe 0.72  1 becomes 3.27
+  double costs   growth  5.23%  worst fall -33.7%  Sharpe 0.22  1 becomes 1.50
+  95% range, excess_sharpe: -0.8311 to -0.1437
+  95% range, smaller_fall: -0.1960 to +0.0703
+  95% range, excess_growth: -0.1808 to -0.0398
+  rise to 19 February 2020     rule  +14.3%  SPY  +37.9%  worst fall  -8.5% against  -6.6%
+  crash and recovery to 2021   rule  +15.6%  SPY  +44.9%  worst fall -33.7% against -33.7%
+  2022                         rule  -26.8%  SPY  -18.2%  worst fall -28.3% against -24.5%
+  2023 on                      rule  +57.8%  SPY +100.1%  worst fall -11.6% against -18.8%
+  deflated Sharpe 0.172, periods ahead 0 of 4
+in stocks 82% of days, 16 switches
+    2019-01-03 to bonds
+    2019-03-04 to stocks
+    2019-06-04 to bonds
+    2019-07-02 to stocks
+    2020-04-02 to bonds
+    2020-06-02 to stocks
+    2022-03-02 to bonds
+    2022-04-04 to stocks
+    2022-05-03 to bonds
+    2022-12-02 to stocks
+    2023-01-04 to bonds
+    2023-02-02 to stocks
+    2025-04-02 to bonds
+    2025-06-03 to stocks
+    2026-04-02 to bonds
+    2026-05-04 to stocks
+  2019  rule   +8.0%  app   +8.7%  SPY  +31.2%
+  2020  rule  +24.0%  app   -5.6%  SPY  +18.3%
+  2021  rule  +28.7%  app  +28.7%  SPY  +28.7%
+  2022  rule  -28.1%  app  -26.8%  SPY  -18.2%
+  2023  rule  +15.8%  app  +20.0%  SPY  +26.2%
+  2024  rule  +24.9%  app  +24.9%  SPY  +24.9%
+  2025  rule  +10.2%  app   +9.0%  SPY  +17.7%
+  2026  rule   -2.1%  app   -3.3%  SPY   +7.9%
+verdicts: Does not work | Does not work -> counts: Does not work
