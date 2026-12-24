@@ -147,6 +147,8 @@ it, and relative times keep up and show the exact time on hover.
 Hide balances is in Settings and the palette. `money()` in `lib/format.ts` is for the person's own money and follows it, and `held()`
 does the same for share counts. `dollars()` is for amounts that say nothing about the person, such as a backtest's.
 
+The coach no longer scrolls the Trade page down past its chart on load. In a narrow window the page still follows a new reply.
+
 Not built, from the plan:
 - Rename a space: the engine has no way to rename one.
 - Export PDF and Copy link on a report, `Space` to preview a row, resizing, hiding and reordering columns, `Undo` in a toast.
