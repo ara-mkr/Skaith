@@ -14,7 +14,7 @@ Pretend money on live prices, from a frozen copy of the app in `~/skaith-forward
 |---|---|---|
 | `stocks-no-ai` | The app without AI | **Judged:** do strategies add to holding? |
 | `stocks-chatgpt` | The same, with ChatGPT leading | **Judged:** does the AI add to holding, and to the app without AI? |
-| `stocks-random` | The same, but strategies are drawn at random and must still pass the checks | Whether choosing is worth anything |
+| `stocks-random` | The same, but it funds an idea drawn at random, whatever the checks say | Whether choosing and checking are worth anything |
 | `hold-spy` | Holds SPY | The market |
 
 - **Nothing is edited while it runs.** A change to the app means a new test with a new start date. This one is kept and reported.
