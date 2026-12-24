@@ -49,3 +49,21 @@ Otherwise the rule in the app stays as it is. It is also compared with holding, 
 changes are well known, and known to have worked in some places. A pass allows building it for simulated money. It does not allow real money.
 
 Whatever comes out is added below, good or bad.
+
+## Result on practice (24 December 2026)
+Files: countries as published on 13 February 2026 (SHA-256 starts `6041ff10`), yields as of 24 December 2026 (`d9484ed2`).
+
+| Rule | Growth 1928 to 1959 | Growth 1960 to 1992 | Growth, whole time | Worst fall | Sharpe | Qualifies |
+|---|---|---|---|---|---|---|
+| `now` | 7.6% | 10.4% | 9.0% | 56.3% | 0.47 | |
+| `half` | 8.5% | 10.5% | 9.5% | 67.7% | 0.48 | no, falls too far |
+| `band` | 8.3% | 11.5% | 9.9% | 56.3% | 0.51 | yes |
+| `confirm` | 8.1% | 10.1% | 9.1% | 58.5% | 0.45 | no |
+| **`both`** | **9.2%** | **12.0%** | **10.6%** | **56.3%** | **0.57** | **yes, goes on** |
+| `quick` | 7.4% | 10.3% | 8.9% | 56.8% | 0.44 | no |
+| `hold` | 8.7% | 10.4% | 9.5% | 84.1% | 0.41 | |
+
+**Question 0.** With real bonds as its refuge, from 1963 to 1992, `now` grew 11.0% a year and holding 10.9% (95% range of the difference -3.5 to +3.6
+points). Its worst fall was 32.3% against 48.2% (-3.5 to +24.6 points smaller). By the trial's table: **"Unproven"**.
+
+`both` goes on. Written down before the fresh countries were run.
