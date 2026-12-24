@@ -476,7 +476,7 @@ class MissionKeeper:
                 run_id=report.id,
                 grade=report.verdict.grade,
                 mission_id=m.id,
-                idle=None if report.spec.crypto or not core.wanted(m) else core.spec(m.style),
+                idle=core.spec(m.style) if core.wanted(m) else None,
             )
             m.cash -= money
             m.sleeves.append(

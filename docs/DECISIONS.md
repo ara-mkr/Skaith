@@ -291,7 +291,7 @@
   has passed the final test on sealed prices.
 - **A bar for strategies:** over 746 past judgements a strategy left a space 1.1% a year worse off than the core alone. In spaces that use the core, a
   strategy only gets money if its past shows, with a t-value of at least 2 over at least 500 days, that it adds to the core.
-- **Not touched:** AI spaces started before this, single-strategy spaces, spaces that trade only coins, and coin strategies.
+- **Not touched:** AI spaces started before this, single-strategy spaces, and spaces that trade only coins.
 - **Stop:** the core holding sells itself after a 40% fall or 15% in a day, and rests for 90 days.
 - **Half a cent:** a strategy's share was rounded to the nearest cent and could be more than the pot had. It is rounded down now.
 - **Open:** the simulated odds of a year ahead still assume that idle money stays in cash.
@@ -345,3 +345,14 @@
 - **The app follows the website.** Titles, buttons and states name the thing: "New AI space", "Active strategies", "Closed at its floor". No
   slogans, no jokes and no "it" doing things to money. This also covers what the engine writes into a space's log and its notices.
 - **The desktop window test** waits for the words "AI space" on the first screen. Change `look_at_window` in `desktop/helix_app.py` with them.
+
+## 2026-12-24 — Idle money inside coin strategies
+- **Problem:** coin strategies were left out of the rule above because coins trade every day and stocks do not. In the live paper test one of them got a
+  whole $1,000 space and then waited in cash, earning nothing.
+- **Fix:** the coin strategy and the core rule each read their own bars, so weekends cannot stretch the core's 200-day average or change what the coin
+  strategy decides.
+- **Weekend signals:** a coin purchase waits until the stock market opens and the sale that pays for it has gone through. It can be up to three days
+  late, or four over a holiday. A coin strategy's backtest does not know about that delay.
+- **The bar is unchanged:** a coin strategy is still compared with the core as if its waiting money earned nothing. That is stricter than what happens
+  now, on purpose, because the coins on offer were chosen knowing that they did well.
+- **The running live test** uses a frozen copy and does not get this.

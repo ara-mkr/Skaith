@@ -269,3 +269,29 @@ def test_a_strategy_must_beat_the_core_to_get_money(tmp_path: Path) -> None:
         before = m.model_copy(update={"idle_money": "cash"})
         assert pot.keeper._short_of_core(before, held) == "", "older spaces keep the old bar"
     assert "would have cost the core holding" in said["worse"] and said["better"] == ""
+
+
+def test_a_coin_strategy_gets_the_core_too_unless_the_space_is_coins_only(pot: Pot) -> None:
+    pot.world.price["BTC/USD"] = 100.0
+    never = {"indicator": "sma", "window": 180, "multiplier": 2.0}
+    entry = [{"left": {"indicator": "price"}, "op": "above", "right": never}]
+    coins = StrategySpec.model_validate(
+        {
+            "name": "Waits for coins",
+            "universe": ["BTC/USD"],
+            "benchmark": "BTC/USD",
+            "signal": {"kind": "rules", "entry": entry},
+        }
+    )
+    report = pot.world.desk.lab.evaluate(coins)
+    mixed = idle(pot, markets=["crypto", "us_index"])
+    pot.fund(mixed, report)
+    m = settle(pot, mixed)
+    child = pot.world.desk.get(m.strategies[0].space_id)
+    assert child.idle is not None and set(child.holdings) == {"SPY"}
+
+    only = idle(pot, markets=["crypto"])
+    pot.fund(only, report)
+    m = settle(pot, only)
+    child = pot.world.desk.get(m.strategies[0].space_id)
+    assert child.idle is None and child.holdings == {} and child.cash == child.capital
