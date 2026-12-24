@@ -17,6 +17,9 @@ start)
     git -C "$here/.." rev-parse "$app" HEAD > "$home/COMMIT"
     (cd "$home/code/core" && uv sync --frozen --no-dev --quiet)
   fi
+  # FORWARD_ONLY=a,b picks the models that answered on the first day. It is kept for later restarts.
+  [ -z "$FORWARD_ONLY" ] || [ -f "$home/ONLY" ] || echo "$FORWARD_ONLY" > "$home/ONLY"
+  [ ! -f "$home/ONLY" ] || export FORWARD_ONLY="$(cat "$home/ONLY")"
   cd "$home/code"
   export HELIX_MODE=paper HELIX_ENABLE_FREE_FEEDS=true POLARS_MAX_THREADS=2 OMP_NUM_THREADS=1
   export HELIX_DATA_DIR="$home/data/unused"

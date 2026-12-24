@@ -93,6 +93,9 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
 - **22 Dec 2026, 21:47 New York time, live test, Claude group:** its first round came while the user's Claude plan was at its limit, so no Claude
   model wrote or judged anything and the spaces ran on rules alone. That start is void. Its folder is kept as `~/skaith-forward-trial-claude-void`, and the group
   was started again on 23 December, once Claude answered. The reason is the missing AI, not the results.
+- **23 Dec 2026, 21:43 New York time, live test, free group:** started while NVIDIA's free service for Nemotron 3 Ultra was down and the one for GLM 5.3 was
+  refusing for too many requests. Stopped within minutes and void, folder kept as `~/skaith-forward-trial-free-void`. The group starts
+  again with the models that answer a one-word question at that moment, waiting up to 12 hours for all three.
 - **Claude Fable 5.2** asks for paid usage credits. The user wants nothing paid, so it is reported as not tested.
 
 ## Sign-ins the added models need

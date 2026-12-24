@@ -59,6 +59,7 @@ if chosen := os.environ.get("FORWARD_SET"):  # its own folder, start day and con
     SPACES = {
         f"{name}-balanced": ("app", "balanced", ModelRef(provider=where, model=model), None)  # type: ignore[arg-type]
         for name, model in models.items()
+        if name in os.environ.get("FORWARD_ONLY", name).split(",")
     }
     SPACES["no-ai-balanced"] = ("app", "balanced", None, None)
     HOLDERS = {"hold-spy": "SPY"}
