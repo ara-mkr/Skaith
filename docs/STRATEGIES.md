@@ -27,6 +27,18 @@ Read this honestly:
 Limits of the method: daily bars only, long only, cash earns nothing, prices come from a free source, and single-stock lists
 are biased towards today's winners (the app warns about this).
 
+## Tried on 1926 to 1992, and since
+
+Ten published rules on US industries, each judged by what it adds to the core holding after costs. Chosen on 1928 to 1959, run once on 1960 to 1992,
+then checked on the sector funds people could buy. All ten and the rules of the test are in `studies/picking/README.md`.
+
+| Rule | Edge a year, 1960 to 1992 | Edge a year, sector funds 1999 to 2018 |
+|---|---:|---:|
+| 55-day breakout, each industry | +1.4% | **-1.3%** |
+| 12-month momentum, 4 strongest industries | +1.4% | +0.2%, cannot be told from nothing |
+
+Neither was added. Two more passed the mark on the first half, but only the best two went on. The other six did not pass it.
+
 ## Adding one
 
 Use the editor in Research, describe it to the copilot, or add a spec to `core/helix/research/catalog.py`. Changing any
