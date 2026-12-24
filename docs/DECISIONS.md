@@ -364,7 +364,8 @@
 - **Kept:** a t-value of at least 2 against the core. Choosing by the past record against the core added 1.4 to 1.9 points a year in 1960 to 1992.
   Funding every idea did not.
 - **New:** the edge must also be above zero in each half of the past and in the latest five years. This version was picked on the first half and
-  passed on the second. It was not better than the plain bar there.
+  passed on the second. It was not better than the plain bar there,
+  and it refused nothing in the 19 replayed spaces, which ended exactly as before.
 - **Not added:** breakouts and momentum on industries both passed on the old prices. On real sector funds from 1999 to 2018 breakouts lost 1.3 points a
   year, and momentum gained 0.2, which cannot be told from nothing. The app already has a near copy of the momentum rule.
 - **The core rule itself did not beat holding the market** from 1928 to 1992: 8.7% against 9.5% a year, with T-bills as its refuge. It stays the default

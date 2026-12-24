@@ -37,7 +37,7 @@ then checked on the sector funds people could buy. All ten and the rules of the 
 | 55-day breakout, each industry | +1.4% | **-1.3%** |
 | 12-month momentum, 4 strongest industries | +1.4% | +0.2%, cannot be told from nothing |
 
-Neither was added. The other eight did not get past the first half.
+Neither was added. Two more passed the mark on the first half, but only the best two went on. The other six did not pass it.
 
 ## Adding one
 

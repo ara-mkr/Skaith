@@ -169,3 +169,13 @@ The bar is in the app now (`core.edge`). It only ever refuses more than the old 
   came from 1926 to 1992, and the bar stays whatever comes out here.
 - It checks that the app does what it should: the books balance in every run, and a run without a refusal by the new part of the bar ends exactly
   as before. Growth is reported next to step five and SPY.
+
+## Result of step three (23 December 2026): the new part of the bar changed nothing
+All 19 spaces ended exactly as in step five, day by day: 10.6% a year, worst fall 17.7%, SPY 8.6%. In the 14 replayed ones a strategy reached t >= 2
+against the core 26 times, and its edge had lasted every time, so nothing was refused. The books balanced in every run.
+
+**So the app is not shown to earn more because of this study.** The new part guards against an edge that has died, which did not come up in these
+years. What the study did give: a reason, from prices never used here, to keep choosing by the record against the core, and two tempting strategies
+kept out.
+
+The bench had stopped working when the evidence module was split into a package. It is repaired, and compared reports are identical again.
