@@ -276,6 +276,35 @@ def test_the_last_question_can_be_replaced(tmp_path: Path) -> None:
     ]
 
 
+class WatchedLock:
+    """Notes what readers are told about an answer whenever its worker reaches for the lock."""
+
+    def __init__(self, pilot: Copilot) -> None:
+        self.pilot, self.inner, self.told = pilot, pilot._lock, list[str]()
+        self.reader = threading.get_ident()
+
+    def __enter__(self) -> None:
+        if threading.get_ident() != self.reader:
+            self.told += [c.messages[-1].status for c in list(self.pilot._live.values())]
+        self.inner.acquire()
+
+    def __exit__(self, *_: object) -> None:
+        self.inner.release()
+
+
+@pytest.mark.parametrize(
+    ("reply", "ending"), [(answer("One."), "done"), (RuntimeError("no"), "failed")]
+)
+def test_an_answer_is_not_called_finished_while_the_next_question_would_be_refused(
+    tmp_path: Path, reply: Any, ending: str
+) -> None:
+    pilot = build(tmp_path, ScriptedModel(reply))
+    lock = WatchedLock(pilot)
+    pilot._lock = lock  # type: ignore[assignment]
+    assert talk(pilot, "What is a Sharpe ratio?").messages[-1].status == ending
+    assert lock.told and set(lock.told) == {"working"}
+
+
 def test_a_fund_younger_than_the_oldest_seal_is_refused_in_words(tmp_path: Path) -> None:
     whole, young = noise_fetcher(5000), noise_fetcher(900)
 
