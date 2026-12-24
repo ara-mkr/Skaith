@@ -110,7 +110,7 @@ Get the newest version from **[Releases](https://github.com/ara-mkr/Skaith/relea
 | Ubuntu, Debian and relatives (x64) | `.deb` | `sudo apt install ./Skaith-linux-x86_64.deb` |
 | Other Linux (x64) | `.tar.gz` | Unpack it and start `Skaith/Skaith`. |
 
-Version 1.1.0 was built before the rename, so its files are still called `quAIntitative`, and it has no Windows file.
+The files of version 1.1.0 and older are called `quAIntitative`, from before the rename, and there is none for Windows.
 
 **First start on a Mac.** The app is not signed with an Apple developer certificate, so macOS stops it once. Try to open it,
 then go to **System Settings → Privacy & Security** and press **Open Anyway**.

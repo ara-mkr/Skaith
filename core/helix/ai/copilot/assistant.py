@@ -158,6 +158,7 @@ class Copilot:
     def _answer(
         self, convo: Conversation, reply: ChatMessage, report: Callable[[float, str], None]
     ) -> dict[str, Any]:
+        ending = reply.status
         try:
             choice = self._choose()
             if choice is not None and self._over_budget(choice[0].provider_name):
@@ -168,11 +169,11 @@ class Copilot:
                 self._answer_builtin(convo, reply, report)
             else:
                 self._answer_with_model(convo, reply, choice, report)
-            reply.status = "done"
+            ending = "done"
         except JobCancelledError:
             raise
         except Exception as exc:
-            reply.status = "failed"
+            ending = "failed"
             for step in reply.steps:
                 if step.status == "running":
                     step.status = "failed"
@@ -180,6 +181,8 @@ class Copilot:
             logger.warning("Copilot turn failed: %s", type(exc).__name__)
         finally:
             with self._lock:
+                # Set in here, so nobody sees a finished answer while the next question is refused.
+                reply.status = ending
                 # A stopped answer has already been saved, and the talk may have moved on since.
                 if self._live.get(convo.id) is convo:
                     del self._live[convo.id]
