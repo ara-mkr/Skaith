@@ -51,9 +51,10 @@ because of an account billing problem, so the Linux and Windows builds have not 
 - Linux is built and tested by GitHub on Ubuntu 22.04 only, and Windows on Windows Server 2025 only. Nobody has used the Windows app
   on an ordinary Windows 10 or 11 computer yet.
 - The Windows installer is not signed, so Windows warns about it.
-- In a trial of 60 replayed spaces without AI, the app grew 3.6% a year against 10.3% for holding SPY, and random picks did as well as
-  its checks. AI ideas were no better once their larger share in the market was allowed for. Whole spaces run by ChatGPT
-  are still being tested. The README reports this under "Does it work?" and must be updated with that result.
+- In a trial of 60 replayed spaces without AI, the first version grew 3.6% a year against 10.3% for holding SPY. AI did not change that.
+  With unused money at work and a higher bar for strategies, 19 replayed spaces grew 10.6% a year against 8.6%, but the lead comes from
+  2008 alone and is not proven. A live paper test of that version started on 24 December 2026, to be read on 23 January and 24 March
+  2027. The README reports all of this under "Does it work?" and must be updated with that result.
 - No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining
