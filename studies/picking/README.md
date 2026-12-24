@@ -73,3 +73,31 @@ investor then would have earned. Several of these rules were published after peo
 allows building. It does not allow real money.
 
 Whatever comes out is added below, good or bad.
+
+## Result of the first half (23 December 2026)
+Files as published on 8 December 2026 (SHA-256 starts `22ddbe90` for the factors and `0c26ec29` for the industries).
+
+| Kind, 1928 to 1959 | t | Edge a year | 95% range | At double costs |
+|---|---|---|---|---|
+| **`breakout`** | **+3.70** | **+3.2%** | +0.8 to +6.5 | +2.7% |
+| **`momentum`** | **+2.89** | **+2.2%** | +0.7 to +3.9 | +2.1% |
+| `calm_momentum` | +2.15 | +1.6% | +0.1 to +3.2 | +1.5% |
+| `month_turn` | +2.06 | +2.3% | +0.1 to +4.5 | +2.0% |
+| `industry_trend` | +1.93 | +0.8% | -0.1 to +1.7 | +0.8% |
+| `dip` | +0.23 | +0.0% | -0.1 to +0.2 | +0.0% |
+| `trend_vol` | -0.38 | -0.4% | -2.1 to +1.2 | -0.4% |
+| `graded_trend` | -0.64 | -0.5% | -2.1 to +1.3 | -0.5% |
+| `low_vol` | -1.11 | -1.1% | -3.1 to +0.9 | -1.2% |
+| `reversal` | -2.89 | -2.9% | -5.1 to -0.4 | -5.5% |
+
+| Way of choosing, 1938 to 1959 | Average year | 95% range | t |
+|---|---|---|---|
+| **`steady`** | +2.0% | +1.4 to +2.8 | **+5.43** |
+| `bar` | +2.0% | +1.3 to +2.8 | +5.38 |
+| `recent` | +2.8% | +1.8 to +3.9 | +5.12 |
+| `kind` | +2.6% | +1.7 to +3.8 | +4.80 |
+| `best` | +2.1% | +1.2 to +3.1 | +4.35 |
+| `high_bar` | +1.5% | +0.8 to +2.2 | +4.27 |
+| `all` | +1.5% | -0.2 to +3.3 | +1.65 |
+
+**Going on, by the rules above:** the kinds `breakout` and `momentum`, and the way `steady`. Written down before the second half was run.
