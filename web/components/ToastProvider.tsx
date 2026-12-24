@@ -80,7 +80,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <Context.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-10 z-50 flex w-80 flex-col gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-10 z-50 flex w-80 flex-col gap-2 print:hidden">
         {items.map((t) => (
           <Message key={t.id} t={t} onDrop={drop} />
         ))}

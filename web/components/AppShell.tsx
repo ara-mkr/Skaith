@@ -6,6 +6,8 @@ import { Bell, OctagonX, PanelLeft, Search as SearchIcon } from "lucide-react";
 import { NewAiSpace } from "@/components/ai-spaces";
 import { ToolbarContext } from "@/components/shell/context";
 import { RenameSpace } from "@/components/RenameSpace";
+import { Changes } from "@/components/shell/Changes";
+import { useAway } from "@/components/shell/useAway";
 import { Notices, useLiveNotices } from "@/components/shell/Notices";
 import { Palette } from "@/components/shell/Palette";
 import { clean, PLACES } from "@/components/shell/places";
@@ -22,7 +24,7 @@ import { cn, moment, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout, useWide } from "@/lib/layout";
 import { useApplyLook } from "@/lib/look";
-import { moveRow, shortcut, typing, useMod } from "@/lib/shortcuts";
+import { PRINTS, moveRow, shortcut, typing, useMod } from "@/lib/shortcuts";
 
 type Open = "" | "shortcuts" | "palette" | "stop" | "notices" | "new-space";
 
@@ -45,6 +47,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   const close = useCallback(() => setOpen(""), []);
   useLiveNotices(data?.unread);
   const veiled = useApplyLook();
+  useAway(data);
 
   // A narrow window starts with the rail. Opening the sidebar there is for now, not for next time.
   const roomy = useWide(1000);
@@ -61,6 +64,7 @@ function Frame({ children }: { children: React.ReactNode }) {
     setOpen("notices");
   });
   useCommand("new-space", () => setOpen("new-space"));
+  useCommand("print", PRINTS && (() => window.print()));
   useCommand("back", () => router.back());
   useCommand("forward", () => router.forward());
   useCommand("refresh", () => window.dispatchEvent(new Event(REFRESH_EVENT)));
@@ -83,7 +87,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       // A dialog keeps the keyboard, except that the palette's own shortcut also closes it.
       const blocked = !!document.querySelector("dialog[open]");
       // A screen without anything to filter leaves the find shortcut to the browser.
-      if (name === "find" && !can(name)) return;
+      if ((name === "find" || name === "print") && !can(name)) return;
       if (name && (!blocked || name === "palette")) {
         e.preventDefault();
         perform(name);
@@ -107,11 +111,11 @@ function Frame({ children }: { children: React.ReactNode }) {
   const live = data?.space_rows.some((s) => s.venue === "broker_live");
   return (
     <ToolbarContext.Provider value={toolbar}>
-      <div className="flex h-dvh flex-col">
-        <div className="flex min-h-0 flex-1">
+      <div className="flex h-dvh flex-col print:block print:h-auto">
+        <div className="flex min-h-0 flex-1 print:block">
           <Sidebar key={`side ${veiled}`} data={data} small={small} onBar={onBar} />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <header onMouseDown={onBar} className={cn("@container/bar flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2", small && "window-toolbar")}>
+          <div className="flex min-w-0 flex-1 flex-col print:block">
+            <header onMouseDown={onBar} className={cn("@container/bar flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2 print:hidden", small && "window-toolbar")}>
               <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ${mod}\\`} className={tool}>
                 <PanelLeft className="size-4" aria-hidden />
               </button>
@@ -151,7 +155,7 @@ function Frame({ children }: { children: React.ReactNode }) {
                 </Button>
               </div>
             )}
-            <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden outline-none">
+            <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden outline-none print:overflow-visible">
               {/* Every figure is written again when balances are hidden or shown. */}
               <Fragment key={String(veiled)}>{children}</Fragment>
             </main>
@@ -161,6 +165,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       </div>
       <ContextMenu />
       <RenameSpace />
+      <Changes version={data?.version} />
       {open === "shortcuts" && <ShortcutSheet onClose={close} />}
       {open === "palette" && <Palette onClose={close} />}
       {open === "new-space" && <NewAiSpace onClose={close} />}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Section, SettingRow, Switch, inputBase } from "@/components/ui";
 import type { AppSettings, NotifyPrefs } from "@/lib/api";
 import { cn } from "@/lib/format";
@@ -8,6 +8,9 @@ import type { Save } from "./save";
 
 export function Notifications({ data, save }: { data: AppSettings; save: Save }) {
   const prefs = data.notify;
+  // The page is built ahead of time, so this is known only once it runs.
+  const [mac, setMac] = useState(false);
+  useEffect(() => setMac(/SkaithMac/.test(navigator.userAgent)), []);
   const [step, setStep] = useState(String(prefs.move_step * 100));
   const set = (p: Partial<NotifyPrefs>) => void save("/settings/notifications", { ...prefs, ...p }, "Notifications saved");
   return (
@@ -44,6 +47,14 @@ export function Notifications({ data, save }: { data: AppSettings; save: Save })
         <SettingRow name="Every single trade">
           <Switch label="Every single trade" on={prefs.trades} onChange={(trades) => set({ trades })} />
         </SettingRow>
+        <SettingRow name="Play a sound">
+          <Switch label="Play a sound" on={prefs.sound} onChange={(sound) => set({ sound })} />
+        </SettingRow>
+        {mac && (
+          <SettingRow name="Show in the menu bar" note="Today's change in percent, and a way to stop trading">
+            <Switch label="Show in the menu bar" on={prefs.menu_bar} onChange={(menu_bar) => set({ menu_bar })} />
+          </SettingRow>
+        )}
       </div>
     </Section>
   );

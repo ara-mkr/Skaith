@@ -5,17 +5,24 @@ import { useEffect, useRef, useState } from "react";
 import { MonthGrid, RangeStrip, YearBars } from "@/components/charts";
 import { FundDialog } from "@/components/FundDialog";
 import { Rules } from "@/components/Rules";
-import { ActionLabel, Block, Button, Facts, GradeMark, Page, Section, buttonClass, table } from "@/components/ui";
+import { ActionLabel, Block, Button, Facts, GradeMark, Menu, Page, Section, buttonClass, table } from "@/components/ui";
 import { type Report } from "@/lib/api";
+import { run } from "@/lib/commands";
 import { cn, day, dollars as money, dollarChange as moneyChange, pct, pctChange, price, ratio, tone } from "@/lib/format";
+import { PRINTS, useMod } from "@/lib/shortcuts";
+import { useToast } from "@/components/ToastProvider";
 import { StatRows } from "./StatRows";
 import { GrowthChart } from "./GrowthChart";
 import { BarList } from "./BarList";
 import { OpenSeal } from "./OpenSeal";
 import { Verdict } from "./Verdict";
 
+const copyLink = () => navigator.clipboard.writeText(location.href.replace(/&ask=\w+/, ""));
+
 export function ReportView({ report, onChange, asked = false }: { report: Report; onChange: (r: Report) => void; /** Came here to start a space. */ asked?: boolean }) {
   const [dialog, setDialog] = useState<"" | "seal" | "fund">(asked ? "fund" : "");
+  const mod = useMod();
+  const toast = useToast();
   const [allTrades, setAllTrades] = useState(false);
   const names: [string, string] = ["Strategy", report.spec.benchmark];
   const h = report.holdout;
@@ -32,6 +39,33 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
     return () => watch.disconnect();
   }, []);
 
+  const details = (
+    <>
+      <Block title="Against the benchmark">
+        <StatRows mine={report.strategy} other={report.benchmark} benchmark={report.spec.benchmark} />
+      </Block>
+      <Block title="Rules">
+        <Rules rules={report.rules} />
+      </Block>
+      <Block title="Method">
+        <Facts
+          rows={[
+            ["Prices", { yahoo: "Yahoo Finance", kraken: "Kraken" }[report.data[0]?.source] ?? report.data[0]?.source],
+            ["From", day(report.start)],
+            ["To", day(report.end)],
+            ["Price data", report.data_fingerprint],
+            ["Strategy", report.spec_fingerprint],
+            ["Engine", report.engine_version],
+          ]}
+        />
+        <p className="mt-2 text-muted">
+          Dividend-adjusted daily closes. Decisions use closed days only and fill at the next open with fees, spread and market impact. Cash earns
+          nothing. The same inputs always give the same report.
+        </p>
+      </Block>
+    </>
+  );
+
   return (
     <Page
       title={report.spec.name}
@@ -45,37 +79,19 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
           <Button small look="primary" onClick={() => setDialog("fund")} aria-label="Start a space">
             <ActionLabel verb="Start" rest="a space" more />
           </Button>
+          <Menu
+            label="More actions"
+            items={[
+              ...(PRINTS ? [{ label: "Print or save as PDF…", hint: `${mod}P`, onSelect: () => run("print") }] : []),
+              { label: "Copy link", onSelect: () => void copyLink().then(() => toast("info", "Link copied", "It opens on this computer while Skaith is running.")) },
+            ]}
+          />
         </>
       }
       inspectorLabel="Figures and rules"
-      inspector={
-        <>
-          <Block title="Against the benchmark">
-            <StatRows mine={report.strategy} other={report.benchmark} benchmark={report.spec.benchmark} />
-          </Block>
-          <Block title="Rules">
-            <Rules rules={report.rules} />
-          </Block>
-          <Block title="Method">
-            <Facts
-              rows={[
-                ["Prices", { yahoo: "Yahoo Finance", kraken: "Kraken" }[report.data[0]?.source] ?? report.data[0]?.source],
-                ["From", day(report.start)],
-                ["To", day(report.end)],
-                ["Price data", report.data_fingerprint],
-                ["Strategy", report.spec_fingerprint],
-                ["Engine", report.engine_version],
-              ]}
-            />
-            <p className="mt-2 text-muted">
-              Dividend-adjusted daily closes. Decisions use closed days only and fill at the next open with fees, spread and market impact. Cash earns
-              nothing. The same inputs always give the same report.
-            </p>
-          </Block>
-        </>
-      }
+      inspector={details}
     >
-      <div ref={verdict}>
+      <div ref={verdict} data-report>
         <Verdict report={report} />
       </div>
       {(h || report.warnings.length > 0) && (
@@ -198,6 +214,8 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
           </Button>
         )}
       </Section>
+
+      <div className="hidden print:mt-6 print:block">{details}</div>
 
       {dialog === "seal" && <OpenSeal report={report} onClose={() => setDialog("")} onOpened={onChange} />}
       {dialog === "fund" && (

@@ -5,6 +5,9 @@ import { PLACES } from "@/components/shell/places";
 
 const mac = typeof navigator !== "undefined" && /mac/i.test(navigator.userAgent);
 
+/** Whether this window can print. The Linux app's cannot. */
+export const PRINTS = typeof navigator !== "undefined" && !/QtWebEngine/.test(navigator.userAgent);
+
 const never = () => () => {};
 
 /** How the command key is written on this computer. The page is built ahead of time, so it starts as the Mac's. */
@@ -23,7 +26,7 @@ export function shortcut(e: KeyboardEvent): string {
   if (e.shiftKey) return e.code === "Period" ? "stop" : "";
   const place = PLACES.find((p) => p.key === e.key);
   if (place) return `go:${place.href}`;
-  return { k: "palette", n: "new", f: "find", r: "refresh", i: "inspector", d: "duplicate", "\\": "sidebar", "[": "back", "]": "forward" }[e.key.toLowerCase()] ?? "";
+  return { k: "palette", n: "new", p: "print", f: "find", r: "refresh", i: "inspector", d: "duplicate", "\\": "sidebar", "[": "back", "]": "forward" }[e.key.toLowerCase()] ?? "";
 }
 
 /** J and K, and the arrows once a row has focus, move through the rows on show. Enter opens the focused one. */

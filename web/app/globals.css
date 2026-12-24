@@ -226,3 +226,39 @@ summary {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* On paper: black on white, with nothing to press. The report repeats the figures that sit beside it on screen. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  :root {
+    color-scheme: light;
+    --ground: #fff;
+    --panel: #fff;
+    --raised: #eef0ef;
+    --overlay: #fff;
+    --line: #dde1df;
+    --line-strong: #b9c0bd;
+    --ink: #111514;
+    --soft: #3c4441;
+    --muted: #5f6865;
+    --brand: #0a7a4e;
+    --down: #b3302b;
+    --warn: #8a5a10;
+    --seal: #7d6320;
+  }
+  html,
+  body {
+    background: #fff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  main:has([data-report]) button {
+    display: none;
+  }
+  svg,
+  tr {
+    break-inside: avoid;
+  }
+}

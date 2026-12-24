@@ -64,7 +64,7 @@ export function StatusBar({ data, error }: { data: Overview | null; error: strin
   ].filter((i) => !!i);
 
   return (
-    <footer aria-label="Status" className="flex h-6 shrink-0 items-center gap-5 overflow-hidden border-t border-line bg-sidebar px-4 text-axis font-medium whitespace-nowrap text-muted select-none">
+    <footer aria-label="Status" className="flex h-6 shrink-0 items-center gap-5 overflow-hidden border-t border-line bg-sidebar px-4 text-axis font-medium whitespace-nowrap text-muted select-none print:hidden">
       {items.map((i) => (
         <Link key={i.key} href={i.href} title={i.title} className={cn("cursor-default hover:text-ink", i.cls)}>
           {i.text}

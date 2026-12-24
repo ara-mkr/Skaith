@@ -86,3 +86,47 @@ def test_no_two_menu_entries_share_a_shortcut(monkeypatch: pytest.MonkeyPatch) -
     menus = load("menus", monkeypatch)
     keys = [(i.key, i.shift) for _, entries in menus.MENUS for i in entries if i and i.key]
     assert len(keys) == len(set(keys))
+
+
+@pytest.mark.parametrize("sound", [False, True])
+def test_notices_are_silent_unless_asked(
+    app: ModuleType, monkeypatch: pytest.MonkeyPatch, sound: bool
+) -> None:
+    ran: list[tuple[list[str], dict[str, str]]] = []
+
+    def run(command: list[str], **more: object) -> SimpleNamespace:
+        ran.append((command, more.get("env") or {}))  # type: ignore[arg-type]
+        return SimpleNamespace(returncode=0, stderr="")
+
+    monkeypatch.setattr(app.subprocess, "run", run)
+    monkeypatch.setattr(app.shutil, "which", lambda name: f"/usr/bin/{name}")
+    title, body = 'Core "up"', "end run"
+    app.notify_macos(title, body, sound=sound)
+    app.notify_linux(title, body, sound=sound)
+    app.notify_windows(title, body, sound=sound)
+    (mac, _), (linux, _), (windows, told) = ran
+    assert ("sound name" in mac[2]) is sound
+    assert any("sound-name" in part for part in linux) is sound
+    assert ("'silent'" in windows[-1]) is not sound
+    # What a notice says is never part of a script.
+    assert mac[-2:] == [title, body] and title not in mac[2]
+    assert told["SKAITH_TITLE"] == title and title not in windows[-1]
+
+
+def test_the_corner_shows_what_is_new_and_no_amounts(app: ModuleType) -> None:
+    wants = SimpleNamespace(menu_bar=False)
+    total = {"spaces": 1, "equity": 9_900.0, "day_pnl": -100.0}
+    services = SimpleNamespace(
+        notices=SimpleNamespace(unread=lambda: 3, preferences=wants),
+        desk=SimpleNamespace(summary=lambda: total),
+        kill_switch=SimpleNamespace(is_halted=lambda: False),
+    )
+    assert app.corner(services) == ("3", None)
+    wants.menu_bar = True
+    assert app.corner(services) == ("3", "\u22121.00%")
+    total.update(spaces=0, equity=0.0, day_pnl=0.0)
+    services.notices.unread = lambda: 0
+    assert app.corner(services) == ("", "Skaith")
+    services.kill_switch.is_halted = lambda: True
+    services.notices.unread = lambda: 120
+    assert app.corner(services) == ("99+", "Stopped")

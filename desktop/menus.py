@@ -29,6 +29,8 @@ MENUS: list[tuple[str, list[Item | None]]] = [
             Item("New Conversation", "new-conversation"),
             SEPARATOR,
             Item("Edit a Copy of the Strategy…", "duplicate", "d"),
+            SEPARATOR,
+            Item("Print or Save as PDF…", "print", "p"),
         ],
     ),
     (

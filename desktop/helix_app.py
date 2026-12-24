@@ -94,11 +94,10 @@ def set_up_logging(home: Path) -> None:
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
-def notify_macos(title: str, body: str) -> None:
+def notify_macos(title: str, body: str, *, sound: bool = False) -> None:
     """Show a system notification. Text is passed as arguments, never as script source."""
-    script = (
-        "on run argv\ndisplay notification (item 2 of argv) with title (item 1 of argv)\nend run"
-    )
+    show = "display notification (item 2 of argv) with title (item 1 of argv)"
+    script = f"on run argv\n{show}{' sound name "Glass"' if sound else ''}\nend run"
     subprocess.run(  # noqa: S603
         ["/usr/bin/osascript", "-e", script, title, body or " "],
         check=False,
@@ -107,20 +106,30 @@ def notify_macos(title: str, body: str) -> None:
     )
 
 
-def notify_linux(title: str, body: str) -> None:
+def notify_linux(title: str, body: str, *, sound: bool = False) -> None:
     """Show a system notification where the desktop has `notify-send`; otherwise stay quiet."""
     if tool := shutil.which("notify-send"):
         subprocess.run(  # noqa: S603
-            [tool, f"--app-name={APP_NAME}", "--", title, body or " "],
+            [
+                tool,
+                f"--app-name={APP_NAME}",
+                *(["--hint=string:sound-name:message-new-instant"] if sound else []),
+                *("--", title, body or " "),
+            ],
             check=False,
             timeout=10,
             capture_output=True,
         )
 
 
-def notify_windows(title: str, body: str) -> int:
+def notify_windows(title: str, body: str, *, sound: bool = False) -> int:
     """Show a system notification. Text travels as variables, never as script source."""
     toast = "Windows.UI.Notifications.ToastNotification"
+    # Windows plays a sound unless the notice says not to.
+    hush = (
+        "$audio = $xml.CreateElement('audio'); $audio.SetAttribute('silent', 'true');"
+        "$xml.DocumentElement.AppendChild($audio) | Out-Null;"
+    )
     script = (
         "$ErrorActionPreference = 'Stop';"
         f"[{toast}Manager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null;"
@@ -128,6 +137,7 @@ def notify_windows(title: str, body: str) -> int:
         "$lines = $xml.GetElementsByTagName('text');"
         "$lines.Item(0).AppendChild($xml.CreateTextNode($env:SKAITH_TITLE)) | Out-Null;"
         "$lines.Item(1).AppendChild($xml.CreateTextNode($env:SKAITH_BODY)) | Out-Null;"
+        f"{'' if sound else hush}"
         f"[{toast}Manager]::CreateToastNotifier('{WINDOWS_ID}').Show([{toast}]::new($xml))"
     )
     system = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"
@@ -158,13 +168,46 @@ def tell_windows(text: str, *, ask: bool = False) -> bool:
     return bool(ctypes.windll.user32.MessageBoxW(None, text, APP_NAME, style) == 1)  # type: ignore[attr-defined]
 
 
-def notify_desktop(title: str, body: str) -> None:
+def notify_desktop(title: str, body: str, *, sound: bool = False) -> None:
     if sys.platform == "darwin":
-        notify_macos(title, body)
+        notify_macos(title, body, sound=sound)
     elif sys.platform == "linux":
-        notify_linux(title, body)
+        notify_linux(title, body, sound=sound)
     elif sys.platform == "win32":
-        notify_windows(title, body)
+        notify_windows(title, body, sound=sound)
+
+
+def corner(services: Any) -> tuple[str, str | None]:
+    """The Dock's badge, and the menu bar's text or None when it is switched off. No amounts."""
+    unread = services.notices.unread()
+    badge = "99+" if unread > 99 else str(unread or "")
+    if not services.notices.preferences.menu_bar:
+        return badge, None
+    if services.kill_switch.is_halted():
+        return badge, "Stopped"
+    total = services.desk.summary()
+    before = total["equity"] - total["day_pnl"]
+    if not total["spaces"] or before <= 0:
+        return badge, APP_NAME
+    return badge, f"{total['day_pnl'] / before:+.2%}".replace("-", "\u2212")
+
+
+def watch_corner(services: Any, show: Any) -> None:
+    """Call `show` with each new badge and text. Off the main thread, since the desk may be busy."""
+
+    def run() -> None:
+        last: tuple[str, str | None] | None = None
+        while True:
+            try:
+                now = corner(services)
+                if now != last:
+                    show(*now)
+                    last = now
+            except Exception:
+                logging.getLogger("helix").exception("Could not update the Dock or menu bar")
+            time.sleep(3)
+
+    threading.Thread(target=run, name="helix-corner", daemon=True).start()
 
 
 def prepare_linux_window() -> None:
@@ -264,7 +307,10 @@ def start_engine(home: Path, port: int) -> tuple[object, threading.Thread]:
     app = create_app(settings)
     if "--window-test" in sys.argv:
         listen_to_window(app)
-    app.state.services.notices.channels.append(lambda n: notify_desktop(n.title, n.body))
+    notices = app.state.services.notices
+    notices.channels.append(
+        lambda n: notify_desktop(*notices.on_screen(n), sound=notices.preferences.sound)
+    )
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=port, log_config=None, access_log=False)
     )
@@ -414,11 +460,16 @@ def main() -> int:
     run = menu_runner(window, home)
     kept: list[Any] = []
     if mac:
-        from mac_window import USER_AGENT, dress
+        from mac_window import USER_AGENT, Corner, dress
 
-        window.events.before_show += lambda: kept.append(
-            dress(window, APP_NAME, run, home / "window.json")
-        )
+        services = server.config.app.state.services  # type: ignore[attr-defined]
+
+        def dressed() -> None:
+            kept.append(dress(window, APP_NAME, run, home / "window.json"))
+            kept.append(Corner(window.native, APP_NAME, run))
+            watch_corner(services, kept[-1].show)
+
+        window.events.before_show += dressed
 
     def closing() -> None:
         try:

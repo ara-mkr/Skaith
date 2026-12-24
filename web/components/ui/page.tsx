@@ -138,9 +138,10 @@ export function Page({
           </>,
           toolbar,
         )}
-      <div className="relative flex h-full min-h-0">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className={cn("@container min-h-0 flex-1 overflow-y-auto", fill && "flex flex-col", !flush && "px-6 py-5")}>{children}</div>
+      <h1 className="mb-4 hidden text-figure font-semibold print:block">{title}</h1>
+      <div className="relative flex h-full min-h-0 print:block print:h-auto">
+        <div className="flex min-w-0 flex-1 flex-col print:block">
+          <div className={cn("@container min-h-0 flex-1 overflow-y-auto print:overflow-visible", fill && "flex flex-col", !flush && "px-6 py-5")}>{children}</div>
           {lower && (
             <>
               <Divider label="Resize the lower pane" axis="y" size={low} min={LOWER.min} max={LOWER.max} onSize={setLow} onReset={() => setLow(LOWER.size)} />
@@ -161,7 +162,7 @@ export function Page({
             }}
             style={{ width: roomy ? `min(${side}px, 45%)` : INSPECTOR.size }}
             className={cn(
-              "shrink-0 overflow-y-auto",
+              "shrink-0 overflow-y-auto print:hidden",
               !roomy && "absolute inset-y-0 right-0 z-30 border-l border-line-strong bg-panel shadow-[0_8px_24px_rgb(0_0_0/0.45)]",
             )}
           >
