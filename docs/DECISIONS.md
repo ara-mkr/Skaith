@@ -370,3 +370,12 @@
   year, and momentum gained 0.2, which cannot be told from nothing. The app already has a near copy of the momentum rule.
 - **The core rule itself did not beat holding the market** from 1928 to 1992: 8.7% against 9.5% a year, with T-bills as its refuge. It stays the default
   because its falls were smaller, not because it earns more. Nothing in the app may claim that it does.
+
+## 2026-12-24 — The core rule stays as it is
+- **Problem:** nearly all the money follows the core rule, and it lags in a long rise.
+- **Test:** `studies/core_rule/README.md`. Five simple changes on US prices from 1928 to 1992, then the best one, once, on 21 countries from 1976 to 1995.
+- **Result:** leaving stocks only when they are below their average and also made less than T-bills over a year was 1.6 points a year ahead on the US
+  prices. On the countries it was level with the rule in the app, ahead in 10 of 21, and fell further. It was not built.
+- **The rule itself** was 2.7 points a year ahead of holding in those countries. That range includes 0, so it is still unproven.
+- **Data:** the countries before 1996 and US prices before 1993 are used up for this question. A further change needs other data, the live test, or the sealed
+  prices, which are the user's decision.

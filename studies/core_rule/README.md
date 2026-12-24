@@ -67,3 +67,31 @@ Files: countries as published on 13 February 2026 (SHA-256 starts `6041ff10`), y
 points). Its worst fall was 32.3% against 48.2% (-3.5 to +24.6 points smaller). By the trial's table: **"Unproven"**.
 
 `both` goes on. Written down before the fresh countries were run.
+
+## Result on the fresh countries (24 December 2026, one run): not passed, the rule stays
+21 countries, January 1976 to December 1995, average of all of them:
+
+| | `both` | `now` | `hold` |
+|---|---|---|---|
+| Growth a year | 18.7% | 18.6% | 15.9% |
+| Growth at double costs | 18.5% | 18.4% | |
+| Worst fall | 23.5% | 20.7% | 25.2% |
+| Sharpe | 0.84 | 0.87 | 0.60 |
+
+| Pass mark for `both` | Result | |
+|---|---|---|
+| More growth than `now`, range above 0 | +0.05 points, -0.9 to +1.1 | **fails** |
+| Also at double costs | +0.1 points | holds |
+| Ahead in at least two thirds of the countries | 10 of 21 | **fails** |
+| Worst fall a quarter smaller than holding | 7% smaller | **fails** |
+
+**Verdict:** the change does not replace the rule. On practice it had been 1.6 points a year ahead. That lead did not carry over at all, which is what
+picking the best of five looks like. `band` was not tried on these countries: a second try on the same data would no longer be a fair one.
+
+**What it says about `now`.** On 20 years that no study here had used, the rule in the app grew 2.7 points a year more than holding (95% range -1.0 to
++7.0), with a Sharpe that was 0.27 higher (+0.04 to +0.54) and a worst fall 4.5 points smaller (+1.8 to +19.2). It is the best support the rule has
+had. It is still **"Unproven"** by the trial's table: the range for growth includes 0, the worst fall was not a third smaller, and the table's other
+tests were not run. Three things flatter it: it traded at the very month end it decided on, returns are in dollars, so long swings of the dollar
+help a trend rule, and bonds had one of their best stretches ever after 1981.
+
+These countries before 1996 are now used up as well.
