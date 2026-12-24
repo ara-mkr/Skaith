@@ -58,6 +58,8 @@ because of an account billing problem, so the Linux and Windows builds have not 
 - **What gets money, tested on 1926 to 1992** (`studies/picking/README.md`): choosing by the past record against the core works, funding everything
   does not. The bar now also asks that the edge has lasted, which changed nothing in the 19 replayed spaces. No new kind of strategy earned a place: what worked on old prices has faded since 1999.
   The core rule itself did not beat the market in those years. The live test of 24 December runs on frozen code from before this bar.
+- **Making the core rule lag less** (`studies/core_rule/README.md`): the best of five changes looked good on old US prices and failed its one test on 21
+  countries. The rule is unchanged. It did well there itself, but is still unproven.
 - No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining
