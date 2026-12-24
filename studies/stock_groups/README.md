@@ -64,3 +64,30 @@ Files as published in December 2026 (SHA-256 of the US files starts `c1c0a2ed`, 
 | **`all three`** | **14.0%** | **+3.3** | **5.43** | **+2.6** | **39.9%** |
 
 `all three` goes on. Written down before the later years and the other countries were run.
+
+## Result of the later years and abroad (24 December 2026, one run): promising, not a pass
+| `all three` after costs | US, 1993 to 2018 | Abroad, November 1990 to 2018 |
+|---|---|---|
+| Growth a year | 10.5% | 5.8% |
+| The market | 9.1% | 5.4% |
+| Lead, points a year | **+1.3** | **+0.5** |
+| 95% range of the lead | -0.4 to +3.4 | -0.7 to +1.7 |
+| Lead at double costs | +0.7 | -0.2 |
+| Worst fall, against the market | 50.1%, 50.2% | 56.2%, 56.0% |
+
+**Verdict: "Promising".** It was ahead in both places after costs and fell no further, but the US range includes 0. So nothing changes in the app.
+The lead was less than half of the first half's 3.3 points, as expected for ideas that became famous.
+
+Each group on its own, 1993 on, lead in points a year (US, then abroad): `cheap` +1.1 and +0.9, `profitable` +1.3 and +0.2, `rising` +1.2 and -0.0.
+Every range includes 0.
+
+**The warning in it.** This split was looked at afterwards and decides nothing:
+
+| Lead, points a year | 1993 to 2007 | 2008 to 2018 |
+|---|---|---|
+| US | +2.9 | **-0.7** |
+| Abroad | +1.6 | **-1.2** |
+
+All of the lead was made before 2008. That is what an edge looks like once everybody knows it. Eleven years are also short enough for bad luck.
+
+**What is left.** The years from 2019 on are still sealed for this idea and could show whether it is alive. Opening them is the user's decision.

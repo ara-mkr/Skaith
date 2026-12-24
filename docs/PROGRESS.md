@@ -63,6 +63,8 @@ because of an account billing problem, so the Linux and Windows builds have not 
 - **The core rule failed its final test** (`studies/final_test/README.md`): 5.5% a year from 2019 to 2026 against 16.1% for SPY, with the same worst fall.
   The user opened the sealed prices on 24 December 2026. The user then chose to hold US stocks instead,
   which is the default for new AI spaces. A strategy must add to SPY to get money. Older spaces keep the rule.
+- **Choosing kinds of companies instead of timing the market** (`studies/stock_groups/README.md`): "promising" on years and countries it was not chosen
+  on, but its lead was all made before 2008. Not built. Its years from 2019 on are still sealed.
 - No other sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining

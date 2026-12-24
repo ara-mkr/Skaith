@@ -409,3 +409,12 @@
 - **What limits the whole:** the AI space's floor, 10% of the start unless changed. In a crash the money rides the market down to there.
 - **Applies to** every strategy in an AI space that holds unused money in stocks or by the older rule, running ones too after an update. Spaces that keep
   cash, spaces with one strategy, and anything at a broker are judged as before.
+
+## 2026-12-24 — Cheap, profitable and rising companies: promising, not built
+- **Idea:** stay in shares all the time, but hold more of companies that are cheap, very profitable or rising. It does not time the market, which is what
+  every rule before it tried and failed at.
+- **Test:** `studies/stock_groups/README.md`, on data that includes companies that failed. Seven mixes on 1963 to 1992, then the best one, once, on 1993
+  to 2018 and on other countries.
+- **Result:** all three together led the US market by 1.3 points a year after costs (95% range -0.4 to +3.4) and other markets by 0.5. By the rules that is
+  "promising". The whole lead was made before 2008.
+- **Not built.** The years from 2019 on are sealed for it, and opening them is the user's decision.
