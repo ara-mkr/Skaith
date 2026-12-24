@@ -133,3 +133,24 @@ two kinds are run on funds people could really buy, against the core as the app 
   on its own past to get money.
 - **Edge at or below 0 on the sectors:** the kind is reported as faded. It gets no place in the app because of this study.
 - The countries are reported and decide nothing.
+
+## Result of step two (23 December 2026)
+| | Core alone | `breakout`, edge a year | `momentum`, edge a year |
+|---|---|---|---|
+| Sectors, December 1999 to 2018 | 9.0% | **-1.3%** (-2.9 to +0.4) | **+0.2%** (-1.6 to +2.1) |
+| Countries, April 1997 to 2018 | 10.8% | +0.5% (-2.3 to +3.5) | +0.8% (-3.2 to +5.0) |
+
+- **`breakout` has faded** on US sectors. It gets no place in the app because of this study.
+- **`momentum` is above 0, by an amount that cannot be told from nothing** (t 0.2). By the rule it joins the ideas for US sectors. The app already has
+  it there: "Sector rotation" has the same score and the same market condition, holds 3 funds instead of 4 and checks the market daily. A near copy
+  would add an attempt that raises the bar for every other idea, so none was added. This departs from the wording above and is recorded here.
+
+# Step three: whole AI spaces with the `steady` bar
+The bar is in the app now (`core.edge`). It only ever refuses more than the old one, so a space that funded nothing in step five of
+`studies/idle_money` cannot change. The 14 that funded something are replayed.
+
+## Fixed before the run
+- Same dates, prices and bench as that step five. It is the fifth look at these dates, so the result is **not evidence** for or against the bar. That
+  came from 1926 to 1992, and the bar stays whatever comes out here.
+- It checks that the app does what it should: the books balance in every run, and a run without a refusal by the new part of the bar ends exactly
+  as before. Growth is reported next to step five and SPY.

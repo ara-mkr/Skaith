@@ -869,6 +869,11 @@ class MissionKeeper:
             return ""
         if seen.yearly <= 0:
             return f"It would have cost the core holding {-seen.yearly:.1%} a year"
+        if seen.sure:
+            return (
+                f"It would have added {seen.yearly:.1%} a year to the core holding, but that did "
+                "not last through both halves of its past and the latest five years"
+            )
         return (
             f"It would have added {seen.yearly:.1%} a year to the core holding, "
             "which is too little to tell from luck"

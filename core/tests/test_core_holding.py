@@ -256,6 +256,33 @@ def test_a_long_and_steady_edge_is_needed() -> None:
     assert core.edge(short, base).t > 2 and not core.edge(short, base).enough
 
 
+@pytest.mark.parametrize(
+    ("gains", "firm"),
+    [
+        ((0.001, 0.001, 0.001, 0.001), True),
+        ((-0.0002, -0.0002, 0.002, 0.002), False),  # one good half
+        ((0.002, 0.002, -0.0002, -0.0002), False),  # the other
+        ((0.002, 0.002, 0.002, -0.0004), False),  # it has stopped working
+    ],
+)
+def test_an_edge_must_last_into_the_latest_years(gains: tuple[float, ...], firm: bool) -> None:
+    """Eight thousand days in four parts. The latest five years lie inside the last part."""
+    rng = np.random.default_rng(2)
+    base = made_run(rng.normal(0, 0.01, 8000).tolist(), [1] * 8000)
+    extra = np.repeat(gains, 2000) + rng.normal(0, 0.002, 8000)
+    seen = core.edge(made_run((base.returns + extra).tolist(), [1] * 8000), base)
+    assert seen.t > core.MIN_T and seen.lasting is firm and seen.enough is firm
+
+
+def test_the_reason_says_that_an_edge_did_not_last(
+    pot: Pot, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    m = pot.keeper.get(pot.open(idle_money="core"))
+    faded = core.Edge(yearly=0.03, t=3.0, days=4000, lasting=False)
+    monkeypatch.setattr(core, "edge", lambda *a, **k: faded)
+    assert "did not last" in pot.keeper._short_of_core(m, HOLD)
+
+
 def test_a_strategy_must_beat_the_core_to_get_money(tmp_path: Path) -> None:
     held = StrategySpec.model_validate(
         HOLD.model_dump(mode="json") | {"name": "Holds QQQ", "universe": ["QQQ"]}

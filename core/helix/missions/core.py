@@ -1,6 +1,7 @@
 """The core holding: where an AI space keeps money that no strategy is using.
 
-The rule and the evidence for it are in `studies/idle_money/README.md`.
+The rule and the evidence for it are in `studies/idle_money/README.md`. What a strategy must show to
+get money next to it was tested on prices from 1926 to 1992 in `studies/picking/README.md`.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ WORTH_MOVING = 0.10  # idle share of the space at which the core is bought again
 
 MIN_T = 2.0  # how sure the past must be that a strategy adds something to the core
 MIN_DAYS = 500
+LATELY = timedelta(days=5 * 365 + 1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,10 +38,15 @@ class Edge:
     yearly: float
     t: float
     days: int
+    lasting: bool  # above zero in each half of the past and in the latest five years
+
+    @property
+    def sure(self) -> bool:
+        return self.days >= MIN_DAYS and self.t >= MIN_T
 
     @property
     def enough(self) -> bool:
-        return self.days >= MIN_DAYS and self.t >= MIN_T
+        return self.sure and self.lasting
 
 
 def edge(run: Run, base: Run, *, idle_works: bool = True) -> Edge:
@@ -47,17 +54,20 @@ def edge(run: Run, base: Run, *, idle_works: bool = True) -> Edge:
     core = dict(zip(base.dates, base.returns, strict=True))
     first, last = (base.dates[0], base.dates[-1]) if base.dates else (None, None)
     held = np.append(0.0, np.asarray(run.weights).sum(axis=1)[:-1])
-    gains = [
-        own + ((1 - part) * core.get(day, 0.0) if idle_works else 0.0) - core.get(day, 0.0)
+    both = [
+        (day, own + ((1 - part) * core.get(day, 0.0) if idle_works else 0.0) - core.get(day, 0.0))
         for day, own, part in zip(run.dates, run.returns, held, strict=True)
         if first is not None and last is not None and first <= day <= last
     ]
-    x = np.array(gains, dtype=float)
+    x = np.array([gain for _, gain in both], dtype=float)
     spread = float(x.std(ddof=1)) if len(x) > 1 else 0.0
     if spread <= 1e-12:  # it never did anything
-        return Edge(0.0, 0.0, len(x))
+        return Edge(0.0, 0.0, len(x), lasting=False)
     mean = float(x.mean())
-    return Edge(mean * 252, mean / spread * math.sqrt(len(x)), len(x))
+    half = len(x) // 2
+    late = np.array([day > both[-1][0] - LATELY for day, _ in both])
+    lasting = all(float(part.mean()) > 0 for part in (x[:half], x[half:], x[late]))
+    return Edge(mean * 252, mean / spread * math.sqrt(len(x)), len(x), lasting)
 
 
 def spec(style: StyleId) -> StrategySpec:
