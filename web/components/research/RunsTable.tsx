@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { GradeMark, SortHead, table, useSort, type Column } from "@/components/ui";
+import { Ago, GradeMark, SortHead, showMenu, table, useSort, type Column } from "@/components/ui";
 import { type RunRow } from "@/lib/api";
-import { ago, cn, moment, pct, ratio } from "@/lib/format";
+import { cn, pct, ratio } from "@/lib/format";
 import { gradeRank } from "./grade";
 import { Sealed } from "./Sealed";
 
@@ -22,7 +22,7 @@ const COLUMNS: Column<RunRow>[] = [
   { id: "tested", label: "Tested", number: true, by: (r) => Date.parse(r.created_at) },
 ];
 
-export function RunsTable({ runs }: { runs: RunRow[] }) {
+export function RunsTable({ runs, onCopy }: { runs: RunRow[]; onCopy: (id: string) => void }) {
   const router = useRouter();
   const sort = useSort("reports", runs, COLUMNS);
   return (
@@ -32,7 +32,15 @@ export function RunsTable({ runs }: { runs: RunRow[] }) {
       </thead>
       <tbody>
         {sort.sorted.map((r) => (
-          <tr key={r.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(`/report?id=${r.id}`)}>
+          <tr key={r.id} className={`${table.row} hover:bg-raised`} onClick={() => router.push(`/report?id=${r.id}`)}
+            onContextMenu={(e) =>
+              showMenu(e, r.name, [
+                { label: "Open", onSelect: () => router.push(`/report?id=${r.id}`) },
+                { label: "Start a space…", onSelect: () => router.push(`/report?id=${r.id}&ask=space`) },
+                { label: "Edit a copy of the strategy…", onSelect: () => onCopy(r.id) },
+              ])
+            }
+          >
             <td className="max-w-0 truncate font-semibold" title={r.name}>
               <Link href={`/report?id=${r.id}`} onClick={(e) => e.stopPropagation()} className="cursor-default">
                 {r.name}
@@ -51,8 +59,8 @@ export function RunsTable({ runs }: { runs: RunRow[] }) {
             <td className={cn(wide, "whitespace-nowrap")}>
               <Sealed holdout={r.holdout} />
             </td>
-            <td className="text-right whitespace-nowrap text-muted" title={moment(r.created_at)}>
-              {ago(r.created_at)}
+            <td className="text-right whitespace-nowrap text-muted">
+              <Ago at={r.created_at} />
             </td>
           </tr>
         ))}

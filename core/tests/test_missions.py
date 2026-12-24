@@ -159,8 +159,9 @@ def test_at_the_floor_everything_is_sold_and_it_never_comes_back(
         pot.world.tick()
     m = pot.keeper.get(mid)
     assert m.sleeves == [] and 0 < m.cash == m.value < 500, "it can lose, but never owe"
-    assert [n.title for n in pot.world.notices.list_notices()].count("Seed was shut down") == 1
-    with pytest.raises(ValueError, match="for good"):
+    titles = [n.title for n in pot.world.notices.list_notices()]
+    assert titles.count("Seed closed at its floor") == 1
+    with pytest.raises(ValueError, match="permanently"):
         pot.keeper.resume(mid)
     with pytest.raises(ValueError, match="not running"):
         pot.keeper.think_now(mid)

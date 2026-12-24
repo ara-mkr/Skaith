@@ -85,8 +85,6 @@ screen, `web/components/shell/` holds the frame, and `web/lib/commands.ts` names
 On the Mac the app has a full menu bar and shares its title bar with the toolbar. It opens where it was left; Linux
 remembers the size and the screen, not the position.
 
-- Next is phase 3, the screens, one at a time. The AI space cards are still there on purpose until then.
-- From section 8, not done yet: `⌘F` (no table can be filtered yet), `Space` to preview a row, `?` for a shortcut sheet.
 - From section 4.5, not done yet: the Dock badge and the optional menu bar item.
 - The Linux menus are built from the same list but have not been opened on Linux.
 
@@ -97,7 +95,6 @@ One branch for each screen, all starting from `ui/phase-2`.
   views in the toolbar. The chosen strategy is explained in the inspector. `Enter` tests it and `⌘D` edits a copy. Each row's line
   shares one time axis, shows the benchmark behind it, and hatches the data that is still sealed. A test that is running is picked
   up again when you come back to the screen. `web/components/ui/sort.tsx` sorts any table and remembers the order.
-- `⌘D` is not in the Mac menu bar yet, because `desktop/` was still changing on `ui/phase-2`.
 
 ### Phase 3, Report
 The verdict comes first and largest, with one line of advice and then every check, the failures first. The drawdown sits under the
@@ -111,10 +108,48 @@ view. RSI and MACD have a pane and a scale of their own. `/trade` uses the same 
 
 - Price levels are still forgotten when the symbol changes.
 
+### Phase 3, Desk and first run
+The total follows the crosshair, the lines are named at their ends, and a range switch sits in the toolbar. The table sorts and shows
+how much of its loss limit each space has used. An empty desk shows three steps that tick themselves off. When the engine stops
+answering, a bar says so on every screen and the last figures stay, with their time.
+
+### Phase 3, Space
+Holdings show the gain in money and percent with a total pinned below, and sort. The chart has the same ranges as the desk
+(`components/useCurve.tsx`) and its figure follows the crosshair. The loss review is a tab, and a stopped space opens on it. Selling
+everything asks with the number of holdings and what they are worth.
+
+### Phase 3, AI space and Spaces
+An AI space has three views in the toolbar. Overview has the bar of money left above the floor, the value, the strategies it runs and a
+timeline of what it did, each line linked to its report or research round. Research shows a round and every idea in it. Outlook shows
+the simulated outcomes. The parts are in `components/ai-spaces/`. Spaces is one table of every space, with who runs it.
+
+- Section 5.3 asks for an approval card. Nothing in the engine waits for a decision from the user, so there is none.
+
+### Phase 3, Copilot and Activity
+The copilot starts with the message box and three questions taken from your own reports and spaces. A result opens beside the talk. An
+answer can be stopped at once with `Esc`: the talk is let go and a late reply is dropped. `↑` in an empty box edits the last question,
+which replaces it and its answer. Activity filters by text (`⌘F`), kind and day, exports what is on show as CSV, and shows the full
+record in the inspector. It reads the latest 2,000 entries.
+
 ### Phase 3, Settings
 `ui/phase-3-settings`: categories on the left and one pane on the right, each with its own address (`/settings?pane=broker`), so the
 status bar opens the setting it talks about. Every model and the broker is a row with its state. A key field is only there while a
 key is being typed, and saving one tests it at once. Appearance has row height, a blue and orange palette, and reduced motion.
 
-- Hide balances (section 5.9) waits for phase 4, because every figure in the app has to follow it.
 - Desk limits have a category of their own, which section 5.9 does not list.
+
+## App redesign, phase 4 of 4
+The second mouse button, or the menu key, opens a menu on spaces, holdings, strategies, reports and the chart (`showMenu` in
+`components/ui/context-menu.tsx`). Anything that sells only opens the space, which asks there. The palette runs actions as well as
+going places, and puts recent choices first. `?` lists every shortcut. Prices light up once when they change, pressing a total copies
+it, and relative times keep up and show the exact time on hover.
+
+Hide balances is in Settings and the palette. `money()` in `lib/format.ts` is for the person's own money and follows it, and `held()`
+does the same for share counts. `dollars()` is for amounts that say nothing about the person, such as a backtest's.
+
+Not built, from the plan:
+- Rename a space: the engine has no way to rename one.
+- Export PDF and Copy link on a report, `Space` to preview a row, resizing, hiding and reordering columns, `Undo` in a toast.
+- The Dock badge, a menu bar item, notification sounds, the "What changed" note after an update, and the summary after sleep.
+- Skeletons are not held for 300 ms, and not every disabled button says why.
+- Desktop notifications are written by the engine and still show amounts while balances are hidden.

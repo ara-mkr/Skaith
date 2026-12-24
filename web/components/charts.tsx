@@ -29,6 +29,8 @@ interface TimeChartProps {
   cursor?: [number | null, (at: number | null) => void];
   /** Leaves out the dates, for a chart with another right below it on the same axis. */
   noDates?: boolean;
+  /** Names each line at its end instead of in a legend. For a screen that shows the values itself. */
+  names?: boolean;
 }
 
 const PAD = { top: 14, right: 12, bottom: 26, left: 62 };
@@ -67,6 +69,7 @@ export function TimeChart({
   marks = [],
   cursor,
   noDates = false,
+  names = false,
 }: TimeChartProps) {
   const [ref, width, measured] = useSize<HTMLDivElement>();
   const height = tall === "fill" ? measured : tall;
@@ -75,7 +78,8 @@ export function TimeChart({
   const bottom = noDates ? 6 : PAD.bottom;
   const clip = useId();
   const n = times.length;
-  const plotW = Math.max(0, width - PAD.left - PAD.right);
+  const right = names ? Math.max(...series.map((s) => s.label.length)) * 6.5 + 14 : PAD.right;
+  const plotW = Math.max(0, width - PAD.left - right);
   const dataW = plotW * (1 - (sealed?.share ?? 0));
   const plotH = Math.max(0, height - PAD.top - bottom);
 
@@ -116,7 +120,11 @@ export function TimeChart({
   const path = (values: number[]) =>
     values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
 
-  const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(dataW / 110))));
+  // Names stay a line apart when the lines end close together.
+  const ends = names && n ? series.map((s) => ({ s, y: y(s.values[n - 1]) })).sort((a, b) => a.y - b.y) : [];
+  ends.forEach((e, i) => i > 0 && e.y - ends[i - 1].y < 15 && (e.y = ends[i - 1].y + 15));
+
+  const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(dataW / 130))));
   const at = hover ?? n - 1;
 
   function move(clientX: number, rect: DOMRect) {
@@ -126,7 +134,7 @@ export function TimeChart({
 
   return (
     <figure className={tall === "fill" ? "flex min-h-0 flex-1 flex-col" : undefined}>
-      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
+      <figcaption className={names ? "sr-only" : "mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body"}>
         <span className="flex flex-wrap gap-x-5">
           {series.map((s) => (
             <span key={s.key} className="inline-flex items-baseline gap-2 text-soft">
@@ -173,7 +181,7 @@ export function TimeChart({
             {times.map((t, i) =>
               !noDates && i % labelEvery === 0 && x(i) < PAD.left + dataW - 40 ? (
                 <text key={t + i} x={x(i)} y={height - 8} textAnchor={i ? "middle" : "start"} fontSize={11} fill="var(--muted)">
-                  {n > 400 || Date.parse(times[n - 1]) - Date.parse(times[0]) > 3 * 365 * 864e5 ? t.slice(0, 4) : timeLabel(t).replace(/ \d{4}$/, "")}
+                  {Date.parse(times[n - 1]) - Date.parse(times[0]) > 3 * 365 * 864e5 ? t.slice(0, 4) : timeLabel(t).replace(/ \d{4}$/, "")}
                 </text>
               ) : null,
             )}
@@ -202,6 +210,11 @@ export function TimeChart({
                 </g>
               ))}
             </g>
+            {ends.map(({ s, y: at }) => (
+              <text key={s.key} x={PAD.left + dataW + 8} y={at + 4} fontSize={12} fontWeight={500} fill={s.color}>
+                {s.label}
+              </text>
+            ))}
             {hover !== null && (
               <g pointerEvents="none">
                 <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--soft)" strokeWidth={1} />
@@ -526,7 +539,7 @@ export function FanChart({
               <g>
                 <line x1={PAD.left} x2={PAD.left + plotW} y1={y(floor)} y2={y(floor)} stroke="var(--down)" strokeWidth={1.5} />
                 <text x={PAD.left + 6} y={y(floor) - 6} fontSize={11} fill="var(--down)">
-                  Shut down
+                  Floor
                 </text>
               </g>
             )}

@@ -195,7 +195,7 @@ class MissionKeeper:
         m.log(
             now,
             "info",
-            f"Started with ${body.capital:,.2f}. Shuts down for good at ${m.floor_value:,.2f}",
+            f"Started with ${body.capital:,.2f}. Closes permanently at ${m.floor_value:,.2f}",
         )
         with self._lock:
             self._missions[m.id] = m
@@ -236,7 +236,7 @@ class MissionKeeper:
             if m.status != "alive":
                 raise ValueError("This space is not running")
             if mission_id in self._live:
-                raise ValueError("It is already thinking")
+                raise ValueError("A research round is already running")
             m.next_trigger = "asked"
         self._begin(mission_id)
         return self.get(mission_id)
@@ -256,7 +256,7 @@ class MissionKeeper:
         with self._lock:
             m = self._own(mission_id)
             if m.status == "dead":
-                raise ValueError("This space was shut down for good. Start a new one instead")
+                raise ValueError("This space closed permanently. Start a new one instead")
             if m.status != "alive":
                 now = self.desk.now()
                 if m.status == "paused":
@@ -399,10 +399,11 @@ class MissionKeeper:
             f"Fell to ${m.value:,.2f}, at or below its floor of ${m.floor_value:,.2f}, "
             f"after {lived} day{'s' if lived != 1 else ''}"
         )
-        self._sell_all(m, "The AI space was shut down")
-        m.log(now, "end", f"Shut down for good. {m.end_reason}")
+        self._sell_all(m, "The AI space reached its floor")
+        m.log(now, "end", f"Closed permanently. {m.end_reason}")
         self._record("ai_space_shut_down", m, {"value": round(m.value, 2)})
-        self.notices.send("halt", f"{m.name} was shut down", f"{m.end_reason}. It cannot restart.")
+        title = f"{m.name} closed at its floor"
+        self.notices.send("halt", title, f"{m.end_reason}. It cannot restart.")
 
     def _collect_cash(self, m: Mission, now: datetime) -> None:
         """Bring money home from strategies that have stopped and finished selling."""
@@ -1044,7 +1045,7 @@ def _plain_decision(cycle: Cycle, plan: list[Planned], m: Mission) -> str:
     if plan:
         by = {r.market: r for r in cycle.markets}
         parts = [f"{p.name} ({by[p.market].grade} evidence)" for p in plan]
-        return f"Funding {', '.join(parts)}. Sizes follow risk, not enthusiasm."
+        return f"Funding {', '.join(parts)}. Each is sized by its risk."
     if cycle.vetoed:
         return "The strategies that passed were vetoed, so nothing new was funded."
     if not cycle.markets:

@@ -9,11 +9,14 @@ export function Dialog({
   onClose,
   children,
   wide,
+  still,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  /** Opens at once, for something started from the keyboard many times a day. */
+  still?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement | null>(null);
   useEffect(() => {
@@ -32,7 +35,8 @@ export function Dialog({
         if (e.target === ref.current) onClose();
       }}
       className={cn(
-        "dialog-in m-auto max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border border-line-strong bg-overlay p-0 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.45)] backdrop:bg-black/60",
+        !still && "dialog-in",
+        "m-auto max-h-[88dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border border-line-strong bg-overlay p-0 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.45)] backdrop:bg-black/60",
         wide ? "max-w-3xl" : "max-w-lg",
       )}
     >

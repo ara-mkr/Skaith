@@ -454,7 +454,8 @@ export interface AiSpace extends AiSpaceRow {
   team_choice: Team;
   sleeves: {
     space_id: string;
-    market: Market;
+    /** "core" is not a strategy: it holds the money that no strategy is using. */
+    market: Market | "core";
     name: string;
     author: string;
     run_id: string;
@@ -553,6 +554,12 @@ export interface ChatMessage {
   provider: string;
   model: string;
   created_at: string;
+}
+/** What the desk asks the copilot. `replace` edits the last question instead of adding one. */
+export interface Ask {
+  text: string;
+  conversation_id: string | null;
+  replace?: boolean;
 }
 export interface Conversation {
   id: string;

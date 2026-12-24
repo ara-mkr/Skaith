@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SortHead, table, useSort, type Column } from "@/components/ui";
+import { Ago, SortHead, table, useSort, type Column } from "@/components/ui";
 import type { SearchRow } from "@/lib/api";
-import { ago, cn, moment, ratio } from "@/lib/format";
+import { cn, ratio } from "@/lib/format";
 
 const COLUMNS: Column<SearchRow>[] = [
   { id: "result", label: "Result", by: (s) => (s.met_goal ? 0 : 1) },
@@ -28,7 +28,7 @@ export function SearchesTable({ searches }: { searches: SearchRow[] }) {
           <tr key={s.id} className={cn(table.row, "hover:bg-raised")} onClick={() => router.push(`/search?id=${s.id}`)}>
             <td className="font-semibold whitespace-nowrap">
               <Link href={`/search?id=${s.id}`} onClick={(e) => e.stopPropagation()} className="cursor-default">
-                {s.met_goal ? "Found a candidate" : "Nothing good enough"}
+                {s.met_goal ? "Found a candidate" : "No candidate found"}
               </Link>
             </td>
             <td className="max-w-0 truncate text-soft" title={s.symbols.join(", ")}>
@@ -37,8 +37,8 @@ export function SearchesTable({ searches }: { searches: SearchRow[] }) {
             <td className="text-right">{s.attempts}</td>
             <td className="text-right">{ratio(s.goal.min_sharpe)}</td>
             <td className="text-right">{ratio(s.luck_sharpe)}</td>
-            <td className="text-right whitespace-nowrap text-muted" title={moment(s.created_at)}>
-              {ago(s.created_at)}
+            <td className="text-right whitespace-nowrap text-muted">
+              <Ago at={s.created_at} />
             </td>
           </tr>
         ))}

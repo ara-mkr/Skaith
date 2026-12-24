@@ -726,21 +726,21 @@ green is rare (section 3.1), the neutrals do the work, and the layout is specifi
 
 One branch and pull request each.
 
-- [ ] Desk
-- [ ] Space
-- [ ] AI space
+- [x] Desk
+- [x] Space
+- [x] AI space
 - [x] Research
 - [x] Report
 - [x] Chart
-- [ ] Copilot
-- [ ] Activity
+- [x] Copilot
+- [x] Activity
 - [x] Settings
-- [ ] First run
+- [x] First run
 
 ### Phase 4: finish
 
-- [ ] Context menus, palette actions, shortcut sheet
-- [ ] Price flash, copy on click, hide balances, density, colour-blind palette
+- [x] Context menus, palette actions, shortcut sheet
+- [x] Price flash, copy on click, hide balances, density, colour-blind palette
 - [x] Custom nav icons, or none (done with the shell: words in the sidebar, drawn icons in the rail)
 
 ### Every pull request shows

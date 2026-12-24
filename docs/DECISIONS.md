@@ -340,3 +340,8 @@
   that came in with it stay.
 - **To bring it back:** revert this revert. Merging the old branch again does nothing, because git counts it as already merged.
   Do that only on the owner's word, after orders have been tried on Alpaca paper.
+
+## 2026-12-22 — App: plain, serious titles
+- **The app follows the website.** Titles, buttons and states name the thing: "New AI space", "Active strategies", "Closed at its floor". No
+  slogans, no jokes and no "it" doing things to money. This also covers what the engine writes into a space's log and its notices.
+- **The desktop window test** waits for the words "AI space" on the first screen. Change `look_at_window` in `desktop/helix_app.py` with them.

@@ -5,13 +5,22 @@ import { Lock } from "lucide-react";
 import { TimeChart } from "@/components/charts";
 import { Button } from "@/components/ui";
 import { type Report } from "@/lib/api";
-import { cn, day, money, pct } from "@/lib/format";
+import { cn, day, dollars as money, pct } from "@/lib/format";
 import { useLayout } from "@/lib/layout";
 
 const STAKE = 10_000;
 
 /** Growth, and under it on the same dates how far each line was below its peak. Pointing at one points at both. */
-export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: () => void }) {
+export function GrowthChart({
+  report,
+  onAskOpen,
+  small = false,
+}: {
+  report: Report;
+  onAskOpen?: () => void;
+  /** Only the growth, for a narrow pane. */
+  small?: boolean;
+}) {
   const [log, setLog] = useLayout<boolean>("report.log", true);
   const cursor = useState<number | null>(null);
   const h = report.holdout;
@@ -44,13 +53,13 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
         0.3,
         (Date.now() - Date.parse(report.holdout_start)) / (Date.now() - Date.parse(report.start)),
       );
-  const marks = [{ at: report.validation_start, label: "Later period" }, ...(h ? [{ at: h.start, label: "Seal broken here" }] : [])];
+  const marks = [{ at: report.validation_start, label: "Later period" }, ...(h ? [{ at: h.start, label: "Sealed data from here" }] : [])];
   const line = (key: string, label: string, color: string, values: number[], fill = false) => ({ key, label, color, values, fill });
 
   return (
     <div className={h ? "unseal" : ""} key={h ? "open" : "sealed"}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="type-wide text-section font-semibold">What {money(STAKE)} became</h2>
+        <h2 className={small ? "font-semibold" : "type-wide text-section font-semibold"}>What {money(STAKE)} became</h2>
         <Button small look="quiet" aria-pressed={log} title="Equal steps for equal percentages" onClick={() => setLog(!log)} className={cn(log && "bg-raised text-ink")}>
           Log
         </Button>
@@ -60,18 +69,20 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
         times={times}
         format={(v) => money(v, 0)}
         timeLabel={day}
-        height={320}
+        height={small ? 180 : 320}
         log={log}
         cursor={cursor}
-        noDates
+        noDates={!small}
         series={[line("s", "Strategy", "var(--strategy)", mine), line("b", `Holding ${report.spec.benchmark}`, "var(--muted)", other)]}
-        marks={marks}
+        marks={small ? [] : marks}
         sealed={
           h
             ? undefined
             : {
                 share,
-                content: (
+                content: !onAskOpen ? (
+                  <Lock className="size-4 text-seal" aria-label={`Sealed since ${day(report.holdout_start)}`} />
+                ) : (
                   <button
                     type="button"
                     onClick={onAskOpen}
@@ -85,7 +96,9 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
               }
         }
       />
-      <h3 className="mt-4 mb-1 font-semibold">Below its peak</h3>
+      {!small && (
+        <>
+          <h3 className="mt-4 mb-1 font-semibold">Below its peak</h3>
       <TimeChart
         title="How far the strategy and its benchmark were below their peaks"
         times={times}
@@ -97,6 +110,8 @@ export function GrowthChart({ report, onAskOpen }: { report: Report; onAskOpen: 
         series={[line("s", "Strategy", "var(--strategy)", dropMine, true), line("b", `Holding ${report.spec.benchmark}`, "var(--muted)", dropOther)]}
         sealed={h ? undefined : { share, content: null }}
       />
+        </>
+      )}
     </div>
   );
 }

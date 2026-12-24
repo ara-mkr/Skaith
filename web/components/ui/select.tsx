@@ -50,7 +50,9 @@ export function Select<T extends string>({
           popup.current?.showPopover();
         }}
         className={cn(
-          "flex h-8 items-center justify-between gap-2 rounded-md border border-line-strong bg-raised px-3 text-left text-body text-ink hover:bg-overlay",
+          "flex items-center justify-between gap-2 rounded-md border border-line-strong bg-raised px-3 text-left text-body text-ink hover:bg-overlay",
+          // One height only: two height classes on one element is a coin toss.
+          !/(^| )h-/.test(className ?? "") && "h-8",
           className,
         )}
       >

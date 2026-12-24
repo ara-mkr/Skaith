@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { AiSpaceCards } from "@/components/ai-spaces";
 import { SpaceTable } from "@/components/SpaceTable";
-import { Button, ErrorNote, Loading, Page, Section, buttonClass, table } from "@/components/ui";
+import { Ago, Button, Empty, ErrorNote, Loading, Page, Section, buttonClass } from "@/components/ui";
 import type { AiSpaceRow, SpaceRow } from "@/lib/api";
 import { run } from "@/lib/commands";
-import { ago } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 interface Lesson {
@@ -18,54 +16,68 @@ interface Lesson {
 }
 
 export default function SpacesPage() {
-  const { data, error, reload } = useApi<{ spaces: SpaceRow[] }>("/spaces", 15_000);
-  const pots = useApi<{ missions: AiSpaceRow[] }>("/missions", 8_000);
+  const own = useApi<{ spaces: SpaceRow[] }>("/spaces", 15_000);
+  const ai = useApi<{ missions: AiSpaceRow[] }>("/missions", 8_000);
   const lessons = useApi<{ lessons: Lesson[] }>("/lessons");
+  const error = own.error || ai.error;
+  const ready = own.data && ai.data;
+  const empty = ready && !own.data?.spaces.length && !ai.data?.missions.length;
   return (
     <Page
       title="Spaces"
-      help="An AI space gets a small amount of money and one job: grow it. It writes its own strategies, tests them and trades the ones that hold up. When it is down to its floor it is shut down for good."
+      flush
+      help="An AI space writes its own strategies, tests them and trades the ones that pass its checks. It closes permanently when its value falls to the floor you set. A strategy space runs one strategy that you choose, and stops at its loss limit."
       actions={
-        <Button small look={pots.data?.missions.length ? "primary" : "plain"} onClick={() => run("new-space")}>
-          Give an AI some money
-        </Button>
+        <>
+          <Link href="/research" className={buttonClass("plain", true)}>
+            Choose a strategy
+          </Link>
+          <Button small look={empty ? "plain" : "primary"} onClick={() => run("new-space")}>
+            New AI space…
+          </Button>
+        </>
       }
     >
-      {error && <ErrorNote retry={reload}>{error}</ErrorNote>}
-      {!data && !error && <Loading />}
-      {pots.data &&
-        (pots.data.missions.length ? (
-          <AiSpaceCards rows={pots.data.missions} />
-        ) : (
-          <div>
-            <p className="type-wide text-section font-semibold">No AI has any money yet</p>
-            <p className="mt-1 max-w-[60ch] text-soft">Start one with $100 and watch it work. Start several with different models to see which one is better at this.</p>
-            <Button look="primary" className="mt-4" onClick={() => run("new-space")}>
-              Give an AI some money
-            </Button>
-          </div>
-        ))}
-      {data && (
-        <Section
-          title="Strategies you run yourself"
-          note="One strategy, its own money and a loss limit. When it hits the limit it sells everything, and its losses are reviewed before it can trade again."
-          actions={
-            <Link href="/research" className={buttonClass("plain", true)}>
-              Choose a strategy
-            </Link>
-          }
-        >
-          {data.spaces.length ? <div className={table.wrap}><SpaceTable rows={data.spaces} /></div> : <p className="text-soft">None yet. Open any report in Research and press “Start a space”.</p>}
-        </Section>
+      {error && (
+        <div className="px-6 py-3">
+          <ErrorNote
+            retry={() => {
+              void own.reload();
+              void ai.reload();
+            }}
+          >
+            {error}
+          </ErrorNote>
+        </div>
       )}
+      {!ready && !error && (
+        <div className="px-6">
+          <Loading />
+        </div>
+      )}
+      {empty && (
+        <div className="px-6">
+          <Empty
+            title="No spaces yet"
+            action={
+              <Button look="primary" onClick={() => run("new-space")}>
+                New AI space…
+              </Button>
+            }
+          >
+            Each space has its own money and its own loss limit.
+          </Empty>
+        </div>
+      )}
+      {ready && !empty && <SpaceTable rows={own.data?.spaces ?? []} aiRows={ai.data?.missions ?? []} />}
       {!!lessons.data?.lessons.length && (
-        <Section title="What losses have taught" note="The copilot reads these before it suggests anything new.">
+        <Section title="Lessons from losses" note="The copilot reads these before it suggests anything new." className="border-t border-line px-6 py-5">
           <ul className="border-t border-line">
             {lessons.data.lessons.map((l) => (
               <li key={l.at} className="border-b border-line py-3">
                 <p>{l.lesson}</p>
-                <p className="text-body text-muted">
-                  {l.strategy}. {l.reason}. {ago(l.at)}
+                <p className="text-muted">
+                  {l.strategy}. {l.reason}. <Ago at={l.at} />
                 </p>
               </li>
             ))}
