@@ -41,7 +41,7 @@ STOCKS = ["AAPL", "MSFT", "NVDA", "AMZN", "GOOGL", "META", "TSLA", "AVGO", "AMD"
 BOOKS: dict[str, tuple[list[str], int]] = {"stocks": (STOCKS, 15), "coins": (COINS, 30)}
 AIS: dict[str, Callable[[], tuple[Any, str | None]]] = {
     "chatgpt": lambda: (ChatGPTPlanProvider(timeout_seconds=180.0), None),
-    "qwen": lambda: (OllamaProvider(timeout_seconds=300.0), "huihui_ai/qwen3-abliterated:latest"),
+    "qwen": lambda: (OllamaProvider(timeout_seconds=420.0), "huihui_ai/qwen3-abliterated:latest"),
 }
 END = datetime(2027, 1, 4, 21, 5, tzinfo=UTC)  # five minutes after the close in New York
 START, SMALLEST, FRESH = 1000.0, 0.03, timedelta(minutes=10)
