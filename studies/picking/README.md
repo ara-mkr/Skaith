@@ -1,0 +1,75 @@
+# What should get money next to the core holding?
+
+The study in `studies/idle_money` found that strategies cost a space about 1 point a year against simply holding the core rule, and that
+passing the app's checks says little about the next year. Its replay dates have been used four times and can teach nothing more. This study
+asks the same question on prices nothing in this project has touched: **US shares from 1926 to 1992**.
+
+1. Does the core rule itself work there?
+2. Does any kind of strategy add to it?
+3. Which way of choosing strategies from their past record adds something in the year after?
+
+## Fixed before the data was downloaded
+**Data.** Kenneth French's library: daily returns of the whole US market, T-bills and 12 industries, dividends included.
+- *First half:* 1928 to 1959. Used for choosing.
+- *Second half:* 1960 to 1992. Run once, for what was chosen.
+- Everything from 1993 is dropped while the file is read. 1993 to 2018 was used by earlier studies, and 2019 on is sealed.
+
+**Trading.** Decided at a close, traded at the next close, earning from the day after. 5 basis points on everything traded. No borrowing, no short
+sales. There are no daily bond returns for these years, so the core's refuge is T-bills: `trend` in the earlier study, not `trend_bond`.
+
+**Edge.** The return of a space that has the strategy, with its unused money in the core, minus the return of the core alone. After costs.
+
+### Question 1: the core
+Market above its 200-day average at a month end: hold it, otherwise T-bills. Judged on both halves together with the table in
+`docs/TRIAL_PLAN.md`, against holding the market. Nothing is chosen, so nothing needs a second half.
+
+### Question 2: kinds of strategies
+Ten candidates with textbook settings, none fitted here:
+
+| Name | Rule |
+|---|---|
+| `momentum` | 4 strongest industries over 12 months, skipping the latest, while the market is above its 200-day average |
+| `low_vol` | 4 calmest industries over 12 months, same market condition |
+| `calm_momentum` | 4 best by the sum of both ranks, same condition |
+| `industry_trend` | Each industry, one twelfth each, while above its own 200-day average |
+| `graded_trend` | Market share = how many of its 50, 100, 150, 200 and 250-day averages it is above. The rest in T-bills |
+| `trend_vol` | The core, shrunk when 60-day volatility is above 15% a year. The rest in T-bills |
+| `dip` | Market, after RSI(2) below 10 in an uptrend, until above its 5-day average or 10 days |
+| `month_turn` | Market on the last day and first 3 days of a month |
+| `breakout` | Each industry, one twelfth each, from a 55-day high to a 20-day low |
+| `reversal` | 4 weakest industries over 5 days, weekly, same market condition |
+
+- **First half:** those whose daily edge has t >= 2 go on, at most the two highest. If there are none, the answer is "none".
+- **Second half, once:** it **adds** if the 95% range of its yearly edge is above 0 (97.5% if two go on; 63-day block bootstrap, 4,000 draws) and
+  the edge is still above 0 at double costs.
+
+### Question 3: ways of choosing
+About 100 settings of those ten kinds are the ideas. Each year end, a way of choosing sees only the past, picks ideas, gives them equal money for
+the next year, and earns their average edge. A year without a pick earns 0.
+
+| Name | Funds |
+|---|---|
+| `bar` | Every idea with t >= 2 over its whole past. The app's bar today |
+| `best` | Only the highest t, if at least 2 |
+| `high_bar` | Every idea with t >= 3 |
+| `recent` | Every idea with t >= 2 over the last ten years |
+| `steady` | t >= 2 over the whole past, and an edge above 0 in each half of it and in the last five years |
+| `kind` | Every setting of a kind, if the average of all its settings has t >= 2. Trusts the kind, not one lucky setting |
+| `all` | Everything, no choosing |
+
+- **First half** (picks from the end of 1937 to the end of 1958): the way with the highest t of its yearly results goes on. If none is above 0,
+  none does.
+- **Second half, once** (picks from the end of 1959 to the end of 1991): it **works** if the 95% range of its average year is above 0 (years
+  resampled).
+
+### What gets built
+- A kind that **adds** becomes a built-in strategy. One that does not is reported and left out.
+- A way of choosing that **works** replaces the bar in the app.
+- If none works, the bar stays only if `bar` itself averaged 0 or more in the second half. If it cost money there too, strategies get **no** money
+  by default: a space holds the core and keeps testing ideas without funding them.
+
+**What this cannot show.** Nobody could buy industries this cheaply before the 1990s, so this tests whether an effect exists, not what an
+investor then would have earned. Several of these rules were published after people had looked at parts of this data, which flatters them. A pass
+allows building. It does not allow real money.
+
+Whatever comes out is added below, good or bad.
