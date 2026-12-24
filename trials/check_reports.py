@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from helix.research import evidence
+from helix.research.evidence import lab as evidence  # where `simulate` is looked up
 from trials import fast
 from trials.check_fast import variants
 from trials.data import FROZEN_AT, MARKETS, frame

@@ -433,5 +433,5 @@ def choose(spec: StrategySpec, panel: Any, **kw: Any) -> Run:
 
 def install() -> None:
     panel_module._smooth = smooth
-    evidence.simulate = choose
+    evidence.lab.simulate = choose  # where the lab looks it up
     search.simulate = choose

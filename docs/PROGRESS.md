@@ -55,6 +55,9 @@ because of an account billing problem, so the Linux and Windows builds have not 
   With unused money at work and a higher bar for strategies, 19 replayed spaces grew 10.6% a year against 8.6%, but the lead comes from
   2008 alone and is not proven. A live paper test of that version started on 24 December 2026, to be read on 23 January and 24 March
   2027. The README reports all of this under "Does it work?" and must be updated with that result.
+- **What gets money, tested on 1926 to 1992** (`studies/picking/README.md`): choosing by the past record against the core works, funding everything
+  does not. The bar now also asks that the edge has lasted. No new kind of strategy earned a place: what worked on old prices has faded since 1999.
+  The core rule itself did not beat the market in those years. The live test of 24 December runs on frozen code from before this bar.
 - No sealed data has been opened. That is the user's decision, once per strategy.
 
 ## External / User-Action Items Remaining

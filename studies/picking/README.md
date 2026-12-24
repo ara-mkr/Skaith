@@ -121,6 +121,21 @@ Files as published on 8 December 2026 (SHA-256 starts `22ddbe90` for the factors
 **Verdict:** both kinds **add**, and `steady` **works**. `steady` was no better than `bar`, though: what these years show is that choosing by the
 past record against the core helps at all (every such way did, and `all` did not), not that `steady` is the best way to do it.
 
+### Question 1: the core rule, with T-bills as its refuge
+| 1928 to 1992 | Core | Holding the market | 95% range of the difference |
+|---|---|---|---|
+| Growth a year | 8.7% | 9.5% | -4.7 to +3.1 points |
+| Worst fall | 56.2% | 84.1% | 2.0 points deeper to 36.3 smaller |
+| Sharpe | 0.46 | 0.41 | -0.18 to +0.29 |
+| Growth at double costs | 8.6% | 9.5% | |
+
+It was behind in both halves: 7.7% against 8.7%, then 9.6% against 10.4%.
+
+**Verdict by the trial's table: "Does not work".** It did not grow more. It misses "Protects" too: its worst fall was 33.1% smaller, just under the
+third that is needed, and that range includes 0. The lead that the rule shows on US prices after 1993 is not there in the 65 years before. What is
+there is about 1 point a year less growth, for falls that were roughly a third smaller. The app's version holds bonds instead of T-bills, which this
+data cannot test.
+
 # Step two: is the effect still alive?
 Trends and momentum were stronger before computers, and industry returns from before the 1970s look smoother than anyone could have traded. So the
 two kinds are run on funds people could really buy, against the core as the app ships it (US stocks, or IEF while they are below their average).

@@ -832,3 +832,4 @@
 {"at": "2026-12-23T00:15:07+00:00", "commit": "dd5ea41", "phase": "C", "name": "ai chatgpt-cheap blind 2006-11-07", "outcome": "done", "key": "791968fdde03", "growth": 0.0471, "status": "alive", "funded": 1, "asked": 53, "given_away": 0, "tokens": 1277482, "seconds": 1716.9}
 {"at": "2026-12-23T00:49:20+00:00", "commit": "dd5ea41", "phase": "C", "name": "ai chatgpt-cheap blind 2012-03-06", "outcome": "done", "key": "148a911ca963", "growth": -0.0348, "status": "alive", "funded": 2, "asked": 107, "given_away": 0, "tokens": 2356216, "seconds": 2052.9}
 {"at": "2026-12-23T01:40:03+00:00", "commit": "dd5ea41", "phase": "C", "name": "ai chatgpt-cheap blind 2017-07-03", "outcome": "done", "key": "090b99e19c49", "growth": -0.0015, "status": "alive", "funded": 2, "asked": 106, "given_away": 0, "tokens": 2305415, "seconds": 3042.2}
+{"at": "2026-12-24T04:14:54+00:00", "commit": "b2780f4", "phase": "A", "name": "reports identical: us_index", "outcome": "pass", "compared": 6}

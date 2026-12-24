@@ -43,6 +43,8 @@ that. We replayed 19 simulated $1,000 spaces without AI, two years each, with pr
 - **The rule and these dates overlap.** The rule was picked on US prices from the same years. On 17 other countries it had never been
   tried on, it had a much smaller worst fall than holding their stocks. More growth was not proven there either.
 - **The strategies still cost a little.** The rule alone would have grown 11.0% a year.
+- **Before 1993 the rule did not beat the market.** From 1928 to 1992, with Treasury bills in place of bonds, it grew 8.7% a year and the market
+  9.5%. Its worst fall was 56% against 84%, and even that difference could be luck. See [the second study](studies/picking/README.md).
 
 This version has not seen prices from 2019 on. They are kept for one final test. A live test with pretend money started on 24 December 2026. The rules, every
 result and the first failed attempt are in [the study](studies/idle_money/README.md).

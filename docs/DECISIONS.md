@@ -356,3 +356,16 @@
 - **The bar is unchanged:** a coin strategy is still compared with the core as if its waiting money earned nothing. That is stricter than what happens
   now, on purpose, because the coins on offer were chosen knowing that they did well.
 - **The running live test** uses a frozen copy and does not get this.
+
+## 2026-12-23 — What a strategy must show to get money
+- **Problem:** strategies cost AI spaces money, and the replay dates that showed it have been used too often to choose a fix with.
+- **Test:** `studies/picking/README.md`, on US prices from 1926 to 1992 that nothing here had touched. The rules were committed before the data was
+  downloaded, choices were made on the first half and run once on the second.
+- **Kept:** a t-value of at least 2 against the core. Choosing by the past record against the core added 1.4 to 1.9 points a year in 1960 to 1992.
+  Funding every idea did not.
+- **New:** the edge must also be above zero in each half of the past and in the latest five years. This version was picked on the first half and
+  passed on the second. It was not better than the plain bar there.
+- **Not added:** breakouts and momentum on industries both passed on the old prices. On real sector funds from 1999 to 2018 breakouts lost 1.3 points a
+  year, and momentum gained 0.2, which cannot be told from nothing. The app already has a near copy of the momentum rule.
+- **The core rule itself did not beat holding the market** from 1928 to 1992: 8.7% against 9.5% a year, with T-bills as its refuge. It stays the default
+  because its falls were smaller, not because it earns more. Nothing in the app may claim that it does.

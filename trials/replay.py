@@ -37,8 +37,9 @@ from helix.features import panel as panel_module
 from helix.missions import keeper as keeper_module
 from helix.missions.models import Cycle, Mission, NewMission, Team
 from helix.notify import NotificationCenter
-from helix.research import evidence, search
+from helix.research import search
 from helix.research.evidence import EvidenceLab
+from helix.research.evidence import lab as evidence  # where the names below are looked up
 from helix.research.search import StrategySearch
 from helix.risk.kill_switch import KillSwitch
 from helix.spaces import desk as desk_module
