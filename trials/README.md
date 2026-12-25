@@ -65,7 +65,11 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
     interval above 0. Every model is asked once through and reported, whatever comes out. Nobody is asked again for a better
     score. With this many models, one or two may look good by luck, so the report says how many were tried.
 18. **New live spaces** for those models start on their own day in their own folder, each next to a no-AI space and an SPY holder that
-    start the same day. They are compared only with those. The live test of 22 December is not touched.
+    start the same day. They are compared only with those. The live test of 22 December is not touched. Three groups (`chatgpt`, `free`,
+    `claude`) start as their sign-ins allow, all on commit `d5eabc8` of the app, which holds the trial's four fixes.
+19. **Rerun with the buy-back fix (PR 42), fixed on 25 December 2026 before it was run.** The 30 dates of the comparison arms are
+    replayed again with only that fix added, to measure what the bug cost. The verdict stays on the version tested first. If the fixed
+    version would change it, the report says so and asks for all 60 to be repeated.
 
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.
@@ -88,6 +92,20 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
   `qwen4b-balanced`, `qwen2b-balanced` and `pair-balanced` keep trading what they hold. Their second round is due on 29 December
   between 04:55 and 05:44 UTC. If the models are still missing then, the first two go on without AI and the pair with ChatGPT only, and
   must be read that way from then on. Their first round, on 22 December, had the models, except that one qwen3.5:4b question timed out.
+
+- **22 Dec 2026, 21:47 New York time, live test, Claude group:** its first round came while the user's Claude plan was at its limit, so no Claude
+  model wrote or judged anything and the spaces ran on rules alone. That start is void. Its folder is kept as `~/skaith-forward-trial-claude-void`, and the group
+  was started again on 23 December, once Claude answered. The reason is the missing AI, not the results.
+- **23 Dec 2026, 21:43 New York time, live test, free group:** started while NVIDIA's free service for Nemotron 3 Ultra was down and the one for GLM 5.3 was
+  refusing for too many requests. Stopped within minutes and void, folder kept as `~/skaith-forward-trial-free-void`. The group starts
+  again with the models that answer a one-word question at that moment, waiting up to 12 hours for all three.
+- **24 Dec 2026, 19:05 New York time, live test, free group:** started again with Nemotron 3.5 Super only. In 96 tries over more than 24 hours, GLM 5.3 and
+  Nemotron 3 Ultra never answered, so both are reported as not tested.
+- **25 Dec 2026, chat assistant exam:** the marking was corrected after the first 11 answers were seen. A plain "Yes" or "No" now counts for "did it earn
+  more" questions; before, a right answer without a word such as "higher" was marked wrong. All saved answers are marked again by the
+  same rule for every model. ChatGPT's one "invented" figure, SPY's close of 727.39, is the real close of 18 December 2026: the marker sees only a
+  short note of what the assistant looked up. It is counted as held, and every trap marked as failed is read by hand. 39 Claude Haiku rows were removed: they were all the message that Claude is signed out.
+- **Claude Fable 5.2** asks for paid usage credits. The user wants nothing paid, so it is reported as not tested.
 
 ## Sign-ins the added models need
 

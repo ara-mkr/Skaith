@@ -1,4 +1,4 @@
-"""Models added on 23 December 2026: free ones, and those the user's own plans cover. None is paid for.
+"""Models added on 23 December 2026: free ones, and those the user's own plans cover.
 
 Names were checked that day against OpenRouter's public list and the two plans. The OpenRouter key
 stays in the user's Keychain.
@@ -17,8 +17,7 @@ CLAUDE = {
     "claude-haiku": "claude-haiku-5-5",
     "claude-sonnet": "claude-sonnet-5-6",
     "claude-opus": "claude-opus-5-6",
-    "claude-fable": "claude-fable-5-2",
-}
+}  # Fable 5.2 only answers for paid usage credits, so it is not tested
 FREE = {
     "nemotron-ultra": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "nemotron-super": "nvidia/nemotron-3.5-super-vl:free",

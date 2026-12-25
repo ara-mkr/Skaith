@@ -409,3 +409,9 @@
 - **What limits the whole:** the AI space's floor, 10% of the start unless changed. In a crash the money rides the market down to there.
 - **Applies to** every strategy in an AI space that holds unused money in stocks or by the older rule, running ones too after an update. Spaces that keep
   cash, spaces with one strategy, and anything at a broker are judged as before.
+
+## 2026-12-25: The trial of the first version is finished
+- **Result:** `docs/TRIAL_REPORT.md`. The version of 21 December, with unused money in cash, does not beat holding the market. Choosing, checking and AI added
+  nothing that could be measured. Only its live tests are still running.
+- **What it does not say:** anything about the version of 24 December, where unused money holds US stocks. That one has its own live test in
+  `studies/forward_stocks`.
