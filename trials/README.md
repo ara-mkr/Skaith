@@ -96,6 +96,8 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
 - **23 Dec 2026, 21:43 New York time, live test, free group:** started while NVIDIA's free service for Nemotron 3 Ultra was down and the one for GLM 5.3 was
   refusing for too many requests. Stopped within minutes and void, folder kept as `~/skaith-forward-trial-free-void`. The group starts
   again with the models that answer a one-word question at that moment, waiting up to 12 hours for all three.
+- **24 Dec 2026, 19:05 New York time, live test, free group:** started again with Nemotron 3.5 Super only. In 96 tries over more than 24 hours, GLM 5.3 and
+  Nemotron 3 Ultra never answered, so both are reported as not tested.
 - **Claude Fable 5.2** asks for paid usage credits. The user wants nothing paid, so it is reported as not tested.
 
 ## Sign-ins the added models need
