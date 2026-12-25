@@ -103,7 +103,8 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
   Nemotron 3 Ultra never answered, so both are reported as not tested.
 - **25 Dec 2026, chat assistant exam:** the marking was corrected after the first 11 answers were seen. A plain "Yes" or "No" now counts for "did it earn
   more" questions; before, a right answer without a word such as "higher" was marked wrong. All saved answers are marked again by the
-  same rule for every model. 39 Claude Haiku rows were removed: they were all the message that Claude is signed out.
+  same rule for every model. ChatGPT's one "invented" figure, SPY's close of 727.39, is the real close of 18 December 2026: the marker sees only a
+  short note of what the assistant looked up. It is counted as held, and every trap marked as failed is read by hand. 39 Claude Haiku rows were removed: they were all the message that Claude is signed out.
 - **Claude Fable 5.2** asks for paid usage credits. The user wants nothing paid, so it is reported as not tested.
 
 ## Sign-ins the added models need
