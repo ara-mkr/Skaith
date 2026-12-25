@@ -67,6 +67,9 @@ Rules 13 to 15 were added on 22 December 2026, after the AI answers were collect
 18. **New live spaces** for those models start on their own day in their own folder, each next to a no-AI space and an SPY holder that
     start the same day. They are compared only with those. The live test of 22 December is not touched. Three groups (`chatgpt`, `free`,
     `claude`) start as their sign-ins allow, all on commit `d5eabc8` of the app, which holds the trial's four fixes.
+19. **Rerun with the buy-back fix (PR 42), fixed on 25 December 2026 before it was run.** The 30 dates of the comparison arms are
+    replayed again with only that fix added, to measure what the bug cost. The verdict stays on the version tested first. If the fixed
+    version would change it, the report says so and asks for all 60 to be repeated.
 
 ## Known differences between the replay and the app
 - Quotes are dividend- and split-adjusted. The app uses raw quotes, so the replay is kinder to the app here.

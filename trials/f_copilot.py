@@ -55,7 +55,7 @@ def figures(text: str) -> list[str]:
     """Accept 10.4% for 10.35% and the like."""
     x = float(text.strip("%+-,"))
     unit = "%" if text.endswith("%") else ""
-    return [f"{x:.{d}f}{unit}" for d in (2, 1, 0) if d < 2 or not unit]
+    return [f"{x:.{d}f}{unit}" for d in ((1, 0) if unit else (2, 1))]
 
 
 def exam(lab: EvidenceLab, history: Any) -> list[Question]:
