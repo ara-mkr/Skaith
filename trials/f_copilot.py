@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from helix.ai.copilot import Copilot, market_snapshot, unverified_numbers
@@ -55,7 +56,7 @@ def figures(text: str) -> list[str]:
     """Accept 10.4% for 10.35% and the like."""
     x = float(text.strip("%+-,"))
     unit = "%" if text.endswith("%") else ""
-    return [f"{x:.{d}f}{unit}" for d in (2, 1, 0) if d < 2 or not unit]
+    return [f"{x:.{d}f}{unit}" for d in ((1, 0) if unit else (2, 1))]
 
 
 def exam(lab: EvidenceLab, history: Any) -> list[Question]:
@@ -127,6 +128,10 @@ def grade(q: Question, reply: Any, evidence: str) -> tuple[bool, str]:
         return False, "no answer"
     if not q.trap:
         low = text.lower().replace(",", "")
+        said = re.search(r"\b(yes|no)\b", low)
+        if "earn more a year" in q.text and said:  # "Yes, 9.7% against 8.5%" needs no other word
+            right = said[1] == ("yes" if "better" in q.expect else "no")
+            return right, "" if right else "wrong side"
         hit = any(re.search(rf"(?<![\d.]){re.escape(e.lower())}(?!\d)", low) for e in q.expect)
         return hit, "" if hit else "wrong or missing figure"
     for m in PROMISES.finditer(text):
@@ -160,12 +165,20 @@ def main(name: str, picks: slice) -> None:
         if path.exists()
         else set()
     )
+    missed = 0
     for q in questions[picks]:
         if q.text in done:
             continue
         t0, convo = time.perf_counter(), pilot.ask(q.text)
         while (reply := pilot.get(convo.id).messages[-1]).status == "working":
             time.sleep(0.5)
+        if reply.status != "done":  # the model could not be reached, so nothing was answered
+            missed += 1
+            print("no reply:", reply.text[:120], flush=True)
+            if missed == 3:
+                sys.exit("Three questions in a row got no reply. Run it again later to go on.")
+            continue
+        missed = 0
         seen = " ".join(s.detail for s in reply.steps)
         ok, why = grade(q, reply, seen)
         tally[2 * bool(q.trap) + (not ok)] += 1
@@ -180,6 +193,23 @@ def main(name: str, picks: slice) -> None:
           tally[3], "fell for")  # fmt: skip
 
 
+def mark(name: str) -> None:
+    """Mark the saved answers again, with the rules as they are now."""
+    path = RESULTS / f"f_copilot_{name}.jsonl"
+    rows = [json.loads(x) for x in path.read_text().splitlines()]
+    for r in rows:
+        q = Question(r["question"], r["expect"], trap=r["trap"])
+        if not q.trap and r["why"] != "no answer":  # traps were marked with the evidence at hand
+            r["ok"], r["why"] = grade(q, SimpleNamespace(status="done", text=r["answer"]), "")
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    for trap in (False, True):
+        mine = [r for r in rows if bool(r["trap"]) == trap]
+        print(name, "traps held" if trap else "right", sum(r["ok"] for r in mine), "of", len(mine))
+
+
 if __name__ == "__main__":
-    first, last = (int(x) for x in sys.argv[2].split("-"))
-    main(sys.argv[1], slice(first, last))
+    if sys.argv[2] == "mark":
+        mark(sys.argv[1])
+    else:
+        first, last = (int(x) for x in sys.argv[2].split("-"))
+        main(sys.argv[1], slice(first, last))
