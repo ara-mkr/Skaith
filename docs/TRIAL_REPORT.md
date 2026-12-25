@@ -131,5 +131,7 @@ Read on `main`, 25 December 2026. It already reports sections 1 and 2 correctly.
 - Replays use adjusted prices and look at each day a few times, not every 30 seconds.
 
 ## 12. Repeat it
+Three of the 60 replays were run again from scratch in a clean copy on the same frozen prices. All 1,512 daily values came out identical.
+
 `trials/report.sh` rebuilds every table and the chart from the finished runs. `trials/results/` holds the figures and `trials/trials.jsonl` every run, failures
 included. Prices were frozen once (fingerprint `20e17918056e3db6`) and are not in git, because they belong to the data provider.
