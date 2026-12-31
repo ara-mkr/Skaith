@@ -58,9 +58,10 @@ class AlpacaVenue:
 
     def __init__(
         self,
-        api_key: str,
-        secret_key: str,
+        api_key: str = "",
+        secret_key: str = "",
         *,
+        token: str = "",
         live: bool = False,
         gate_open: bool = False,
         client: Any | None = None,
@@ -69,13 +70,19 @@ class AlpacaVenue:
             raise LiveTradingLockedError("Real-money trading is locked")
         self.is_live = live
         self._keys = (api_key, secret_key)
+        self._token = token
         self._client = client
 
     def _api(self) -> Any:
         if self._client is None:
             from alpaca.trading.client import TradingClient
 
-            self._client = TradingClient(*self._keys, paper=not self.is_live)
+            paper = not self.is_live
+            self._client = (
+                TradingClient(oauth_token=self._token, paper=paper)
+                if self._token
+                else TradingClient(*self._keys, paper=paper)
+            )
         return self._client
 
     def _call(self, fn: Callable[[Any], Any]) -> Any:
@@ -88,7 +95,9 @@ class AlpacaVenue:
         except APIError as exc:
             code = getattr(exc, "status_code", None)
             if code in {401, 403}:
-                raise VenueError("The broker rejected the API keys or this order") from exc
+                raise VenueError(
+                    "The broker rejected the sign-in, the API keys or this order"
+                ) from exc
             raise VenueError(f"The broker returned an error ({code or 'unknown'})") from exc
         except RequestException as exc:
             raise VenueError("The broker could not be reached") from exc

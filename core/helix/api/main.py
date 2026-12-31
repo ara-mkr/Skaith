@@ -30,6 +30,7 @@ from helix.ai.quant_playbook import serialize_playbook
 from helix.api.auth import create_session_token, verify_password, verify_totp
 from helix.api.hand_routes import router as hand_router
 from helix.api.routes import require_passcode, router
+from helix.api.routes.broker import callback_address
 from helix.api.secrets_store import (
     EncryptedSettingsStore,
     ensure_secret_key,
@@ -198,6 +199,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def _ks(cfg: Settings) -> KillSwitch:
         return KillSwitch(cfg.helix_data_dir, audit_log=_audit(cfg))
+
+    def save_key(name: str, value: str) -> None:
+        """Keep a key encrypted and use it at once. An empty value forgets it."""
+        EncryptedSettingsStore(
+            base.helix_data_dir, base.helix_secret_key.get_secret_value()
+        ).set_secret(name, value)
+        # Recompute from the base settings, so clearing works too.
+        app.state.settings = with_stored_secrets(base, MANAGED_SECRET_KEYS)
+        svc.settings = app.state.settings
+
+    svc.save_key = save_key
 
     web_dir = os.environ.get("HELIX_WEB_DIR", "").strip()
 
@@ -379,6 +391,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "key_endings": store.endings(MANAGED_SECRET_KEYS),
             "ai": svc.ai_status(),
             "notify": svc.preferences.current.notify.model_dump(),
+            "broker_callback": callback_address(request),
             "passcode_set": svc.passcode.is_set,
             "risk_limits": svc.preferences.current.risk_limits.model_dump(mode="json"),
             "data_dir": str(Path(cfg.helix_data_dir).resolve()),
@@ -387,20 +400,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         }
 
     @app.put("/api/v1/settings/keys", tags=["settings"])
-    def update_secret_key(body: SecretUpdateRequest, request: Request) -> dict[str, Any]:
-        cfg: Settings = request.app.state.settings
+    def update_secret_key(body: SecretUpdateRequest) -> dict[str, Any]:
         if body.key.upper() not in MANAGED_SECRET_KEYS:
             raise HTTPException(status_code=400, detail=f"Unsupported secret key: {body.key}")
         if body.key.upper().startswith("ALPACA_LIVE"):
             require_passcode(svc, body.passcode)
-        store = EncryptedSettingsStore(cfg.helix_data_dir, cfg.helix_secret_key.get_secret_value())
         try:
-            store.set_secret(body.key, body.value)
+            save_key(body.key, body.value)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        # Use the new key immediately: recompute from the base settings so clearing works too.
-        request.app.state.settings = with_stored_secrets(base, MANAGED_SECRET_KEYS)
-        svc.settings = request.app.state.settings
         return {"updated": body.key.upper(), "configured": bool(body.value.strip())}
 
     @app.put("/api/v1/settings/risk", tags=["settings"])

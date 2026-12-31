@@ -93,7 +93,7 @@ function Settings() {
             ) : pane === "coach" ? (
               <Coach data={data} save={save} />
             ) : pane === "broker" ? (
-              <Broker data={data} save={save} />
+              <Broker data={data} save={save} reload={reload} />
             ) : pane === "limits" ? (
               <Limits data={data} save={save} />
             ) : pane === "notifications" ? (

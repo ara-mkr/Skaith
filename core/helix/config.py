@@ -44,6 +44,11 @@ class Settings(BaseSettings):
     # Separate keys for real money, so a paper key can never reach the live endpoint.
     alpaca_live_api_key: SecretStr = SecretStr("")
     alpaca_live_secret_key: SecretStr = SecretStr("")
+    # Signing in at Alpaca instead of typing keys. The tokens are saved by the app, one per account.
+    alpaca_oauth_client_id: SecretStr = SecretStr("")
+    alpaca_oauth_client_secret: SecretStr = SecretStr("")
+    alpaca_oauth_token: SecretStr = SecretStr("")
+    alpaca_live_oauth_token: SecretStr = SecretStr("")
 
     ccxt_exchange: str = "binance"
     ccxt_api_key: SecretStr = SecretStr("")
@@ -103,11 +108,22 @@ class Settings(BaseSettings):
 
     @property
     def alpaca_enabled(self) -> bool:
+        """Paper keys are saved. Alpaca's prices and news need these, a sign-in is not enough."""
         return _is_set(self.alpaca_api_key) and _is_set(self.alpaca_secret_key)
 
     @property
+    def alpaca_broker_enabled(self) -> bool:
+        """The paper account can be traded, by keys or by a sign-in."""
+        return self.alpaca_enabled or _is_set(self.alpaca_oauth_token)
+
+    @property
     def alpaca_live_enabled(self) -> bool:
-        return _is_set(self.alpaca_live_api_key) and _is_set(self.alpaca_live_secret_key)
+        keys = _is_set(self.alpaca_live_api_key) and _is_set(self.alpaca_live_secret_key)
+        return keys or _is_set(self.alpaca_live_oauth_token)
+
+    @property
+    def alpaca_login_ready(self) -> bool:
+        return _is_set(self.alpaca_oauth_client_id) and _is_set(self.alpaca_oauth_client_secret)
 
     @property
     def ccxt_enabled(self) -> bool:
@@ -156,7 +172,9 @@ class Settings(BaseSettings):
     def feature_flags(self) -> dict[str, bool]:
         return {
             "alpaca": self.alpaca_enabled,
+            "alpaca_broker": self.alpaca_broker_enabled,
             "alpaca_live": self.alpaca_live_enabled,
+            "alpaca_login": self.alpaca_login_ready,
             "ccxt": self.ccxt_enabled,
             "anthropic": self.anthropic_enabled,
             "openai": self.openai_enabled,

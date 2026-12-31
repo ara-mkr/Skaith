@@ -409,3 +409,13 @@
 - **What limits the whole:** the AI space's floor, 10% of the start unless changed. In a crash the money rides the market down to there.
 - **Applies to** every strategy in an AI space that holds unused money in stocks or by the older rule, running ones too after an update. Spaces that keep
   cash, spaces with one strategy, and anything at a broker are judged as before.
+
+## 2026-12-31 — Signing in at the broker instead of typing keys
+- **Asked for (by the user):** connect a brokerage account the way TradingView does, and add money.
+- **Built:** Alpaca's own sign-in (OAuth), for the paper and the real-money account separately. A token stands in for keys and nothing else: the
+  checks for real money are the same code as before.
+- **Needs the user's own Alpaca app:** Alpaca requires the app's secret when a sign-in is completed and does not document a way without it. A secret
+  inside a downloadable app is not a secret, so none is shipped. Offering this to other people needs a small server that keeps it, and Alpaca's approval.
+- **Keys stay:** they work without Alpaca's review, and Alpaca's prices and news still use them.
+- **No deposits in the app.** Settings links to Alpaca. Taking money for others would make Skaith a money business, and a trading app that cannot move
+  money out is much safer to connect.

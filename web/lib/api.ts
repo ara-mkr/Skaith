@@ -591,10 +591,19 @@ export interface AppSettings {
   features: Record<string, boolean>;
   ai: AIStatus;
   notify: NotifyPrefs;
+  /** Where Alpaca sends the browser back to after a sign-in. */
+  broker_callback: string;
   passcode_set: boolean;
   risk_limits: RiskLimits;
   data_dir: string;
   price_files: number;
+}
+export interface BrokerAccount {
+  connected: boolean;
+  equity: number | null;
+  cash: number | null;
+  blocked: boolean;
+  message: string;
 }
 export interface AuditEvent {
   timestamp: string;

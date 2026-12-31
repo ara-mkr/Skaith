@@ -203,7 +203,7 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 - **Activity log** of what happened and why.
 - **Search or ask** from anywhere with ⌘K, or Ctrl K on Windows and Linux.
 - **Stop trading**, one button, always on screen.
-- **Your broker.** Single-strategy spaces can trade in your own Alpaca paper account.
+- **Your broker.** Single-strategy spaces can trade in your own Alpaca paper account. Connect it with keys, or sign in on Alpaca's own page.
 
 ## Real money
 
@@ -212,7 +212,7 @@ recorded facts:
 
 - The strategy passed on the sealed data with a Sharpe of at least 1.0, and is not explained by luck or by trying many ideas.
 - It ran for 30 trading days on paper, inside the range its backtest predicted, without hitting its loss limit.
-- `HELIX_MODE=live` is set, separate real-money keys are saved and a passcode is set.
+- `HELIX_MODE=live` is set, the real-money account is connected separately and a passcode is set.
 - You type the confirmation sentence and the passcode.
 
 It starts with at most a tenth of the account, never uses leverage, never restarts itself, and supports only stocks and ETFs.

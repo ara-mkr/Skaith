@@ -41,7 +41,7 @@ export function KeyConnection({
   passcode,
 }: {
   name: string;
-  note?: string;
+  note?: ReactNode;
   keys: { name: string; label: string }[];
   saved: boolean;
   /** Working on a key from the settings file, which this screen cannot change. */

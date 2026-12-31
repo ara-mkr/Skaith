@@ -20,7 +20,10 @@ from helix.audit import AuditLog
 from helix.config import Settings
 
 _IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
-_PUBLIC_PATHS = frozenset({"/", "/health", "/api/v1/auth/login", "/docs", "/openapi.json"})
+# The broker sends the browser back without a session. That page only accepts a one-time state.
+_PUBLIC_PATHS = frozenset(
+    {"/", "/health", "/api/v1/auth/login", "/api/v1/broker/callback", "/docs", "/openapi.json"}
+)
 
 
 def _parse_allowed_networks(raw: str) -> list[_IPNetwork]:

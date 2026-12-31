@@ -69,6 +69,8 @@ function describe(e: AuditEvent): Entry {
       return set("Passed risk check", "");
     case "risk/reject":
       return set("Refused", entry.why, "warn");
+    case "risk/broker_connected":
+      return set("Connected broker", p.account === "live" ? "Real-money account" : "Paper account");
     case "risk/limits_changed":
       return set("Limits changed", "");
     case "kill_switch/trigger":
