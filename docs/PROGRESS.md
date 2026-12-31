@@ -190,7 +190,10 @@ Settings, Broker can sign in at Alpaca and shows what is in the account. See `do
 - All six live paper tests stopped when the Mac shut down on 25 December 2026 at 19:52 New York time. Four (`~/skaith-forward-trial-chatgpt`,
   `-free`, `-core` and `-stocks`) were resumed on 31 December at 14:13, and each logged the gap of 8,301 minutes in its `outages.jsonl`. Their reviews
   have to count it. The weekly rounds that fell due in the gap ran late, on the day of the restart.
-- The other two are held back on purpose. A round was already due in both, and without its models a space thinks by rules alone, which spoils it:
-  `-claude` because Claude Code is signed out, and the first test because `qwen3.5:4b` and `qwen3.5:2b` are no longer in Ollama.
+- The first test was resumed the same day. It ran from 14:44 to 14:48, was stopped because the disk was nearly full, and has run since 15:06. Its
+  catch-up rounds are complete, with the Qwen models and ChatGPT taking part. `qwen3.5:4b` and `qwen3.5:2b` had been removed from Ollama and were
+  downloaded again under the same names. Whether they are the exact files of 22 December was not recorded.
+- `-claude` stays off, by the user's decision on 31 December. Claude Code is signed out, and without its models a space thinks by rules alone.
+- The Qwen rounds need memory, which macOS takes from the disk. Keep about 10 GB free when they are due, next around 7 January 2027.
 - Nothing restarts a live test after the computer restarts.
 - The arena (`~/skaith-arena`) stopped on 24 December, 12 minutes after it started, for a reason that is not known.
