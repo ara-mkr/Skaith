@@ -18,7 +18,7 @@ export function FundDialog({ runId, name, grade, stocks, onClose }: { runId: str
   const [venue, setVenue] = useState<"simulated" | "broker_paper">("simulated");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const brokerReady = !!settings?.features.alpaca && stocks;
+  const brokerReady = !!settings?.features.alpaca_broker && stocks;
 
   async function create() {
     setBusy(true);

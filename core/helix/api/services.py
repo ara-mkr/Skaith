@@ -36,6 +36,7 @@ from helix.ai.providers.adapters import (
 )
 from helix.ai.providers.base import LLMProvider
 from helix.ai.providers.subscription import PLANS, model_label
+from helix.api.broker_login import BrokerLogin
 from helix.api.passcode import Passcode
 from helix.audit.log import AuditLog
 from helix.config import Settings
@@ -151,6 +152,8 @@ class DeskLock:
 class Services:
     """Wires the engine together once per process."""
 
+    save_key: Callable[[str, str], None]  # set by create_app, which owns the settings
+
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         data_dir = Path(settings.helix_data_dir)
@@ -162,6 +165,7 @@ class Services:
         self.search = StrategySearch(data_dir, self.lab)
         self.jobs = JobRunner(data_dir)
         self.passcode = Passcode(data_dir)
+        self.broker_login = BrokerLogin()
         self.notices = NotificationCenter(
             data_dir, preferences=lambda: self.preferences.current.notify
         )
@@ -264,23 +268,29 @@ class Services:
         self.start_review(space_id)
 
     def venue(self, where: VenueId) -> Venue:
-        """Connect to the user's broker. The live endpoint takes only the live keys."""
+        """Connect to the user's broker, by sign-in if there is one, else by keys.
+
+        The live endpoint takes only what was given for the live account.
+        """
         cfg = self.settings
         if where == "broker_live":
             if not cfg.alpaca_live_enabled:
-                raise ValueError("Add your real-money Alpaca keys in Settings")
+                raise ValueError("Connect your real-money Alpaca account in Settings")
             # A space opened earlier must still be able to sell after live mode is switched off.
             opened = any(s.venue == "broker_live" for s in self.desk.list_spaces())
             return AlpacaVenue(
                 cfg.alpaca_live_api_key.get_secret_value(),
                 cfg.alpaca_live_secret_key.get_secret_value(),
+                token=cfg.alpaca_live_oauth_token.get_secret_value(),
                 live=True,
                 gate_open=cfg.helix_mode == "live" or opened,
             )
-        if not cfg.alpaca_enabled:
-            raise ValueError("Add your Alpaca paper keys in Settings")
+        if not cfg.alpaca_broker_enabled:
+            raise ValueError("Connect your Alpaca paper account in Settings")
         return AlpacaVenue(
-            cfg.alpaca_api_key.get_secret_value(), cfg.alpaca_secret_key.get_secret_value()
+            cfg.alpaca_api_key.get_secret_value(),
+            cfg.alpaca_secret_key.get_secret_value(),
+            token=cfg.alpaca_oauth_token.get_secret_value(),
         )
 
     def start_review(self, space_id: str) -> str:

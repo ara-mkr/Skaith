@@ -180,3 +180,13 @@ Built after phase 4, on `feat/redesign-leftovers`:
 Still not built:
 - `Undo` for anything beyond renaming and pausing. Selling, closing and removing ask first instead.
 - The badge and a menu bar item on Windows and Linux.
+
+## Signing in at Alpaca
+Settings, Broker can sign in at Alpaca and shows what is in the account. See `docs/DECISIONS.md`, 31 December 2026.
+
+- Never completed with a real Alpaca app: it was tested against recorded answers, and with an invented token that Alpaca's paper server refused.
+- Alpaca's documentation does not say whether it accepts a return address on 127.0.0.1. Check this when registering the app.
+- The return address holds the port. If port 47615 is taken, the desktop app uses another one and Alpaca refuses the sign-in.
+- All six live paper tests (`~/skaith-forward-trial` and its `-chatgpt`, `-claude`, `-free`, `-core` and `-stocks` folders) stopped when the Mac shut
+  down on 25 December 2026. Nothing starts them again by itself, so their reviews need to count the missing days. The arena (`~/skaith-arena`)
+  stopped on 24 December, 12 minutes after it started, for a reason that is not known.

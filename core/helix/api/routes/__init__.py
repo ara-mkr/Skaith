@@ -2,6 +2,7 @@
 
 from helix.api.routes import (
     ai,
+    broker,
     copilot,
     jobs,
     live,
@@ -17,6 +18,7 @@ from helix.api.routes.passcode import require_passcode
 
 __all__ = [
     "ai",
+    "broker",
     "copilot",
     "jobs",
     "live",

@@ -20,6 +20,9 @@ These were real gaps, found by testing and closed with a test for each (`core/te
 - Orders are recorded before they are sent and carry a fixed id, so a crash or lost reply cannot send one twice.
 - If the broker's positions differ from the app's records, all trading stops.
 - There is no code that withdraws or transfers money.
+- Signing in at Alpaca happens on Alpaca's page, in the browser. The app asks for trading in one account, keeps the token
+  encrypted, and never shows any part of it. The page Alpaca returns to needs no session, because it only accepts a random
+  value that works once and for ten minutes. A real-money sign-in needs the passcode and opens none of the checks.
 
 ## The desktop app
 

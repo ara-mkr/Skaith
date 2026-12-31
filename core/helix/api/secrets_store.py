@@ -65,9 +65,10 @@ class EncryptedSettingsStore:
     def endings(self, names: list[str]) -> dict[str, str]:
         """The last four characters of each saved key, to tell one key from another.
 
-        Left out for secrets, and for anything so short that four characters would give it away.
+        Left out for secrets and sign-in tokens, and for anything so short that four characters
+        would give it away.
         """
-        shown = [n for n in names if "SECRET" not in n.upper()]
+        shown = [n for n in names if not any(w in n.upper() for w in ("SECRET", "OAUTH_TOKEN"))]
         return {k: v[-4:] for k, v in self.load_secrets(shown).items() if len(v) >= 16}
 
     def load_secrets(self, names: list[str]) -> dict[str, str]:
