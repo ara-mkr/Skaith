@@ -187,6 +187,10 @@ Settings, Broker can sign in at Alpaca and shows what is in the account. See `do
 - Never completed with a real Alpaca app: it was tested against recorded answers, and with an invented token that Alpaca's paper server refused.
 - Alpaca's documentation does not say whether it accepts a return address on 127.0.0.1. Check this when registering the app.
 - The return address holds the port. If port 47615 is taken, the desktop app uses another one and Alpaca refuses the sign-in.
-- All six live paper tests (`~/skaith-forward-trial` and its `-chatgpt`, `-claude`, `-free`, `-core` and `-stocks` folders) stopped when the Mac shut
-  down on 25 December 2026. Nothing starts them again by itself, so their reviews need to count the missing days. The arena (`~/skaith-arena`)
-  stopped on 24 December, 12 minutes after it started, for a reason that is not known.
+- All six live paper tests stopped when the Mac shut down on 25 December 2026 at 19:52 New York time. Four (`~/skaith-forward-trial-chatgpt`,
+  `-free`, `-core` and `-stocks`) were resumed on 31 December at 14:13, and each logged the gap of 8,301 minutes in its `outages.jsonl`. Their reviews
+  have to count it. The weekly rounds that fell due in the gap ran late, on the day of the restart.
+- The other two are held back on purpose. A round was already due in both, and without its models a space thinks by rules alone, which spoils it:
+  `-claude` because Claude Code is signed out, and the first test because `qwen3.5:4b` and `qwen3.5:2b` are no longer in Ollama.
+- Nothing restarts a live test after the computer restarts.
+- The arena (`~/skaith-arena`) stopped on 24 December, 12 minutes after it started, for a reason that is not known.
