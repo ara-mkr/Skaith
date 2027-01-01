@@ -361,7 +361,8 @@ class Watcher:
 
         def weight(clues: list[Clue]) -> float:
             # Recent clues count more, and a new voice counts more than the same one again.
-            recent = sum(0.5 ** ((now - c.seen_at) / timedelta(days=3)) for c in clues)
+            ages = [(now - c.seen_at) / timedelta(days=3) for c in clues]
+            recent = sum(math.pow(0.5, age) for age in ages)
             voices: float = len({c.source for c in clues})
             tilt = abs(sum(c.lean for c in clues))
             return float(voices * math.sqrt(voices)) + 0.3 * recent + 0.3 * tilt
