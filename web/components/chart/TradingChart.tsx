@@ -199,7 +199,7 @@ export function TradingChart() {
         <div role="toolbar" aria-label="Chart" className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2">
           <SymbolSearch symbol={pane.symbol} known={watch.data?.items ?? []} onPick={show} />
           {quote?.last !== undefined && (
-            <span className="mr-3 flex items-baseline gap-2 @max-[760px]/chart:hidden">
+            <span className="mr-3 flex items-baseline gap-2 @max-[880px]/chart:hidden">
               <span className={cn("text-section font-medium", tone(quote.change_pct ?? 0))}>{price(quote.last)}</span>
               <span className={tone(quote.change_pct ?? 0)}>{pctChange((quote.change_pct ?? 0) / 100, 2)}</span>
             </span>
