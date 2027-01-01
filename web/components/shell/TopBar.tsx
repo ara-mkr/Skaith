@@ -3,15 +3,42 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, OctagonX, Search as SearchIcon } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button, Switch } from "@/components/ui";
+import { useToast } from "@/components/ToastProvider";
+import { put } from "@/lib/api";
+import { useApi } from "@/lib/hooks";
 import { APP_NAME, Wordmark } from "@/components/Wordmark";
 import type { Overview } from "@/lib/api";
-import { run } from "@/lib/commands";
+import { REFRESH_EVENT, run } from "@/lib/commands";
 import { cn, money, pctChange, toneOfPct } from "@/lib/format";
 import { useMod } from "@/lib/shortcuts";
 import { isAt, NAV, SETTINGS } from "./places";
 
 const tool = "flex size-7 shrink-0 items-center justify-center rounded text-muted hover:bg-raised hover:text-ink";
+
+/** Starts and stops the watcher from anywhere. */
+function Watching() {
+  const toast = useToast();
+  const { data, reload } = useApi<{ on: boolean; value: number; against_spy: number }>("/watcher/brief", 30_000);
+  if (!data) return null;
+  const flip = async (on: boolean) => {
+    try {
+      await put("/watcher", { on });
+      await reload();
+      window.dispatchEvent(new Event(REFRESH_EVENT));
+    } catch (e) {
+      toast("bad", "Not changed", e instanceof Error ? e.message : undefined);
+    }
+  };
+  return (
+    <span className="flex shrink-0 items-center" title={data.on ? `Reading the news and trading ${money(data.value)} of simulated money` : "Reads the news and trades simulated money by itself"}>
+      <Link href="/watcher" className={cn("cursor-default text-meta hover:text-ink", data.on ? "text-ink" : "text-muted")}>
+        Watching
+      </Link>
+      <Switch label="Watching" on={data.on} onChange={(on) => void flip(on)} />
+    </span>
+  );
+}
 
 /** The one bar every screen shares: where to go on the left, the account and the way to stop it on the right. */
 export function TopBar({ data, onBar }: { data: Overview | null; onBar: (e: React.MouseEvent) => void }) {
@@ -52,6 +79,7 @@ export function TopBar({ data, onBar }: { data: Overview | null; onBar: (e: Reac
           </span>
         )}
         <span className={cn("mr-1 text-meta", live ? "font-medium text-warn" : "text-muted")}>{live ? "Real money" : "Paper"}</span>
+        <Watching />
         <button type="button" onClick={() => run("palette")} aria-label="Search or ask" title={`Search or ask  ${mod}K`} className={tool}>
           <SearchIcon className="size-4" aria-hidden />
         </button>

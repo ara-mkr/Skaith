@@ -64,32 +64,31 @@ class World:
         self.prices.update(prices)
 
 
+def notes(*clues: dict[str, Any]) -> dict[str, Any]:
+    base = {"item": 1, "symbols": ["ALB"], "theme": "Batteries", "lean": 2, "note": "Cheaper"}
+    return {"clues": [{**base, **c} for c in clues or ({},)]}
+
+
 def says(*calls: dict[str, Any]) -> dict[str, Any]:
-    base = {
-        "item": 1,
-        "symbol": "ALB",
-        "direction": "up",
-        "days": 2,
-        "strength": 2,
-        "why": "Buys it",
-    }
+    base = {"clues": [1], "pattern": "Cheap batteries", "symbol": "ALB", "direction": "up"}
+    base |= {"days": 2, "strength": 3, "why": "Buys it"}
     return {"calls": [{**base, **c} for c in calls]}
 
 
 def test_a_call_starts_at_the_first_price_after_it_and_is_scored_against_holding(
     tmp_path: Path,
 ) -> None:
-    w = World(tmp_path, ScriptedModel(says({})))
+    w = World(tmp_path, ScriptedModel(notes(), says({})))
     assert w.eye.round(force=True) == {"new": 2, "calls": 1, "scored": 0}
-    w.now += timedelta(minutes=5)
+    w.now += timedelta(minutes=6)
     w.prices["ALB"] = 90.0  # still the price struck before the call
     w.eye.round()
     assert w.eye.calls[0].state == "waiting"
-    w.at(START + timedelta(minutes=10), ALB=110.0)  # the jump had already happened
+    w.at(START + timedelta(minutes=12), ALB=110.0)  # the jump had already happened
     w.eye.round()
     call = w.eye.calls[0]
     assert call.state == "open" and call.price == 110.0 and call.due_at == later(w.now, 2)
-    w.at(call.due_at - timedelta(minutes=1), ALB=999.0)
+    w.at(call.due_at - timedelta(minutes=10), ALB=999.0)
     w.eye.round()
     assert w.eye.calls[0].state == "open"
     w.at(call.due_at + timedelta(minutes=1), ALB=121.0, SPY=510.0)
@@ -99,18 +98,21 @@ def test_a_call_starts_at_the_first_price_after_it_and_is_scored_against_holding
 
 
 def test_down_calls_earn_when_it_falls(tmp_path: Path) -> None:
-    w = World(tmp_path, ScriptedModel(says({"direction": "down", "days": 1})))
+    w = World(tmp_path, ScriptedModel(notes(), says({"direction": "down", "days": 1})))
     w.eye.round(force=True)
-    w.at(START + timedelta(minutes=1))
+    w.at(START + timedelta(minutes=6))
     w.eye.round()
-    w.at(START + timedelta(days=1, minutes=2), ALB=95.0)
+    assert w.eye.book.positions == []  # nothing is sold short
+    w.at(START + timedelta(days=1, minutes=12), ALB=95.0)
     w.eye.round()
     assert w.eye.calls[0].edge == pytest.approx(0.05 - COST)
 
 
 def test_the_same_bet_is_counted_once_and_nonsense_is_left_out(tmp_path: Path) -> None:
-    replies = says({}, {"item": 2}, {"item": 99}, {"symbol": "not a ticker"}, {"symbol": "GONE"})
-    w = World(tmp_path, ScriptedModel(replies))
+    replies = says(
+        {}, {}, {"clues": [99], "symbol": "MADE"}, {"symbol": "no ticker"}, {"symbol": "GONE"}
+    )
+    w = World(tmp_path, ScriptedModel(notes({}, {"item": 99}), replies))
     w.eye.round(force=True)
     assert [c.symbol for c in w.eye.calls] == ["ALB", "GONE"]
     w.at(START + timedelta(days=8))
@@ -121,7 +123,7 @@ def test_the_same_bet_is_counted_once_and_nonsense_is_left_out(tmp_path: Path) -
 
 
 def test_headlines_are_data_and_old_ones_are_not_judged_twice(tmp_path: Path) -> None:
-    model = ScriptedModel({"calls": []}, {"calls": []})
+    model = ScriptedModel({"clues": []})
     w = World(tmp_path, model)
     w.eye.round(force=True)
     asked = model.seen[0]
@@ -136,7 +138,7 @@ def test_headlines_are_data_and_old_ones_are_not_judged_twice(tmp_path: Path) ->
 
 def test_it_survives_broken_sources_and_models(tmp_path: Path) -> None:
     sources = tuple(Source(x, x, "News", x) for x in ("one", "two", "three", "four"))
-    w = World(tmp_path, ScriptedModel("no json here", says({})), sources=sources)
+    w = World(tmp_path, ScriptedModel("no json here"), sources=sources)
     request = httpx.Request("GET", "https://x.example")
     w.pages |= {
         "two": httpx.HTTPStatusError("", request=request, response=httpx.Response(403)),
@@ -164,7 +166,7 @@ def test_no_model_or_no_budget_still_collects(tmp_path: Path) -> None:
 
 
 def test_it_is_off_until_switched_on_and_remembers(tmp_path: Path) -> None:
-    w = World(tmp_path, ScriptedModel(says({})))
+    w = World(tmp_path, ScriptedModel(notes(), says({})))
     w.eye.tick()
     assert w.eye.items == []
     w.eye.switch(True)
@@ -178,7 +180,7 @@ def test_a_source_needs_many_good_calls_to_be_proven(tmp_path: Path) -> None:
 
     def calls(edges: list[float]) -> list[Call]:
         return [
-            Call(id=str(i), source="a", item_id="x", title="t", symbol="ALB", benchmark="SPY",
+            Call(id=str(i), proof=[], pattern="p", symbol="ALB", benchmark="SPY",
                  direction="up", days=1, strength=1, why="", model="m", made_at=START,
                  state="scored", edge=e)
             for i, e in enumerate(edges)
@@ -193,7 +195,7 @@ def test_a_source_needs_many_good_calls_to_be_proven(tmp_path: Path) -> None:
 def test_every_source_gets_a_turn(tmp_path: Path) -> None:
     loud = "".join(f"<item><title>Loud {i}</title></item>" for i in range(200))
     sources = (Source("loud", "Loud", "News", "one"), Source("quiet", "Quiet", "Science", "two"))
-    model = ScriptedModel({"calls": []})
+    model = ScriptedModel(*[{"clues": []}] * 2)
     w = World(tmp_path, model, sources=sources)
     w.pages = {"one": f"<rss>{loud}</rss>".encode(), "two": ATOM}
     w.eye.round(force=True)
@@ -201,11 +203,11 @@ def test_every_source_gets_a_turn(tmp_path: Path) -> None:
 
 
 def test_reading_and_dates() -> None:
-    assert read_feed(ATOM) == [("An entry", "More", "https://b.example/2")]
+    assert read_feed(ATOM) == [("An entry", "More", "https://b.example/2", None)]
     assert clean("a &amp; <i>b</i>\n c", 50) == "a & b c" and len(clean("x" * 99, 10)) == 10
     friday = datetime(2027, 1, 8, 15, tzinfo=UTC)
     assert later(friday, 1) == datetime(2027, 1, 11, 15, tzinfo=UTC)
-    assert len({s.id for s in SOURCES}) == len(SOURCES) >= 25
+    assert len({s.id for s in SOURCES}) == len(SOURCES) >= 110
     assert all(s.url.startswith("https://") for s in SOURCES)
 
 
@@ -214,4 +216,5 @@ def test_the_app_shows_and_switches_it(tmp_path: Path) -> None:
     seen = client.get("/api/v1/watcher").json()
     assert seen["on"] is False and len(seen["sources"]) == len(SOURCES)
     assert client.put("/api/v1/watcher", json={"on": True}).json()["on"] is True
+    assert client.put("/api/v1/watcher", json={"trades": False}).json()["trades"] is False
     json.dumps(seen)
