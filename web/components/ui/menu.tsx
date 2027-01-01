@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
-import { Fragment, useRef } from "react";
+import { Fragment, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/format";
 import { moveFocus, popupClass, usePopup } from "./popup";
 
@@ -14,6 +14,10 @@ export interface MenuItem {
   checked?: boolean;
   /** The shortcut, shown at the right. */
   hint?: string;
+  /** A small mark before the words. */
+  icon?: ReactNode;
+  /** A heading over the items that share it. A blank one is only a line. */
+  group?: string;
   /** Leave the menu open, for choices made several at a time. */
   stay?: boolean;
 }
@@ -25,7 +29,12 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
   return (
     <>
         {items.map((item, i) => (
-          <Fragment key={item.label}>
+          <Fragment key={`${item.group ?? ""} ${item.label}`}>
+            {item.group !== undefined && item.group !== items[i - 1]?.group && (
+              <div role="presentation" className={cn("px-2 text-meta text-muted", i > 0 && "mt-1 border-t border-line-strong pt-1.5", item.group.trim() && "pb-0.5")}>
+                {item.group.trim()}
+              </div>
+            )}
             {i === firstDestructive && i > 0 && <div role="separator" className="my-1 border-t border-line-strong" />}
             <button
               type="button"
@@ -41,6 +50,7 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
               className={cn("flex min-h-7 w-full items-center gap-2 rounded px-2 text-left whitespace-nowrap focus:bg-line-strong", item.destructive && "text-down")}
             >
               {ticks && <Check className={cn("size-3.5 shrink-0", !item.checked && "invisible")} aria-hidden />}
+              {item.icon}
               {item.label}
               {item.hint && <kbd className="ml-auto pl-6 font-sans text-meta text-muted">{item.hint}</kbd>}
             </button>
@@ -51,7 +61,7 @@ export function MenuRows({ items, close }: { items: MenuItem[]; close: () => voi
 }
 
 /** Opens from a ⋯ button, or from a word when `text` is given. */
-export function Menu({ label, items, text }: { label: string; items: MenuItem[]; text?: string }) {
+export function Menu({ label, items, text, icon }: { label: string; items: MenuItem[]; text?: string; icon?: ReactNode }) {
   const { id, trigger, popup, open, close, onToggle } = usePopup(text ? "start" : "end");
   const typed = useRef({ text: "", at: 0 });
   if (!items.length) return null;
@@ -68,12 +78,13 @@ export function Menu({ label, items, text }: { label: string; items: MenuItem[];
         title={label}
         className={cn(
           "flex h-7 shrink-0 items-center justify-center rounded-md text-soft hover:bg-raised hover:text-ink",
-          text ? "gap-1 px-2 font-medium" : "w-7 border border-line-strong",
+          text ? "gap-1.5 px-2 font-medium" : "w-7 border border-line-strong",
           open && "bg-raised text-ink",
         )}
       >
         {text ? (
           <>
+            {icon}
             {text}
             <ChevronDown className="size-3 text-muted" aria-hidden />
           </>

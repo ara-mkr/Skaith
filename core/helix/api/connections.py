@@ -47,6 +47,9 @@ SERVICES: dict[str, _Service] = {
         ("gemini_api_key",),
         lambda key: {"x-goog-api-key": key},
     ),
+    "kimi": _Service("Kimi", "https://api.kimi.ai/coding/v1/models", ("kimi_api_key",), _bearer),
+    "meta": _Service("Meta", "https://api.meta.ai/v1/models", ("meta_api_key",), _bearer),
+    "xai": _Service("xAI", "https://api.x.ai/v1/models", ("xai_api_key",), _bearer),
     "alpaca": _Service(
         "Alpaca",
         "https://paper-api.alpaca.markets/v2/account",

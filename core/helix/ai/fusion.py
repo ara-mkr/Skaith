@@ -12,7 +12,7 @@ from helix.ai.providers.base import LLMProvider, LLMResponse, Message
 from helix.ai.providers.subscription import model_label
 
 logger = logging.getLogger(__name__)
-_FREE = {"ollama", "openai_compat", "claude_plan", "chatgpt_plan"}
+_FREE = {"ollama", "openai_compat", "claude_plan", "chatgpt_plan", "grok_plan", "muse_plan", "kimi"}
 
 _MERGE = """Two analysts answered the request above independently.
 

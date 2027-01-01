@@ -14,7 +14,7 @@ import { isAt, NAV, SETTINGS } from "./places";
 const tool = "flex size-7 shrink-0 items-center justify-center rounded text-muted hover:bg-raised hover:text-ink";
 
 /** The one bar every screen shares: where to go on the left, the account and the way to stop it on the right. */
-export function TopBar({ data, onBar }: { data: Overview | null; onBar: (e: React.MouseEvent) => void }) {
+export function TopBar({ data, bot, onBar }: { data: Overview | null; bot: boolean; onBar: (e: React.MouseEvent) => void }) {
   const path = usePathname();
   const mod = useMod();
   const live = data?.space_rows.some((s) => s.venue === "broker_live");
@@ -64,6 +64,9 @@ export function TopBar({ data, onBar }: { data: Overview | null; onBar: (e: Reac
             <path d="M2 5h6M12 5h2M8 3h4v4H8zM2 11h2M8 11h6M4 9h4v4H4z" />
           </svg>
         </Link>
+        <Button small onClick={() => run("bot")} aria-pressed={bot} title={`Show or hide Skaithbot  ${mod}J`} className={cn("ml-1", bot && "bg-raised")}>
+          Skaithbot
+        </Button>
         <Button small look={data?.halted ? "destroy" : "danger"} onClick={() => run("stop")} title={`Stop all trading…  ⇧${mod}.`} className="ml-1">
           <OctagonX className={cn("size-4", !data?.halted && "text-down")} aria-hidden />
           {data?.halted ? "Stopped" : "Stop"}

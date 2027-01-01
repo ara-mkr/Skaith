@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUp, Square } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 /** Where a message is written. Enter sends, Shift Enter adds a line, Escape stops the answer, and Up edits the last question. */
 export function Composer({
@@ -12,6 +12,7 @@ export function Composer({
   onStop,
   onEdit,
   working,
+  models,
 }: {
   box: RefObject<HTMLTextAreaElement | null>;
   text: string;
@@ -20,6 +21,8 @@ export function Composer({
   onStop: () => void;
   onEdit?: () => void;
   working: boolean;
+  /** The model choices, under the message. */
+  models?: ReactNode;
 }) {
   return (
     <form
@@ -28,7 +31,7 @@ export function Composer({
         if (working) onStop();
         else onSend();
       }}
-      className="flex items-end gap-2 rounded-lg border border-line-strong bg-raised p-2 focus-within:border-ink"
+      className="rounded-lg border border-line-strong bg-panel p-1.5 focus-within:border-muted"
     >
       <textarea
         ref={box}
@@ -51,8 +54,10 @@ export function Composer({
         aria-label="Message"
         // The box around it shows the focus.
         style={{ outline: "none" }}
-        className="min-h-8 flex-1 resize-none bg-transparent px-2 py-1 placeholder:text-muted"
+        className="block min-h-8 w-full resize-none bg-transparent px-2 py-1 placeholder:text-muted"
       />
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">{models}</div>
       <button
         type="submit"
         aria-label={working ? "Stop" : "Send"}
@@ -62,6 +67,7 @@ export function Composer({
       >
         {working ? <Square className="size-3 fill-current" aria-hidden /> : <ArrowUp className="size-4" aria-hidden />}
       </button>
+      </div>
     </form>
   );
 }

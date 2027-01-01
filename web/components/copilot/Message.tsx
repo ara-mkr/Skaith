@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { Check, Loader2, X } from "lucide-react";
+import { ModelLogo } from "@/components/ModelLogo";
 import { Prose } from "@/components/Prose";
 import { type ChatMessage } from "@/lib/api";
+import { logoOf } from "@/lib/models";
 import { ReportCard } from "./ReportCard";
 
 export function Message({ m, run, onRun }: { m: ChatMessage; run: string; onRun: (id: string) => void }) {
@@ -22,6 +24,17 @@ export function Message({ m, run, onRun }: { m: ChatMessage; run: string; onRun:
         <div className={m.status === "failed" ? "text-down" : "text-soft"}>
           <Prose text={m.text} />
         </div>
+      )}
+      {m.status !== "working" && m.model && (
+        <p className="flex flex-wrap items-center gap-x-1.5 text-meta text-muted">
+          {m.model.split(" + ").map((name, i) => (
+            <span key={name} className="inline-flex items-center gap-1.5">
+              {i > 0 && "+"}
+              <ModelLogo of={logoOf(m.provider, name)} className="size-3" />
+              {name.replace(" (your plan)", "").replace(/^ChatGPT (?=gpt)|^Claude (?=claude)|^Grok (?=grok)|^Muse (?=muse)/, "")}
+            </span>
+          ))}
+        </p>
       )}
       {m.unverified.length > 0 && (
         <p className="dot text-body text-warn [--dot:var(--warn)]">

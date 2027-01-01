@@ -448,3 +448,15 @@
   picked the last. The sidebar is gone, the chart is the home screen, and the account sits in tabs under it. Slate greys replace the neutral ones
   from earlier the same day, with a brighter green and red for prices only.
 - Candles are filled now. People who cannot tell red from green have the blue and orange palette in Settings, and every change keeps its sign.
+
+## 2026-12-31 — Skaithbot, and which AI subscriptions it may use
+- The copilot is called Skaithbot and sits beside every screen. The model and the second model it is combined with are chosen there. The address
+  `/copilot` and the names in the code stay.
+- It can read the person's own spaces (`my_spaces`): results only. It still cannot place, change or stop anything.
+- **Subscriptions are used only in ways the vendor allows**, by the vendors' own pages on 31 December 2026:
+  - *Grok*: through xAI's own Grok app, with no tools, no web access and a strict sandbox.
+  - *Muse*: Meta allows the subscription only in its own Muse Code app, so it goes through that, with contributor mode off so that Meta does not train on
+    it. Meta's pages do not show how to switch tools off. They need an approval nobody can give there, and the app runs in an empty folder without network.
+  - *Kimi*: a membership includes a key for other tools. The tool must call itself by its real name, so every request now says `Skaith`.
+  - *Gemini*: not offered. Google lists seven apps that may use an AI Ultra plan and warns that others can cost a person their account. A key works.
+- Logos come from Lobe Icons (MIT). They only mark whose model it is.

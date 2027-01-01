@@ -359,3 +359,15 @@ def test_jobs_report_progress_cancel_and_survive_restart(tmp_path: Path) -> None
     )
     path.write_text(json.dumps(rows))
     assert JobRunner(tmp_path).get("z").status == "failed"
+
+
+def test_the_persons_own_results_come_from_the_desk(tmp_path: Path) -> None:
+    model = ScriptedModel(
+        {"action": "my_spaces"}, {"action": "answer", "text": "Balanced core is at -1.60%."}
+    )
+    pilot = build(tmp_path, model)
+    pilot._paper = lambda: [{"name": "Balanced core", "return_since_start": "-1.60%"}]
+    reply = talk(pilot, "How is my account doing?").messages[-1]
+    assert reply.status == "done" and reply.unverified == []
+    assert [s.label for s in reply.steps] == ["Looking at your spaces"]
+    assert "-1.60%" in model.seen[1][-1].content

@@ -13,6 +13,7 @@ List every third-party project whose code is copied or adapted here, with its li
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup License | Builds the Windows installer, and its installing program is part of that file. No code is copied here. |
 | [three.js](https://github.com/mrdoob/three.js) | MIT | 3D coins on the website. A trimmed build is in `site/vendor/three.js`. |
 | [Lenis](https://github.com/darkroomengineering/lenis) | MIT | Weighted scrolling on the website, in `site/vendor/lenis.js`. |
+| [Lobe Icons](https://github.com/lobehub/lobe-icons) | MIT | One-colour logos of AI makers in `web/lib/logos.ts`. Each logo is the trademark of its owner and only says whose model it is. |
 | [segno](https://github.com/heuer/segno) | BSD-3-Clause | Draws the QR code for the phone page. |
 | [LightGBM](https://github.com/microsoft/LightGBM) | MIT | Learned ranking strategy; bundled with the desktop app. |
 | [misaki](https://github.com/hexgrad/misaki) | Apache-2.0 | Rules for word endings in `core/helix/voice/pronounce.py` are adapted from it. Its British dictionaries are downloaded on first use of voice, not shipped. |

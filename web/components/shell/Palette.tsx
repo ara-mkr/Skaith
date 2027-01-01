@@ -115,7 +115,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
     if (pair) found.push(chart(`Compare ${pair[1]} with ${pair[2]}`, `/chart?symbol=${encodeURIComponent(pair[1])}&compare=${encodeURIComponent(pair[2])}`));
     else if (new RegExp(`^${SYMBOL}$`).test(up) && up.length <= 8) found.push(chart(`${up} chart`, `/chart?symbol=${encodeURIComponent(up)}`));
     const top = found.slice(0, 11);
-    return [...top, { id: "", group: "Ask", label: `Ask the copilot: ${q}`, go: () => router.push(`/copilot?ask=${encodeURIComponent(q)}`) }];
+    return [...top, { id: "", group: "Ask", label: `Ask Skaithbot: ${q}`, go: () => router.push(`/copilot?ask=${encodeURIComponent(q)}`) }];
   }, [query, known, recent, router]);
 
   const choose = (o: Option | undefined) => {

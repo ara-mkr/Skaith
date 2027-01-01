@@ -3,15 +3,22 @@
 import { ModelPicker, whyNotReady } from "@/components/TeamPicker";
 import { Section } from "@/components/ui";
 import type { AppSettings } from "@/lib/api";
+import { logoOf } from "@/lib/models";
 import { KeyConnection, Row } from "./ConnectionRow";
 import type { Save } from "./save";
 
 const KEYS = [
-  { id: "openrouter", name: "OpenRouter", key: "OPENROUTER_API_KEY", note: "One key for models from every large vendor" },
-  { id: "anthropic", name: "Claude", key: "ANTHROPIC_API_KEY" },
-  { id: "openai", name: "OpenAI", key: "OPENAI_API_KEY" },
-  { id: "gemini", name: "Gemini", key: "GEMINI_API_KEY" },
+  { id: "kimi", logo: "kimi", name: "Kimi membership", key: "KIMI_API_KEY", note: "Members make a key for other apps in the Kimi Code console" },
+  { id: "openrouter", logo: "openrouter", name: "OpenRouter", key: "OPENROUTER_API_KEY", note: "One key for models from every large vendor, some of them free" },
+  { id: "anthropic", logo: "claude", name: "Claude", key: "ANTHROPIC_API_KEY" },
+  { id: "openai", logo: "openai", name: "OpenAI", key: "OPENAI_API_KEY" },
+  { id: "gemini", logo: "gemini", name: "Gemini", key: "GEMINI_API_KEY", note: "Google does not let other apps use a Gemini subscription, so this needs a key" },
+  { id: "xai", logo: "grok", name: "Grok", key: "XAI_API_KEY" },
+  { id: "meta", logo: "muse", name: "Muse", key: "META_API_KEY" },
 ];
+
+/** The vendor's own program that a subscription goes through. */
+const APPS: Record<string, string> = { claude_plan: "Claude Code", chatgpt_plan: "Codex", grok_plan: "Grok", muse_plan: "Muse Code" };
 
 export function Models({ data, save }: { data: AppSettings; save: Save }) {
   const { ai } = data;
@@ -40,12 +47,28 @@ export function Models({ data, save }: { data: AppSettings; save: Save }) {
         </div>
       </Section>
 
-      <Section title="Keys" note={`Hosted models stop at $${ai.daily_budget_usd.toFixed(2)} a day.`}>
+      <Section title="Subscriptions and local models" note="A subscription is used through the company's own app on this computer and counts towards your plan's limits. A model on this computer is free.">
+        <ul className="border-t border-line">
+          {free.map((p) => (
+            <Row
+              key={p.id}
+              name={p.label}
+              logo={logoOf(p.id, "")}
+              on={p.ready}
+              state={p.ready ? "Connected" : whyNotReady(p).replace(/^./, (c) => c.toUpperCase())}
+              note={p.ready ? undefined : p.kind === "local" ? "Start Ollama to use it" : p.installed ? p.help : `Install ${APPS[p.id] ?? "its app"} to use it`}
+            />
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="Keys and memberships" note={`Hosted models stop at $${ai.daily_budget_usd.toFixed(2)} a day.`}>
         <ul className="border-t border-line">
           {KEYS.map((k) => (
             <KeyConnection
               key={k.id}
               name={k.name}
+              logo={k.logo}
               note={k.note}
               keys={[{ name: k.key, label: "API key" }]}
               saved={!!data.encrypted_keys[k.key]}
@@ -53,20 +76,6 @@ export function Models({ data, save }: { data: AppSettings; save: Save }) {
               ending={data.key_endings[k.key]}
               test={k.id}
               save={save}
-            />
-          ))}
-        </ul>
-      </Section>
-
-      <Section title="Subscriptions and local models" note="A subscription is used through the company's own app on this computer and counts towards your plan's limits. A model on this computer is free.">
-        <ul className="border-t border-line">
-          {free.map((p) => (
-            <Row
-              key={p.id}
-              name={p.label}
-              on={p.ready}
-              state={p.ready ? "Connected" : whyNotReady(p).replace(/^./, (c) => c.toUpperCase())}
-              note={p.ready ? undefined : p.kind === "local" ? "Start Ollama to use it" : p.installed ? p.help : `Install ${p.id === "claude_plan" ? "Claude Code" : "Codex"} to use it`}
             />
           ))}
         </ul>

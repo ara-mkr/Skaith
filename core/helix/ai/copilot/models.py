@@ -12,7 +12,9 @@ from helix.research.spec import StrategySpec
 class CopilotAction(BaseModel):
     """The only things a model can ask for."""
 
-    action: Literal["answer", "test_strategy", "search", "read_report", "list_reports", "market"]
+    action: Literal[
+        "answer", "test_strategy", "search", "read_report", "list_reports", "market", "my_spaces"
+    ]
     text: str = Field(default="", description="For answer: the reply. Otherwise a short note.")
     strategy_id: str | None = Field(default=None, description="A built-in strategy id")
     # Typed, so providers that support schemas cannot even write a malformed strategy.
