@@ -203,3 +203,7 @@ Settings, Broker can sign in at Alpaca and shows what is in the account. See `do
 - On Linux and Windows the phone page works, but always-on is for the Mac only.
 - The desk and the chart are one screen (`components/chart/TradingChart.tsx` with `components/desk/DeskPanel.tsx` under it). `components/shell/TopBar.tsx`
   replaced the sidebar, and `⌘\` no longer does anything. The Mac window's buttons now sit over the top bar, which has not been seen in the built app yet.
+
+## The watcher (`feat/watcher`)
+`core/helix/eye/` reads, judges and scores; `web/app/watcher` shows it. It runs in a thread of its own on the computer that trades. Not yet done: SEC filings,
+job postings, patents, court cases, YouTube titles, and an account that trades on proven sources.

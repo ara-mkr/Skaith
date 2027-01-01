@@ -448,3 +448,15 @@
   picked the last. The sidebar is gone, the chart is the home screen, and the account sits in tabs under it. Slate greys replace the neutral ones
   from earlier the same day, with a brighter green and red for prices only.
 - Candles are filled now. People who cannot tell red from green have the blue and orange palette in Settings, and every change keeps its sign.
+
+## 2026-12-31 — The watcher reads, predicts and keeps score, and trades nothing
+- **Ask:** an AI that reads news, startups, filings and small clues all day and trades on them.
+- **Built:** 25 public feeds (`core/helix/eye/sources.py`). Papers behind a paywall are read only as the headlines they publish. The chosen model makes up to
+  eight calls an hour, each with a ticker, a direction, a number of days and a reason.
+- **Kept honest:** a call starts at the first price struck after it was made, so news already in the price earns nothing. It is compared with holding SPY, or
+  Bitcoin for coins, after costs. The same bet counts once while it runs. Nothing is deleted. A source is trusted after 30 scored calls with t of 2 or more.
+  With 25 sources some will look good by luck, so this is a reason to look closer and not proof.
+- **Not built:** trading on the calls, also with simulated money. That needs a record first. Watching streams on Twitch, YouTube, TikTok or Kick is left out:
+  none of them offers live speech to other apps.
+- It is off until switched on, because it uses the person's AI plan about once an hour.
+- SEC filings are not read yet. The SEC asks automated readers for a contact address, which is the owner's to give.

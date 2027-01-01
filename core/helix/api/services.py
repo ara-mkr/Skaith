@@ -40,9 +40,10 @@ from helix.api.broker_login import BrokerLogin
 from helix.api.passcode import Passcode
 from helix.audit.log import AuditLog
 from helix.config import Settings
-from helix.data.history import DataUnavailableError, HistoryStore
+from helix.data.history import DataUnavailableError, HistoryStore, fetch_quote
 from helix.data.sources.free_market import fetch_free_bars
 from helix.execution.alerts import AlertDispatcher
+from helix.eye import Watcher
 from helix.fsio import atomic_write_text
 from helix.hand.book import HandBook
 from helix.hand.coach import Coach, Scene, scene_of
@@ -237,6 +238,14 @@ class Services:
         )
         self.voice = VoiceStudio(data_dir)
         self.hand.on_closed = lambda symbol: self.coach.after_trade(lambda: self.scene(symbol))
+        self.watcher = Watcher(
+            data_dir,
+            choose_model=self.choose_provider,
+            quote=fetch_quote,
+            audit=self.audit,
+            over_budget=lambda p: over_budget(self.audit, p, self.settings.llm_daily_budget_usd),
+        )
+        self._watch_timer: threading.Event | None = None
         self.phone = PhoneServer(data_dir, lambda: snapshot(self))
         self.lock = DeskLock(data_dir)
         self.is_primary = False
@@ -254,16 +263,32 @@ class Services:
             self.desk.start()
             self.hand.start()
             self.phone.start()
+            self._start_watching()
         else:
             logger.warning("Another process owns this data directory; the desk stays idle")
 
     def stop(self) -> None:
+        if self._watch_timer is not None:
+            self._watch_timer.set()
         self.phone.stop()
         self.desk.stop()
         self.hand.stop()
         self.coach.shutdown()
         self.jobs.shutdown()
         self.lock.release()
+
+    def _start_watching(self) -> None:
+        """A thread of its own: reading the news must never hold up a price check."""
+        stop = self._watch_timer = threading.Event()
+
+        def loop() -> None:
+            while not stop.wait(30):
+                try:
+                    self.watcher.tick()
+                except Exception:
+                    logger.exception("The watcher's round failed")
+
+        threading.Thread(target=loop, name="watcher", daemon=True).start()
 
     def _send_outside(self, notice: Notice) -> None:
         AlertDispatcher.from_settings(self.settings).send(f"{notice.title}\n{notice.body}".strip())

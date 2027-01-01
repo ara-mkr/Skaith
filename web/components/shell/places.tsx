@@ -14,6 +14,7 @@ export const MAIN: Place[] = [
   { href: "/copilot", label: "Copilot", key: "2" },
   { href: "/research", label: "Research", key: "3", also: /^\/(report|search)$/ },
   { href: "/chart", label: "Chart", key: "4" },
+  { href: "/watcher", label: "Watcher" },
   { href: "/activity", label: "Activity", key: "5" },
 ];
 export const SPACES: Place = { href: "/spaces", label: "Spaces", also: /^\/(space|ai-space)$/ };
