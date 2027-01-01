@@ -49,3 +49,25 @@ For each group, against holding the same markets in equal parts:
 
 **What happens next.** A rule that works on funds goes into Skaith's catalogue as an idea and has to pass the app's own checks like any other. One that does
 not is reported here and left out. No setting is changed after the first run.
+
+## Result: none works
+
+Run once on 31 December 2026, after the code was committed. All figures are after costs; `results.json` has the rest.
+
+**Funds, 2007 to 2018.** Holding all nine grew 6.0% a year with a worst fall of 43%. **No rule grew more.** The best, `jesse_macd_ema` and
+`jesse_golden_cross`, grew 4.7%. The highest t of any edge was 1.5, where 2.9 was needed.
+
+**Coins, 2015 to 2021.** Holding both grew 128% a year with a worst fall of 90%. **No rule grew more.** Trend rules came closest: `qt_macd` grew 124%, and
+`jesse_bollinger` 109% with a worst fall of 40%. Its edge over holding less was the strongest found, with t = 2.8, and it still misses the bar.
+Two coins chosen because they survived say little.
+
+| | Beat holding | Had an edge | Work |
+|---|---|---|---|
+| Funds, 17 rules | 0 | 0 | 0 |
+| Coins, 17 rules | 0 | 0 | 0 |
+
+- Milder falls mostly come from being out of the market: the average rule was invested about 40% of the time.
+- Buying dips (`jesse_rsi2`, `jesse_ifr2`, `qt_heikin`) had its edge in the first half of the years and little of it in the second.
+- Skaith already has a trend rule for coins (`crypto_trend`), which is the one kind here that looked useful. Nothing is added.
+
+**Not shown.** These rules at their own speed of minutes or hours, short selling, other settings, and what the projects do well as software.
