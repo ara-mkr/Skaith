@@ -510,3 +510,9 @@ Not used, and why:
 - **Tested:** 20 years of purchases by officers and directors (`studies/insiders/`), rules written first, 2017 to 2026 locked away and opened once.
 - **Result:** the best version made 8.2% a year over small companies until 2016, and 1.9% (t 0.7) after that, which was less than holding SPY.
 - **So:** the watcher goes on reading these filings as one kind of news among others. They get no account and no extra weight.
+
+## 2027-01-01 — Buying after good results is not traded
+- **Tested:** 137,879 earnings reports from 2005 to 2026 (`studies/earnings/`), rules written first, 2017 to 2026 opened once.
+- **Result:** 3.7% a year over small companies until 2016, 0.6% (t 0.4) after that, and behind SPY. Behind in every year since 2022.
+- **Together with the insider study:** two well-known patterns in public SEC data, both gone after 2016. Simple rules on news that everybody gets at the same time are
+  not where an edge is to be expected.

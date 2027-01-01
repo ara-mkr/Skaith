@@ -1,5 +1,7 @@
 # Do stocks that jump on their results keep rising?
 
+**Result: not any more.** A small edge from 2005 to 2016 was gone from 2017 to 2026. It is not traded, also not with simulated money.
+
 Written on 1 January 2027, before any return was computed. When a company reports and its price jumps, older research finds that it goes on rising for weeks. The
 question is whether somebody who buys after the jump does better than an index fund, after costs, and whether that is still so.
 
@@ -24,3 +26,18 @@ question is whether somebody who buys after the jump does better than an index f
 3. Reports of 2017 to 2026 are opened **once**, for that one version. It passes if all hold: over IWM with t of 2 or more; over SPY; ahead of IWM in 6 of the 10
    years; both comparisons of point 2; above zero over IWM from 2022 on, when few companies are missing.
 4. This is the second idea tested this way. Each has its own small chance to pass by luck, so a pass earns simulated money and nothing more.
+
+## What came out
+Best of twelve in the early years: a jump of 5% or more, after a rise on the report before as well, held for 60 sessions.
+
+| | 2005 to 2016 | 2017 to 2026 |
+|---|---|---|
+| Bought | 3,998 | 7,586 |
+| Over IWM, a year | +3.7% (t 2.7) | +0.6% (t 0.4) |
+| Over SPY, a year | +4.9% | -4.0% |
+| Each purchase over IWM, average | +0.5% | -0.2% |
+| Better than others that reported, a year | +3.5% (t 2.7) | +1.6% (t 1.1) |
+| Better than others in the same trouble, a year | +3.4% (t 2.9) | +0.8% (t 0.6) |
+
+- All six conditions failed in the locked years. It was behind IWM in every year from 2022 on, when few companies are missing from the data.
+- The other eleven versions were not tried on the locked years. All numbers are in `chosen.json` and `opened.json`.
