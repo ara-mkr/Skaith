@@ -17,6 +17,10 @@ DEFAULT_PRICE_PER_M_TOKENS: dict[str, tuple[float, float]] = {
     "openai_compat": (0.0, 0.0),
     "claude_plan": (0.0, 0.0),
     "chatgpt_plan": (0.0, 0.0),
+    "grok_plan": (0.0, 0.0),
+    "muse_plan": (0.0, 0.0),
+    "kimi": (0.0, 0.0),  # a membership with a flat price
+    "meta": (1.25, 4.25),
     "fused_free": (0.0, 0.0),
 }
 

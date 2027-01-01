@@ -10,11 +10,12 @@ import sys
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import IO, Any, Literal
 
 import httpx
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, SecretStr, ValidationError
 
 from helix.ai.copilot import Copilot, ProviderChoice, over_budget
 from helix.ai.ensemble_router import EnsembleConfig
@@ -26,6 +27,7 @@ from helix.ai.providers.adapters import (
     DEFAULT_GEMINI_MODEL,
     DEFAULT_OPENAI_MODEL,
     DEFAULT_OPENROUTER_MODEL,
+    VENDORS,
     AnthropicProvider,
     GeminiProvider,
     OllamaProvider,
@@ -33,6 +35,7 @@ from helix.ai.providers.adapters import (
     OpenAIProvider,
     openrouter,
     openrouter_models,
+    vendor,
 )
 from helix.ai.providers.base import LLMProvider
 from helix.ai.providers.subscription import PLANS, model_label
@@ -69,14 +72,29 @@ AIProviderId = Literal[
     "openai",
     "gemini",
     "openrouter",
+    "kimi",
+    "meta",
+    "xai",
     "claude_plan",
     "chatgpt_plan",
+    "grok_plan",
+    "muse_plan",
     "openai_compat",
     "ollama",
     "builtin",
 ]
 # Subscriptions are left out: using someone's plan limits should be their decision.
-AUTO_ORDER = ("anthropic", "openai", "gemini", "openrouter", "openai_compat", "ollama")
+AUTO_ORDER = (
+    "anthropic",
+    "openai",
+    "gemini",
+    "xai",
+    "meta",
+    "kimi",
+    "openrouter",
+    "openai_compat",
+    "ollama",
+)
 
 
 class AIChoice(BaseModel):
@@ -200,6 +218,7 @@ class Services:
             choose_provider=self.choose_provider,
             daily_budget_usd=lambda: self.settings.llm_daily_budget_usd,
             lessons=lambda: self.reviewer.lessons(8),
+            paper=self.paper_results,
         )
         self.missions = MissionKeeper(
             data_dir,
@@ -371,6 +390,10 @@ class Services:
         if provider == "openrouter" and cfg.openrouter_enabled:
             built = openrouter(cfg.openrouter_api_key.get_secret_value())
             return built, model or DEFAULT_OPENROUTER_MODEL
+        if provider in VENDORS and (key := self._vendor_key(provider)):
+            url = cfg.kimi_base_url if provider == "kimi" else ""
+            built = vendor(provider, key, url)
+            return built, model or built.default_model
         if provider in PLANS and self.plans()[provider][1]:
             plan = PLANS[provider]
             return plan(), model or plan.default_model
@@ -382,13 +405,65 @@ class Services:
             return OllamaProvider(cfg.ollama_base_url), model if model in names else names[0]
         return None
 
+    def paper_results(self) -> list[dict[str, Any]]:
+        """What the assistant may know about the person's own spaces: results, never an order."""
+        rows: list[dict[str, Any]] = []
+        for s in self.desk.list_spaces():
+            if s.mission_id is not None:
+                continue
+            tracking = self.desk.tracking(s)
+            rows.append(
+                {
+                    "name": s.name,
+                    "strategy": s.spec.name,
+                    "money": "real" if s.venue == "broker_live" else "simulated",
+                    "status": s.status,
+                    "started": s.created_at.date().isoformat(),
+                    "value": f"${s.value():,.2f}",
+                    "started_with": f"${s.capital:,.2f}",
+                    "return_since_start": f"{s.value() / s.capital - 1:+.2%}",
+                    "holding_benchmark_instead": (
+                        f"{s.equity[-1].benchmark / s.capital - 1:+.2%} in {s.spec.benchmark}"
+                        if s.equity
+                        else "not known yet"
+                    ),
+                    "holds": sorted(s.holdings) or ["cash"],
+                    "against_its_backtest": tracking["summary"] if tracking else "no report",
+                    "report_id": s.source_run_id,
+                }
+            )
+        for m in self.missions.list_missions():
+            rows.append(
+                {
+                    "name": m.name,
+                    "strategy": "AI space: " + (", ".join(x.name for x in m.sleeves) or "none yet"),
+                    "money": "simulated",
+                    "status": m.status,
+                    "started": m.created_at.date().isoformat(),
+                    "value": f"${m.value:,.2f}",
+                    "started_with": f"${m.capital:,.2f}",
+                    "return_since_start": f"{m.value / m.capital - 1:+.2%}",
+                }
+            )
+        return rows
+
+    def _vendor_key(self, name: str) -> str:
+        saved: SecretStr = getattr(self.settings, f"{name}_api_key")
+        return saved.get_secret_value().strip()
+
     def plans(self) -> dict[str, tuple[bool, bool]]:
         """Per subscription: is the vendor's app installed, and is it signed in? Cached briefly."""
         if os.environ.get("HELIX_ENABLE_PLANS", "1") == "0":
             return dict.fromkeys(PLANS, (False, False))
         at, found = self._plans
         if time.monotonic() - at > 60 or not at:
-            found = {k: (p.path() is not None, p.signed_in()) for k, p in PLANS.items()}
+            here = {k: p for k, p in PLANS.items() if p.path() is not None}
+            # Asking an app takes a second or so, and there can be four of them.
+            with ThreadPoolExecutor(max_workers=len(PLANS)) as pool:
+                signed = dict(
+                    zip(here, pool.map(lambda p: p.signed_in(), here.values()), strict=True)
+                )
+            found = {k: (k in here, signed.get(k, False)) for k in PLANS}
             self._plans = (time.monotonic(), found)
         return found
 
@@ -468,6 +543,10 @@ class Services:
                     "openrouter", "OpenRouter", cfg.openrouter_enabled, DEFAULT_OPENROUTER_MODEL
                 ),
                 *(
+                    _option(k, v.label, bool(self._vendor_key(k)), v.model)
+                    for k, v in VENDORS.items()
+                ),
+                *(
                     {
                         **_option(k, name, plans[k][1], PLANS[k].default_model),
                         "kind": "plan",
@@ -477,6 +556,8 @@ class Services:
                     for k, name in (
                         ("claude_plan", "Claude subscription"),
                         ("chatgpt_plan", "ChatGPT subscription"),
+                        ("grok_plan", "Grok subscription"),
+                        ("muse_plan", "Muse subscription"),
                     )
                 ),
                 {

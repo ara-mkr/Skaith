@@ -14,11 +14,13 @@ from helix.ai.budget import response_cost
 from helix.ai.copilot import over_budget
 from helix.ai.fusion import FusedProvider
 from helix.ai.providers import subscription
-from helix.ai.providers.adapters import openrouter, openrouter_models
+from helix.ai.providers.adapters import VENDORS, openrouter, openrouter_models, vendor
 from helix.ai.providers.base import LLMResponse, Message
 from helix.ai.providers.subscription import (
     ChatGPTPlanProvider,
     ClaudePlanProvider,
+    GrokPlanProvider,
+    MusePlanProvider,
     SubscriptionError,
 )
 from helix.api.services import AIChoice, Services
@@ -234,3 +236,87 @@ def test_model_choice_builds_pairs_and_teams(
     svc.preferences.update(ai=AIChoice(provider="claude_plan"))
     plan = svc.choose_provider()
     assert plan is not None and plan[0].provider_name == "claude_plan"
+
+
+def test_grok_and_muse_run_locked_down_with_the_prompt_in_a_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("HELIX_SECRET_KEY", "do-not-share")
+    monkeypatch.setattr(subscription.shutil, "which", lambda name, path=None: f"/bin/{name}")
+    seen: list[tuple[list[str], str, dict[str, str]]] = []
+    said = {"out": ""}
+
+    def run(args: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        prompt = (Path(kw["cwd"]) / "prompt.txt").read_text(encoding="utf-8")
+        seen.append((args, prompt, kw["env"]))
+        return subprocess.CompletedProcess(args, 0, said["out"], "")
+
+    monkeypatch.setattr(subscription.subprocess, "run", run)
+    usage = {"input_tokens": 5, "cache_read_input_tokens": 2, "output_tokens": 3}
+    said["out"] = json.dumps({"text": "fine", "stopReason": "end_turn", "usage": usage})
+    answer = GrokPlanProvider().complete(ASK, model="grok-4.6")
+    args, prompt, env = seen[0]
+    assert (answer.text, answer.input_tokens, answer.output_tokens) == ("fine", 7, 3)
+    assert args[args.index("--tools") + 1] == "" and args[args.index("--sandbox") + 1] == "strict"
+    assert "--always-approve" not in args and args[args.index("--model") + 1] == "grok-4.6"
+    assert "What is up?" in prompt and not any("What is up?" in a for a in args)
+    assert "do-not-share" not in env.values()
+
+    said["out"] = "fine too\n"
+    assert MusePlanProvider().complete(ASK).text == "fine too"
+    args, prompt, _ = seen[1]
+    assert args[args.index("--contributor-mode") + 1] == "off"  # Meta must not train on it
+    assert "--yolo" not in args and "--disable-approval" not in args and "--model" not in args
+    assert response_cost(answer) == 0.0
+
+
+@pytest.mark.parametrize(
+    ("stdout", "says"),
+    [
+        (json.dumps({"type": "error", "message": "Not signed in. To authenticate"}), "signed out"),
+        (json.dumps({"type": "error", "message": "rate limited"}), "rate limited"),
+        ("garbage", "could not be read"),
+    ],
+)
+def test_grok_problems_are_explained(
+    monkeypatch: pytest.MonkeyPatch, stdout: str, says: str
+) -> None:
+    FakeShell(monkeypatch, stdout, code=1)
+    with pytest.raises(SubscriptionError, match=says):
+        GrokPlanProvider().complete(ASK)
+
+
+def test_grok_and_muse_sign_in(monkeypatch: pytest.MonkeyPatch) -> None:
+    FakeShell(monkeypatch, "You are not authenticated.\n\nDefault model: grok-4.6")
+    assert GrokPlanProvider.signed_in() is False
+    FakeShell(monkeypatch, "Default model: grok-4.6")
+    assert GrokPlanProvider.signed_in() is True and MusePlanProvider.signed_in() is True
+    FakeShell(monkeypatch, "", code=1)
+    assert MusePlanProvider.signed_in() is False
+
+
+def test_vendor_keys_reach_their_own_address_under_our_own_name(tmp_path: Path) -> None:
+    asked: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+
+    client = httpx.Client(transport=httpx.MockTransport(answer))
+    for name in VENDORS:
+        got = vendor(name, "secret", client=client).complete(ASK)
+        assert (got.provider, got.text) == (name, "hi")
+    hosts = [r.url.host for r in asked]
+    assert hosts == ["api.kimi.ai", "api.meta.ai", "api.x.ai"]
+    assert all(r.headers["user-agent"].startswith("Skaith/") for r in asked)
+    china = vendor("kimi", "secret", "https://api.kimi.com/coding/v1", client=client)
+    china.complete(ASK)
+    assert asked[-1].url.host == "api.kimi.com"
+
+    svc = Services(Settings(_env_file=None, helix_data_dir=tmp_path, kimi_api_key="k"))
+    ready = {p["id"]: p["ready"] for p in svc.ai_status()["providers"]}
+    assert ready["kimi"] and not ready["meta"] and not ready["xai"]
+    svc.preferences.update(ai=AIChoice(provider="kimi"))
+    chosen = svc.choose_provider()
+    assert chosen is not None and chosen[1] == "k3.2-flash"
+    assert svc.paper_results() == []

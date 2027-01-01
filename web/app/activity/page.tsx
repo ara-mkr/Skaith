@@ -144,7 +144,7 @@ export default function ActivityPage() {
               Nothing in the latest {all.length} entries fits this filter.
             </Empty>
           ) : (
-            <Empty title="No activity yet">Entries appear as spaces trade and the copilot works.</Empty>
+            <Empty title="No activity yet">Entries appear as spaces trade and Skaithbot works.</Empty>
           )}
         </div>
       )}

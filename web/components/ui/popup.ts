@@ -31,7 +31,7 @@ export function usePopup(align: "start" | "end" = "start") {
     el.style.minWidth = `${r.width}px`;
     const below = window.innerHeight - r.bottom - 12;
     const up = el.offsetHeight > below && r.top > below;
-    el.style.maxHeight = `${Math.min(320, up ? r.top - 12 : below)}px`;
+    el.style.maxHeight = `${Math.min(460, up ? r.top - 12 : below)}px`;
     el.style.top = up ? `${r.top - 4 - el.offsetHeight}px` : `${r.bottom + 4}px`;
     const left = align === "end" ? r.right - el.offsetWidth : r.left;
     el.style.left = `${Math.max(8, Math.min(left, window.innerWidth - el.offsetWidth - 8))}px`;

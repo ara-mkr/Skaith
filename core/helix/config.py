@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr = SecretStr("")
     gemini_api_key: SecretStr = SecretStr("")
     openrouter_api_key: SecretStr = SecretStr("")
+    kimi_api_key: SecretStr = SecretStr("")
+    kimi_base_url: str = ""
+    meta_api_key: SecretStr = SecretStr("")
+    xai_api_key: SecretStr = SecretStr("")
     ollama_base_url: str = "http://localhost:11434"
     llm_daily_budget_usd: float = Field(default=5.0, ge=0.0)
 

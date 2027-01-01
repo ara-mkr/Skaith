@@ -47,6 +47,7 @@ class Copilot:
         choose_provider: Callable[[], ProviderChoice | None],
         daily_budget_usd: Callable[[], float],
         lessons: Callable[[], list[dict[str, Any]]] = list,
+        paper: Callable[[], list[dict[str, Any]]] = list,
     ) -> None:
         self.dir = Path(data_dir) / "copilot"
         self.lab = lab
@@ -56,6 +57,7 @@ class Copilot:
         self._choose = choose_provider
         self._budget = daily_budget_usd
         self._lessons = lessons
+        self._paper = paper
         self._lock = threading.RLock()
         self._live: dict[str, Conversation] = {}
         self._jobs: dict[str, str] = {}  # conversation to the job that is answering it
@@ -354,10 +356,15 @@ class Copilot:
         if act.action == "list_reports":
             keys = ("id", "name", "headline", "sharpe", "benchmark_sharpe")
             return {"reports": [{k: r[k] for k in keys} for r in self.lab.list_runs(15)]}
+        if act.action == "my_spaces":
+            step = self._step(reply, "read", "Looking at your spaces")
+            rows = self._paper()
+            step.status, step.detail = "done", ", ".join(str(r["name"]) for r in rows[:4])
+            return {"spaces": rows or "The user has no spaces yet"}
         step = self._step(reply, "market", "Checking prices")
-        rows = market_snapshot(self.lab.history, act.symbols or ["SPY"])
-        step.status, step.detail = "done", ", ".join(r["symbol"] for r in rows)
-        return {"markets": rows}
+        quotes = market_snapshot(self.lab.history, act.symbols or ["SPY"])
+        step.status, step.detail = "done", ", ".join(r["symbol"] for r in quotes)
+        return {"markets": quotes}
 
     def _relay(
         self, step: Step, report: Callable[[float, str], None]

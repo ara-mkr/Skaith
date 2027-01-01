@@ -16,6 +16,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
         [`${mod}F`, "Filter the table"],
         [`${mod}R`, "Refresh"],
         ...(PRINTS ? ([[`${mod}P`, "Print or save as PDF"]] as [string, string][]) : []),
+        [`${mod}J`, "Show or hide Skaithbot"],
         [`${mod}I`, "Show or hide the details"],
         [`${mod}[  ${mod}]`, "Back and forward"],
         [`⇧${mod}.`, "Stop all trading"],
@@ -42,7 +43,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
       ],
     ],
     [
-      "Copilot",
+      "Skaithbot",
       [
         ["↩", "Send"],
         ["⇧↩", "New line"],

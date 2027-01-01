@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useState } from "react";
+import { BotSidebar } from "@/components/copilot/BotSidebar";
 import { NewAiSpace } from "@/components/ai-spaces";
 import { ToolbarContext } from "@/components/shell/context";
 import { RenameSpace } from "@/components/RenameSpace";
@@ -21,6 +22,7 @@ import { type Overview } from "@/lib/api";
 import { can, MENU_EVENT, REFRESH_EVENT, run, useCommand } from "@/lib/commands";
 import { moment } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { useLayout, useWide } from "@/lib/layout";
 import { useApplyLook } from "@/lib/look";
 import { PRINTS, moveRow, shortcut, typing } from "@/lib/shortcuts";
 
@@ -44,6 +46,11 @@ function Frame({ children }: { children: React.ReactNode }) {
   const veiled = useApplyLook();
   useAway(data);
 
+  // Open from the start where there is room. Its own page is the same conversation, so it steps aside there.
+  const roomy = useWide(1280);
+  const [botChoice, setBotChoice] = useLayout<string>("bot.open", "");
+  const bot = path !== "/copilot" && (botChoice ? botChoice === "yes" : roomy);
+  useCommand("bot", () => (path === "/copilot" ? router.push("/") : setBotChoice(bot ? "no" : "yes")));
   useCommand("palette", () => setOpen(open === "palette" ? "" : "palette"));
   useCommand("stop", () => setOpen("stop"));
   useCommand("shortcuts", () => setOpen("shortcuts"));
@@ -99,7 +106,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <ToolbarContext.Provider value={toolbar}>
       <div className="flex h-dvh flex-col print:block print:h-auto">
-        <TopBar key={`bar ${veiled}`} data={data} onBar={onBar} />
+        <TopBar key={`bar ${veiled}`} data={data} bot={bot} onBar={onBar} />
         {/* A screen's own title and actions. The desk has none, and then there is no second bar. */}
         <div className="@container/bar shrink-0 print:hidden">
           <div ref={setToolbar} className="flex h-10 items-center gap-4 border-b border-line bg-ground px-4 empty:hidden @max-[860px]/bar:gap-3" />
@@ -120,10 +127,13 @@ function Frame({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         )}
-        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-hidden outline-none print:overflow-visible">
+        <div className="relative flex min-h-0 flex-1 print:block">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-hidden outline-none print:overflow-visible">
           {/* Every figure is written again when balances are hidden or shown. */}
           <Fragment key={String(veiled)}>{children}</Fragment>
         </main>
+        {bot && <BotSidebar overview={data} onClose={() => setBotChoice("no")} />}
+        </div>
         <StatusBar data={data} error={error} />
       </div>
       <ContextMenu />

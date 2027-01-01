@@ -26,7 +26,7 @@ export function shortcut(e: KeyboardEvent): string {
   if (e.shiftKey) return e.code === "Period" ? "stop" : "";
   const place = PLACES.find((p) => p.key === e.key);
   if (place) return `go:${place.href}`;
-  return { k: "palette", n: "new", p: "print", f: "find", r: "refresh", i: "inspector", d: "duplicate", "[": "back", "]": "forward" }[e.key.toLowerCase()] ?? "";
+  return { k: "palette", n: "new", p: "print", f: "find", r: "refresh", i: "inspector", j: "bot", d: "duplicate", "[": "back", "]": "forward" }[e.key.toLowerCase()] ?? "";
 }
 
 /** J and K, and the arrows once a row has focus, move through the rows on show. Enter opens the focused one. */

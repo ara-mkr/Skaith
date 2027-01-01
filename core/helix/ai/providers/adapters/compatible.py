@@ -5,6 +5,7 @@ import time
 import httpx
 from pydantic import BaseModel
 
+from helix import __version__
 from helix.ai.providers.adapters.common import schema_instruction
 from helix.ai.providers.base import LLMResponse, Message
 
@@ -46,7 +47,8 @@ class OpenAICompatibleProvider:
                 {"role": "system", "content": schema_instruction(schema).strip()},
             )
         payload: dict[str, object] = {"model": chosen, "messages": wire_msgs}
-        headers = {"Content-Type": "application/json"}
+        # Kimi requires a tool to call itself by its real name.
+        headers = {"Content-Type": "application/json", "User-Agent": f"Skaith/{__version__}"}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         t0 = time.perf_counter()

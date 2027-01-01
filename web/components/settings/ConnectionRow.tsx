@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { ModelLogo } from "@/components/ModelLogo";
 import { Button, Dialog, Field, Menu, inputClass } from "@/components/ui";
 import { post } from "@/lib/api";
 import { cn } from "@/lib/format";
@@ -12,12 +13,15 @@ interface Result {
 }
 
 /** Something the app connects to: its name, whether it is connected, and one thing to do about it. `doubt` is set when its last test failed. */
-export function Row({ name, note, state, on, doubt, actions, children }: { name: string; note?: ReactNode; state: string; on: boolean; doubt?: boolean; actions?: ReactNode; children?: ReactNode }) {
+export function Row({ name, logo, note, state, on, doubt, actions, children }: { name: string; logo?: string; note?: ReactNode; state: string; on: boolean; doubt?: boolean; actions?: ReactNode; children?: ReactNode }) {
   return (
     <li className="border-b border-line py-2">
       <div className="flex min-h-8 items-center gap-4">
         <div className="min-w-0 flex-1">
-          <p className="font-medium">{name}</p>
+          <p className="flex items-center gap-2 font-medium">
+            {logo && <ModelLogo of={logo} className="size-4" />}
+            {name}
+          </p>
           {note && <p className="text-muted">{note}</p>}
         </div>
         <span className={cn("shrink-0", on ? cn("dot text-soft", doubt ? "[--dot:var(--warn)]" : "[--dot:var(--brand)]") : "text-muted")}>{state}</span>
@@ -31,6 +35,7 @@ export function Row({ name, note, state, on, doubt, actions, children }: { name:
 /** A connection made with one or more keys. The field is only there while a key is being typed. */
 export function KeyConnection({
   name,
+  logo,
   note,
   keys,
   saved,
@@ -41,6 +46,7 @@ export function KeyConnection({
   passcode,
 }: {
   name: string;
+  logo?: string;
   note?: ReactNode;
   keys: { name: string; label: string }[];
   saved: boolean;
@@ -92,6 +98,7 @@ export function KeyConnection({
   return (
     <Row
       name={name}
+      logo={logo}
       note={note}
       on={saved || !!outside}
       doubt={result?.ok === false}

@@ -198,7 +198,7 @@ Spaces trade only while the app is open. For round-the-clock running, use the [s
 
 ### Also in the app
 
-- **Copilot.** Describe an idea in plain words. It becomes exact rules and gets tested. Figures that are not in a test result are flagged.
+- **Skaithbot.** Describe an idea in plain words. It becomes exact rules and gets tested. Figures that are not in a test result are flagged.
 - **Charts** with moving averages, Bollinger bands, VWAP, RSI and MACD.
 - **Activity log** of what happened and why.
 - **Search or ask** from anywhere with ⌘K, or Ctrl K on Windows and Linux.

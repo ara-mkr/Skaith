@@ -203,3 +203,9 @@ Settings, Broker can sign in at Alpaca and shows what is in the account. See `do
 - On Linux and Windows the phone page works, but always-on is for the Mac only.
 - The desk and the chart are one screen (`components/chart/TradingChart.tsx` with `components/desk/DeskPanel.tsx` under it). `components/shell/TopBar.tsx`
   replaced the sidebar, and `⌘\` no longer does anything. The Mac window's buttons now sit over the top bar, which has not been seen in the built app yet.
+
+## Skaithbot (`feat/skaithbot`)
+- `components/copilot/BotSidebar.tsx` is the sidebar, `ModelBar.tsx` the model choice and the combiner, `lib/models.ts` the names and logos.
+- Two models (GPT-6 Luna with a local Qwen) answered a question about real spaces in about a minute. The Grok app was tried signed out only: it takes
+  every flag and says it is signed out. Muse Code, a Kimi membership, and keys for Meta and xAI have only been tested against recorded answers.
+- The model names in `lib/models.ts` are typed in by hand and will age.

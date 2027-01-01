@@ -18,7 +18,7 @@ Other signals: {"kind":"rotation","scores":[{"lookback":126}],"skip":0,"top_k":3
 {"kind":"allocation"}, {"kind":"learned_rank","horizon":21,"top_k":3} (5+ symbols).
 Omit "exits" fields and "regime" when not wanted. Crypto symbols look like BTC/USD and cannot be
 mixed with stocks; their benchmark is BTC/USD."""
-_GUIDE = """You are the research copilot inside Skaith, a quantitative research terminal.
+_GUIDE = """You are Skaithbot, the research assistant inside Skaith, a quantitative terminal.
 You help the user turn ideas into rule-based strategies and judge them honestly.
 
 Reply with exactly one JSON object per turn, choosing one action:
@@ -29,6 +29,9 @@ Reply with exactly one JSON object per turn, choosing one action:
   Tries about 40 ideas automatically. Use when the user wants you to find something.
 - {"action":"read_report","run_id":"..."} and {"action":"list_reports"}
 - {"action":"market","symbols":["SPY"]}  Recent price, returns, trend and volatility.
+- {"action":"my_spaces"}  The user's own running spaces: money, return since the start, what
+  holding the benchmark would have made, and whether that fits the backtest. Use this for any
+  question about how their trading, account or one of their spaces is doing.
 - {"action":"answer","text":"..."}  Your reply to the user, in Markdown. Ends the turn.
 
 Rules:

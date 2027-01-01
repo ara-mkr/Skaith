@@ -21,13 +21,13 @@ WINDOWS = os.name == "nt"
 _EXTRA_PATHS = (
     ("~/.local/bin", "~/AppData/Roaming/npm")
     if WINDOWS
-    else ("~/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin")
+    else ("~/.local/bin", "~/.grok/bin", "/opt/homebrew/bin", "/usr/local/bin", "~/.npm-global/bin")
 )
 _KEEP_ENV = ("HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "TERM", "SHELL",
              "USERPROFILE", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES",
              "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP",
              "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "SSL_CERT_FILE")  # fmt: skip
-_KEEP_PREFIX = ("CLAUDE_", "ANTHROPIC_", "CODEX_", "OPENAI_")
+_KEEP_PREFIX = ("CLAUDE_", "ANTHROPIC_", "CODEX_", "OPENAI_", "GROK_", "XAI_", "MUSE_", "META_")
 _NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # no black box flashing up on Windows
 _SHELL_SIGNS = re.compile(r'[&|<>^%!"\r\n]')
 
@@ -250,6 +250,104 @@ class ChatGPTPlanProvider(SubscriptionProvider):
         return self._response(text, model or "", tokens, t0)
 
 
+class GrokPlanProvider(SubscriptionProvider):
+    """SuperGrok or X Premium through xAI's own Grok app."""
+
+    provider_name = "grok_plan"
+    default_model = "plan default"
+    label = "Grok"
+    binary = "grok"
+    sign_in = "Open Terminal, run grok login, then try again."
+
+    @classmethod
+    def signed_in(cls) -> bool:
+        # There is no status command. The list of models opens by saying when nobody is signed in.
+        status = cls._ask_status("models", "--no-auto-update")
+        said = f"{status.stdout}{status.stderr}".lower() if status else ""
+        return bool(status and status.returncode == 0 and "not authenticated" not in said)
+
+    def complete(
+        self,
+        messages: list[Message],
+        schema: type[BaseModel] | None = None,
+        *,
+        model: str | None = None,
+    ) -> LLMResponse:
+        t0 = time.perf_counter()
+        args = ["--prompt-file", "prompt.txt", "--output-format", "json", "--max-turns", "1",
+                "--tools", "", "--permission-mode", "dontAsk", "--sandbox", "strict",
+                "--disable-web-search", "--no-subagents", "--no-memory", "--no-plan",
+                "--no-auto-update"]  # fmt: skip
+        if model and model != self.default_model:
+            args += ["--model", model]
+        with tempfile.TemporaryDirectory(prefix="quant-ai-") as folder:
+            _write_prompt(folder, messages, schema)
+            raw = self._run(args, "", folder)
+        try:
+            data = json.loads(raw)
+        except ValueError as exc:
+            raise SubscriptionError("Grok gave an answer that could not be read") from exc
+        if data.get("type") == "error":
+            problem = str(data.get("message") or "unknown problem")
+            if any(w in problem.lower() for w in ("authenticat", "sign in", "log in", "login")):
+                raise SubscriptionError(f"Grok is signed out. {self.sign_in}")
+            raise SubscriptionError(f"Grok could not answer: {problem[:160]}")
+        usage = data.get("usage") or {}
+        read = sum(
+            int(usage.get(k) or 0)
+            for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+        )
+        tokens = (read, int(usage.get("output_tokens") or 0))
+        return self._response(str(data.get("text") or ""), model or "", tokens, t0)
+
+
+class MusePlanProvider(SubscriptionProvider):
+    """A Muse Code subscription, which Meta only allows through its own Muse Code app.
+
+    Written from Meta's documentation of 31 December 2026 and not yet tried with a real account.
+    """
+
+    provider_name = "muse_plan"
+    default_model = "plan default"
+    label = "Muse Code"
+    binary = "muse"
+    sign_in = "Open Terminal, run muse, type /login, then try again."
+
+    @classmethod
+    def signed_in(cls) -> bool:
+        status = cls._ask_status("usage")  # reads the plan's limits without asking a model
+        return bool(status and status.returncode == 0)
+
+    def complete(
+        self,
+        messages: list[Message],
+        schema: type[BaseModel] | None = None,
+        *,
+        model: str | None = None,
+    ) -> LLMResponse:
+        t0 = time.perf_counter()
+        # Contributor mode would let Meta train on what is sent, and it is on by default.
+        args = ["exec", "--prompt-file", "prompt.txt", "--max-model-steps", "1",
+                "--approval-mode", "untrusted", "--sandbox-network", "restricted",
+                "--contributor-mode", "off", "--no-session-log", "--workspace", "."]  # fmt: skip
+        if model and model != self.default_model:
+            args += ["--model", model]
+        with tempfile.TemporaryDirectory(prefix="quant-ai-") as folder:
+            _write_prompt(folder, messages, schema)
+            text = self._run(args, "", folder)
+        return self._response(text.strip(), model or "", (0, 0), t0)
+
+
+def _write_prompt(folder: str, messages: list[Message], schema: type[BaseModel] | None) -> None:
+    """For the apps that take one prompt from a file, where it is not seen in a process list."""
+    system, chat = split_system(messages)
+    text = (
+        f"{system}{schema_instruction(schema)}\n\nAnswer directly. Do not use any tool."
+        f"\n\n{_transcript(chat)}"
+    )
+    (Path(folder) / "prompt.txt").write_text(text, encoding="utf-8")
+
+
 def _transcript(chat: list[dict[str, str]]) -> str:
     """The vendor apps take one prompt, so earlier turns are written out in order."""
     if len(chat) == 1:
@@ -258,7 +356,12 @@ def _transcript(chat: list[dict[str, str]]) -> str:
     return "\n\n".join(f"{names[m['role']]}: {m['content']}" for m in chat)
 
 
-_PLAN_NAMES = {"claude_plan": "Claude", "chatgpt_plan": "ChatGPT"}
+_PLAN_NAMES = {
+    "claude_plan": "Claude",
+    "chatgpt_plan": "ChatGPT",
+    "grok_plan": "Grok",
+    "muse_plan": "Muse",
+}
 
 
 def model_label(provider: str, model: str) -> str:
@@ -269,7 +372,15 @@ def model_label(provider: str, model: str) -> str:
     return model or provider
 
 
-PLANS: dict[str, type[ClaudePlanProvider] | type[ChatGPTPlanProvider]] = {
+PLANS: dict[
+    str,
+    type[ClaudePlanProvider]
+    | type[ChatGPTPlanProvider]
+    | type[GrokPlanProvider]
+    | type[MusePlanProvider],
+] = {
     "claude_plan": ClaudePlanProvider,
     "chatgpt_plan": ChatGPTPlanProvider,
+    "grok_plan": GrokPlanProvider,
+    "muse_plan": MusePlanProvider,
 }

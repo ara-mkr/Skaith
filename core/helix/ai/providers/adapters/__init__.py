@@ -12,6 +12,7 @@ from helix.ai.providers.adapters.openrouter import (
     openrouter,
     openrouter_models,
 )
+from helix.ai.providers.adapters.vendors import VENDORS, vendor
 
 __all__ = [
     "DEFAULT_ANTHROPIC_MODEL",
@@ -20,6 +21,7 @@ __all__ = [
     "DEFAULT_OPENAI_MODEL",
     "DEFAULT_OPENROUTER_MODEL",
     "OPENROUTER_URL",
+    "VENDORS",
     "AnthropicProvider",
     "GeminiProvider",
     "LLMRefusedError",
@@ -30,4 +32,5 @@ __all__ = [
     "openrouter_models",
     "schema_instruction",
     "split_system",
+    "vendor",
 ]
