@@ -15,12 +15,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 
+import httpx
+
 from helix.eye.reach import get, read_rows
 from helix.eye.sources import Found, Row, Source, clean, when
 
 _FEED = (
     "https://www.sec.gov/cgi-bin/browse-edgar"
-    "?action=getcurrent&company=&dateb=&start=0&count=100&output=atom&owner={owner}&type={form}"
+    "?action=getcurrent&company=&dateb=&start={start}&count=100&output=atom&owner={owner}&type={form}"
 )
 _TICKERS = "https://www.sec.gov/files/company_tickers.json"
 _ATOM = "{http://www.w3.org/2005/Atom}"
@@ -31,7 +33,7 @@ _FUND = re.compile(r"\b(ETFs?|Trust|Funds?)\b", re.I)
 _PAUSE = 0.15  # seconds between requests; the SEC allows ten a second
 _TICKER_AGE = 86_400.0
 SMALLEST_PURCHASE = 50_000
-MOST_LOOKED_AT = 40  # insider filings opened in one go
+PAGES = 3  # of 100 entries, looked through for insiders; about 140 filings after a night off
 _IPO = {
     "S-1": "{who} filed to sell shares to the public (S-1)",
     "F-1": "{who}, a foreign company, filed to sell shares to the public (F-1)",
@@ -156,8 +158,9 @@ class Edgar:
             self._last = self._clock()
         return self._fetch(url, agent)
 
-    def _current(self, form: str, owner: str = "include") -> list[Filing]:
-        found = read_current(self._get(_FEED.format(owner=owner, form=form.replace(" ", "+"))))
+    def _current(self, form: str, owner: str = "include", start: int = 0) -> list[Filing]:
+        url = _FEED.format(owner=owner, form=form.replace(" ", "+"), start=start)
+        found = read_current(self._get(url))
         # The SEC matches the beginning: asking for 4 also gives 424B4, and S-1 also S-1/A.
         return [f for f in found if f.form == form]
 
@@ -220,27 +223,34 @@ class Edgar:
         return out
 
     def insiders(self) -> Found:
+        """Goes back page by page to the last filing it knows, so that a busy evening is not cut."""
+        new: dict[str, Filing] = {}
+        for page in range(PAGES):
+            there = [f for f in self._current("4", "only", page * 100) if f.role == "Issuer"]
+            new |= {f.number: f for f in there if f.number not in self._opened}
+            if not there or any(f.number in self._opened for f in there):
+                break
         out: list[Row] = []
-        new = [
-            f
-            for f in self._current("4", owner="only")
-            if f.role == "Issuer" and f.cik in self.tickers() and f.number not in self._opened
-        ]
-        for f in new[:MOST_LOOKED_AT]:
-            body = self._get(f.link.replace("-index.htm", ".txt"))
-            self._opened[f.number] = None
-            bought = read_purchases(body)
-            if bought:
-                who, role, _, spent = bought
-                out.append(
-                    (
-                        f"{clean(who, 60)} ({clean(role, 60)}) bought ${spent:,.0f} of "
-                        f"{self._who(f)} shares",
-                        f"Form 4, filed {_day(f.filed)}",
-                        f.link,
-                        when(f.filed),
+        for f in new.values():
+            if f.cik in self.tickers():
+                try:
+                    body = self._get(f.link.replace("-index.htm", ".txt"))
+                except httpx.HTTPError:
+                    if out:  # keep what was found; the rest is still new next time
+                        break
+                    raise
+                if bought := read_purchases(body):
+                    who, role, _, spent = bought
+                    out.append(
+                        (
+                            f"{clean(who, 60)} ({clean(role, 60)}) bought ${spent:,.0f} of "
+                            f"{self._who(f)} shares",
+                            f"Form 4, filed {_day(f.filed)}",
+                            f.link,
+                            when(f.filed),
+                        )
                     )
-                )
+            self._opened[f.number] = None
         for old in list(self._opened)[:-5000]:
             del self._opened[old]
         return out

@@ -176,6 +176,36 @@ def test_stakes_join_both_sides_and_insiders_count_only_purchases() -> None:
     assert sum(u.endswith(".txt") for u in sec.asked) == 1
 
 
+def test_insiders_go_back_to_the_last_known_filing_and_survive_a_break() -> None:
+    def issuer(number: str) -> str:
+        return entry("4 - SenesTech, Inc. (0001680378) (Issuer)", number, "4")
+
+    pages = {0: feed(issuer("5-26-1")), 100: feed(issuer("5-26-2")), 200: feed(issuer("5-26-3"))}
+    opened: list[str] = []
+    broken = {"5-26-2"}
+
+    def fetch(url: str, agent: str) -> bytes:
+        if url.endswith("tickers.json"):
+            return TICKERS
+        if "start=" in url:
+            opened.append("page")
+            return pages[int(url.partition("start=")[2].partition("&")[0])]
+        number = url.rpartition("/")[2].removesuffix(".txt")
+        if number in broken:
+            raise httpx.ConnectError("gone")
+        opened.append(number)
+        return PURCHASE
+
+    edgar = Edgar(lambda: CONTACT, fetch=fetch, sleep=lambda s: None)
+    assert len(edgar.insiders()) == 1 and opened == ["page"] * 3 + ["5-26-1"]
+    broken.clear()
+    opened.clear()
+    pages[0] = feed(issuer("5-26-4"))
+    assert len(edgar.insiders()) == 3  # the new one and the two that were not reached
+    opened.clear()
+    assert edgar.insiders() == [] and opened == ["page"]
+
+
 def test_small_sold_and_broken_insider_filings_say_nothing() -> None:
     assert read_purchases(PURCHASE.replace(b"40000", b"400")) is None
     assert read_purchases(PURCHASE.replace(b">P<", b">A<")) is None

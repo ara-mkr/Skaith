@@ -477,7 +477,8 @@
 - **SEC filings wait for an address.** 8-K, S-1, F-1, 424B4, 8-A12B, Schedule 13D and Form 4. The SEC wants a contact address from every program. The person
   types one in Settings; it is encrypted, sent to the SEC only and never shown again. The feeds' path is closed in the SEC's `robots.txt`, but the SEC's own
   page on RSS feeds offers exactly these addresses to subscribe to, so they are read as such: at most seven requests a second, well under its limit of ten.
-  Of Form 4 only purchases in the open market of $50,000 or more are passed on. The rest is mostly grants and planned sales.
+  Of Form 4 only purchases in the open market of $50,000 or more are passed on. The rest is mostly grants and planned sales. It looks back through 300 entries,
+  because the newest 40 filings alone missed 7 of 7 such purchases on the first real read.
 - **No IPO calendar.** None is openly licensed. Nasdaq's is not offered to programs, and Finnhub's needs a key. The filings above say the same, earlier.
 - **Podcasts:** an episode's sound is read as it arrives, turned into text by the voice model on this computer (ten times faster than it plays) and never
   saved. A show's own transcript is used when it has one. At most 3 hours of sound a day, one hour and twelve pieces from each episode, chosen by counting market words
