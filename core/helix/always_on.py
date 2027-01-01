@@ -61,6 +61,10 @@ class Job:
         )
 
 
+def on_a_mac() -> bool:
+    return sys.platform == "darwin"
+
+
 def engine(data_dir: Path, port: int, live_tests: str = "") -> Job:
     """Skaith's own engine without its window."""
     data = data_dir.expanduser().resolve()
@@ -96,7 +100,7 @@ class AlwaysOn:
 
     def add(self, job: Job) -> Path:
         """Start it now and at every sign-in. Adding it again replaces it."""
-        if sys.platform != "darwin":
+        if not on_a_mac():
             raise AlwaysOnError("This works on a Mac. On a server, use docker compose instead")
         if not shutil.which(job.command[0]):
             raise AlwaysOnError(f"There is no program at {job.command[0]}")

@@ -112,7 +112,7 @@ export function DeskPanel({ overview, onPick }: { overview: Loaded<Overview>; on
   if (!data) return <div className="p-4">{error ? <ErrorNote retry={reload}>{error}</ErrorNote> : <Loading label="Opening the desk" />}</div>;
   if (!data.spaces && !data.ai_spaces.length)
     return (
-      <div className="min-h-0 flex-1 overflow-auto p-4">
+      <div className="min-h-0 flex-1 overflow-auto px-4 py-2">
         <FirstRun tested={data.recent_runs.length > 0} />
       </div>
     );

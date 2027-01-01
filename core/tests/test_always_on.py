@@ -26,7 +26,7 @@ class FakeLaunchctl:
 
 @pytest.fixture(autouse=True)
 def _mac(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("helix.always_on.sys.platform", "darwin")
+    monkeypatch.setattr("helix.always_on.on_a_mac", lambda: True)
 
 
 def test_the_engine_restarts_itself_and_can_never_be_live(tmp_path: Path) -> None:
@@ -69,7 +69,7 @@ def test_what_cannot_work_is_refused_and_leaves_nothing(tmp_path: Path) -> None:
 
 
 def test_it_says_so_when_this_is_not_a_mac(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("helix.always_on.sys.platform", "linux")
+    monkeypatch.setattr("helix.always_on.on_a_mac", lambda: False)
     with pytest.raises(AlwaysOnError, match="Mac"):
         AlwaysOn(tmp_path, FakeLaunchctl()).add(engine(tmp_path, 1))
 

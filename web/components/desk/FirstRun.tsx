@@ -38,12 +38,12 @@ export function FirstRun({ tested }: { tested: boolean }) {
   const next = steps.findIndex((s) => !s.done);
   return (
     <section aria-label="Set up" className="max-w-3xl">
-      <h2 className="mb-3 text-section font-medium">Set up</h2>
-      <ol className="border-t border-line">
+      <h2 className="sr-only">Set up</h2>
+      <ol>
         {steps.map((s, i) => {
           const look = i === next ? "primary" : "plain";
           return (
-            <li key={s.title} className="flex items-center gap-4 border-b border-line py-3">
+            <li key={s.title} className="flex items-center gap-4 border-b border-line py-1.5 last:border-0">
               <span className={cn("flex size-5 shrink-0 items-center justify-center", s.done ? "text-up" : "text-muted")}>
                 {s.done ? <Check className="size-4" aria-label="Done" strokeWidth={2.5} /> : i + 1}
               </span>
