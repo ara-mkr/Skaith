@@ -4,9 +4,11 @@ Can an AI that reads public news make simulated money that just holding SPY woul
 
 ## How it runs
 - `trials/watch_race.py`. Every headline is read once and handed to all. They differ in the model only.
-- Six models: ChatGPT (`gpt-6.2-sol`) and Claude Sonnet through the owner's plans, three free ones from OpenRouter, and Qwen 4B on this Mac. None is paid for.
+- Five models: ChatGPT (`gpt-6.2-sol`) and Claude Sonnet through the owner's plans, Nemotron Ultra and Particle 1 free from OpenRouter, and Qwen 4B on this
+  Mac. None is paid for. Flint was tried in the rehearsal and left out before the start: one answer took it eight minutes. GLM, Gemma and Intellect refused
+  to answer that day because too many people were asking.
 - **The coin:** three large US stocks an hour, picked by chance, 70% up, 1 to 10 days. Same account, same rules, no news.
-- Each has $10,000 of simulated money, starts level with SPY and trades by the watcher's own fixed rules. Costs are counted.
+- Each has $10,000 of simulated money. It never bets on a fall with money: a call that something will fall is scored, and only makes it sell. It starts level with SPY and trades by the watcher's own fixed rules. Costs are counted.
 - A model thinks once an hour while the US market is open and every four hours otherwise.
 
 ## Fixed before the start
@@ -15,7 +17,7 @@ Can an AI that reads public news make simulated money that just holding SPY woul
    their first price before the start, which can only be Bitcoin, do not count.
 1. **Length:** the verdict is given on 2 July 2027, six months after the start. Looks before that are reported as looks, never as results.
 2. **A model works** if all of these hold that day:
-   - at least 100 scored calls, with an average result above zero after costs and t of 2.6 or more. That is stricter than 2, because six models are tried and
+   - at least 100 scored calls, with an average result above zero after costs and t of 2.6 or more. That is stricter than 2, because five models are tried and
      one could get there by luck;
    - its account is ahead of just holding SPY;
    - its average result is better than the coin's.

@@ -50,7 +50,6 @@ MODELS: dict[str, tuple[Callable[[], LLMProvider], str]] = {
     "claude-sonnet": (ClaudePlanProvider, "claude-sonnet-5-6"),
     "nemotron-ultra": (lambda: router(240), "nvidia/nemotron-3-ultra-550b-a55b:free"),
     "particle": (lambda: router(240), "particle-ai/particle-1:free"),
-    "flint": (lambda: router(240), "recursive/flint-v1.1:free"),
     "qwen-4b-local": (lambda: OllamaProvider(OLLAMA, timeout_seconds=900), "qwen3.5:4b"),
 }
 COIN = "coin"
