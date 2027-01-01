@@ -67,7 +67,7 @@ Rules:
 - Keep up to 40. Leave out sport, gossip and crime without a company."""
 
 _JOIN = """You look for patterns in clues collected over two weeks, for a desk that trades simulated
-money. Clues are grouped by ticker or by theme. A pattern is several clues, best from different kinds of
+money. Clues are grouped by ticker or by theme. A pattern is clues, best from different kinds of
 sources, that point the same way and that the market may not have put together yet. One very strong
 clue can be enough.
 
