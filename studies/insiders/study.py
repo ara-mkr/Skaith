@@ -25,6 +25,7 @@ VERSIONS = ("all", "chief", "cluster", "big")
 COST = 0.0025
 FEWEST = 10
 EPOCH = date(1970, 1, 1)
+KINDS_OF_LUCK = (("any", False), ("same trouble", True))
 
 
 class Prices(NamedTuple):
@@ -148,7 +149,78 @@ def follow(chosen: list[Event], length: int, prices: dict[str, Prices], index: P
         "a_year": round(float(m.mean() * 12), 4),
         "t": round(float(m.mean() / m.std(ddof=1) * np.sqrt(len(m))), 2) if len(m) > 2 and m.std() else 0.0,
         "years": {y: round(r, 3) for y, r in years.items()},
+        "months": dict(months),
     }
+
+
+def survivors() -> dict[str, Prices]:
+    names = [f.stem for f in (DATA / "prices").glob("*.npz") if f.stem not in {"IWM", "SPY"}]
+    return {n: p for n in sorted(names) if (p := load(n))}
+
+
+def luck(
+    chosen: list[Event], length: int, prices: dict[str, Prices], index: Prices, draws: int = 40, alike: bool = False
+) -> dict[str, object]:
+    """The same days and the same limits, other companies. What survivors make without any insider."""
+    real = follow(chosen, length, prices, index)
+    everyone = survivors()
+    names = list(everyone)
+    fit: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+    for n, p in everyone.items():  # every tenth day is enough to know whether it is large enough
+        at = np.arange(60, len(p.days), 10)
+        good = [p.raw[i] >= 5 and np.median(p.dollars[i - 59 : i + 1]) >= 1e6 for i in at]
+        moved = [p.close[i] / p.close[max(0, i - 120)] - 1 for i in at]
+        fit[n] = (p.days[at], np.array(good, dtype=bool), np.array(moved))
+
+    def before(e: Event) -> float:
+        p = prices[e.ticker]
+        i = bisect_right(p.days, e.day) - 1
+        return float(p.close[i] / p.close[max(0, i - 120)] - 1)
+
+    dice = np.random.default_rng(2027)
+    runs = []
+    for _ in range(draws):
+        other = []
+        for e in chosen:
+            want = before(e) if alike else 0.0
+            for _ in range(2000 if alike else 200):
+                n = names[dice.integers(len(names))]
+                days, good, moved = fit[n]
+                i = bisect_right(days, e.day) - 1
+                if (
+                    n != e.ticker
+                    and i >= 0
+                    and e.day - days[i] <= 20
+                    and good[i]
+                    and (not alike or abs(moved[i] - want) <= 0.1)
+                ):
+                    other.append(e._replace(company=n, ticker=n))
+                    break
+        runs.append(follow(other, length, everyone, index))
+    mean = {m: float(np.mean([r["months"].get(m, 0.0) for r in runs])) for m in real["months"]}
+    gap = np.array([real["months"][m] - mean[m] for m in real["months"]])
+    return {
+        "real_a_year": real["a_year"],
+        "random_a_year": round(float(np.mean([r["a_year"] for r in runs])), 4),
+        "random_each": round(float(np.mean([r["each"] for r in runs])), 5),
+        "real_each": real["each"],
+        "gap_a_year": round(float(gap.mean() * 12), 4),
+        "gap_t": round(float(gap.mean() / gap.std(ddof=1) * np.sqrt(len(gap))), 2),
+        "beaten": sum(real["a_year"] > r["a_year"] for r in runs),
+        "draws": draws,
+        "matched": round(sum(r["positions"] for r in runs) / draws / real["positions"], 2),
+    }
+
+
+def try_luck() -> None:
+    chosen = json.loads((HERE / "chosen.json").read_text())
+    version, _, length = chosen["best"].partition("-")
+    found, _ = events(LAST_CHOOSING)
+    prices = {t: p for t in {e.ticker for e in found} if (p := load(t))}
+    mine = [e for e in found if version in e.kinds]
+    out = {n: luck(mine, int(length), prices, load("IWM"), alike=a) for n, a in KINDS_OF_LUCK}
+    (HERE / "luck.json").write_text(json.dumps(out, indent=1))
+    print(json.dumps(out, indent=1))
 
 
 def choose() -> None:
@@ -162,7 +234,7 @@ def choose() -> None:
         for length in LENGTHS:
             r = follow(mine, length, prices, iwm)
             r["spy_a_year"] = follow(mine, length, prices, spy)["a_year"]
-            rows[f"{version}-{length}"] = r
+            rows[f"{version}-{length}"] = {k: v for k, v in r.items() if k != "months"}
             print(f"{version:8}{length:>3} days {r['positions']:>6} bought  each {r['each']:+.2%}  middle {r['middle']:+.2%}"
                   f"  won {r['won']:.0%}  a year {r['a_year']:+.1%}  t {r['t']:+.2f}  over SPY {r['spy_a_year']:+.1%}", flush=True)  # fmt: skip
     best = max(rows, key=lambda k: rows[k]["t"])
@@ -183,11 +255,29 @@ def open_locked() -> None:
     mine = [e for e in found if version in e.kinds]
     out = {n: follow(mine, int(length), prices, load(n)) for n in ("IWM", "SPY")}
     ahead = sum(r > 0 for r in out["IWM"]["years"].values())
-    passed = out["IWM"]["a_year"] > 0 and out["IWM"]["t"] >= 2 and out["SPY"]["a_year"] > 0 and ahead >= 6
-    done.write_text(
-        json.dumps({"best": chosen["best"], "passed": passed, "ahead": ahead, "left_out": why, **out}, indent=1)
-    )
-    print(why, json.dumps(out, indent=1), "years ahead of IWM:", ahead, "PASSED" if passed else "FAILED")
+    clean = sum(r for y, r in out["IWM"]["years"].items() if y >= "2022")
+    chance = {n: luck(mine, int(length), prices, load("IWM"), alike=a) for n, a in KINDS_OF_LUCK}
+    for r in out.values():
+        r.pop("months")
+    rules = {
+        "over IWM with t of 2": out["IWM"]["a_year"] > 0 and out["IWM"]["t"] >= 2,
+        "over SPY": out["SPY"]["a_year"] > 0,
+        "ahead in 6 of 10 years": ahead >= 6,
+        "better than random survivors": chance["any"]["gap_t"] >= 2 and chance["any"]["beaten"] >= 38,
+        "better than survivors in the same trouble": chance["same trouble"]["gap_t"] >= 2
+        and chance["same trouble"]["beaten"] >= 38,
+        "above zero from 2022 on": clean > 0,
+    }
+    result = {
+        "best": chosen["best"],
+        "passed": all(rules.values()),
+        "rules": rules,
+        "left_out": why,
+        **out,
+        "chance": chance,
+    }
+    done.write_text(json.dumps(result, indent=1, default=bool))
+    print(json.dumps(result, indent=1, default=bool))
 
 
 def check() -> None:
@@ -215,4 +305,4 @@ def check() -> None:
 
 
 if __name__ == "__main__":
-    {"check": check, "choose": choose, "open": open_locked}[sys.argv[1]]()
+    {"check": check, "choose": choose, "luck": try_luck, "open": open_locked}[sys.argv[1]]()

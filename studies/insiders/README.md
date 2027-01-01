@@ -28,3 +28,13 @@ read. The question is whether somebody who buys after reading the report does be
 3. Filings of 2017 to September 2026 are opened **once**, for that one combination. It passes if the return over IWM is above zero with t of 2 or more, the return
    over SPY is above zero, and it was ahead of IWM in at least 6 of the 10 calendar years.
 4. All twelve are reported, whatever they show. A pass earns a place in the paper race and nothing more.
+
+## Added after the early years, before the locked ones were opened
+Of the purchases from 2006 to 2016, 59% have no price history, far more than expected, and another 9% have one that belongs to another company or is wrong.
+What is left are mostly companies that survived, and those beat an index on any day one picks. So there is one more condition, which can only make it harder:
+
+5. **Random survivors.** For every purchase, a random company with a price history that passes the same limits is bought on the same day and held as long. This is
+   done 40 times. The insiders' version must beat the average of these by t of 2 or more, month by month, and also do better than 38 of the 40.
+6. **Survivors in the same trouble.** The same again, but each random company must also have moved about as much in the 120 trading days before, within 10
+   percentage points. Insiders buy after falls, and fallen companies that survived came back strongly, whoever bought. The same two bars apply.
+7. **The cleaner years.** The share of purchases without prices falls from 69% in 2006 to 29% in 2022 and 3% in 2026. The sum from 2022 on must be above zero over IWM too.
