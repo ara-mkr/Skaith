@@ -15,6 +15,7 @@ Can an AI that reads public news make simulated money that just holding SPY woul
 0. **The start** is the opening of the US market on Monday 4 January 2027. The race runs from 1 January to warm up. Until Monday two things may still be added:
    the SEC's contact address and the sign-in for Claude. Whatever is missing by then stays as it is and is reported. Calls that got
    their first price before the start, which can only be Bitcoin, do not count.
+   Both were added on 1 January, before the start. Claude was given the opening batch of news that it had missed while signed out.
 1. **Length:** the verdict is given on 2 July 2027, six months after the start. Looks before that are reported as looks, never as results.
 2. **A model works** if all of these hold that day:
    - at least 100 scored calls, with an average result above zero after costs and t of 2.6 or more. That is stricter than 2, because five models are tried and
