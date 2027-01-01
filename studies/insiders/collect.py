@@ -1,7 +1,7 @@
 """Insider purchases from the SEC's data sets, and the prices of those companies. Rules in README.md.
 
-  python -m studies.insiders.collect events HOME   HOME is where the SEC's contact address is saved
-  python -m studies.insiders.collect prices
+python -m studies.insiders.collect events HOME   HOME is where the SEC's contact address is saved
+python -m studies.insiders.collect prices
 """
 
 from __future__ import annotations

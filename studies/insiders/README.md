@@ -15,6 +15,7 @@ read. The question is whether somebody who buys after reading the report does be
   filing day. Owners of 10% who are neither do not count.
 - **Left out:** funds (by name, which also drops companies with "trust" in theirs), a price under $5, or less than $1 million traded on a middle day of the 60 before. All known before the purchase.
 - **Bought** at the opening of the first trading day after the filing date. **Sold** at a close, 5, 20 or 60 trading days later. One position for a company at a time.
+  A gain above 100% in one day is cut to 100%, because it is more often a wrong price.
 - **Costs:** 0.25% each way, since many of these companies are small.
 - **Four versions:** all events; the chief executive or finance chief bought; two or more different insiders within 30 days; $500,000 or more.
 - **Return:** every day the average of all open positions, equally weighted, minus the index. Days with fewer than 10 positions count as zero. t comes from
