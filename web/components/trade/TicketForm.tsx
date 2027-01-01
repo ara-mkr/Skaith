@@ -194,7 +194,7 @@ export function TicketForm({
           ]}
         />
         <span className="text-right">
-          <span className="block text-section font-semibold">{price ? fmtPrice(price) : "No price"}</span>
+          <span className="block text-section font-medium">{price ? fmtPrice(price) : "No price"}</span>
           {!marketOpen && <span className="block text-meta text-muted">Market closed</span>}
         </span>
       </div>

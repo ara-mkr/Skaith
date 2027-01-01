@@ -35,7 +35,7 @@ export function Broker({ data, save, reload }: { data: AppSettings; save: Save; 
         <ul className="border-t border-line">
           <li className="flex min-h-12 items-center justify-between gap-4 border-b border-line py-2">
             <span>
-              <span className="block font-semibold">Real-money mode</span>
+              <span className="block font-medium">Real-money mode</span>
               {data.mode !== "live" && <span className="block text-muted">To turn it on, set HELIX_MODE=live in the settings file and restart</span>}
             </span>
             <span className={data.mode === "live" ? "dot text-warn [--dot:var(--warn)]" : "text-muted"}>{data.mode === "live" ? "On" : "Off"}</span>

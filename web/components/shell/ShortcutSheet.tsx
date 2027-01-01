@@ -16,7 +16,6 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
         [`${mod}F`, "Filter the table"],
         [`${mod}R`, "Refresh"],
         ...(PRINTS ? ([[`${mod}P`, "Print or save as PDF"]] as [string, string][]) : []),
-        [`${mod}\\`, "Show or hide the sidebar"],
         [`${mod}I`, "Show or hide the details"],
         [`${mod}[  ${mod}]`, "Back and forward"],
         [`⇧${mod}.`, "Stop all trading"],
@@ -57,7 +56,7 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
       <div className="gap-x-10 sm:columns-2">
         {groups.map(([name, rows]) => (
           <section key={name} className="mb-5 break-inside-avoid">
-            <h3 className="mb-1 font-semibold">{name}</h3>
+            <h3 className="mb-1 font-medium">{name}</h3>
             <dl>
               {rows.map(([keys, does]) => (
                 <div key={keys + does} className="flex min-h-7 items-center justify-between gap-4 border-b border-line-strong">

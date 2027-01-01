@@ -36,7 +36,6 @@ MENUS: list[tuple[str, list[Item | None]]] = [
     (
         "View",
         [
-            Item("Show or Hide Sidebar", "sidebar", "\\"),
             Item("Show or Hide Inspector", "inspector", "i"),
             SEPARATOR,
             Item("Filter Table", "find", "f"),

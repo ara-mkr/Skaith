@@ -16,11 +16,11 @@ export function buttonClass(look: ButtonProps["look"] = "plain", small = false):
     // Hover arrives at once and leaves over 100ms.
     "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-[background-color,color,filter] duration-100 hover:duration-0 disabled:opacity-45",
     small ? "h-7 px-2" : "h-8 px-4",
-    look === "primary" && "bg-brand text-on-brand not-disabled:hover:brightness-110 not-disabled:active:brightness-90",
+    look === "primary" && "bg-ink text-ground not-disabled:hover:bg-white not-disabled:active:bg-soft",
     look === "plain" && "border border-line-strong text-ink not-disabled:hover:bg-raised not-disabled:active:bg-panel",
     look === "quiet" && "text-soft not-disabled:hover:bg-raised not-disabled:hover:text-ink not-disabled:active:bg-panel",
     // "danger" is a destructive action at rest; "destroy" is the button that does it, inside a confirmation.
-    look === "danger" && "border border-line-strong text-down not-disabled:hover:bg-down/10 not-disabled:active:bg-down/15",
+    look === "danger" && "border border-line-strong text-ink not-disabled:hover:border-down/60 not-disabled:hover:text-down not-disabled:active:bg-down/15",
     look === "destroy" && "bg-down text-ground not-disabled:hover:brightness-110 not-disabled:active:brightness-90",
     look === "seal" && "bg-seal text-ground not-disabled:hover:brightness-110",
   );

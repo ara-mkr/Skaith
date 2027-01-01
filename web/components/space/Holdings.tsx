@@ -18,7 +18,7 @@ export function Holdings({ s, onTrades }: { s: SpaceDetail; onTrades: () => void
     const pnl = s.holdings.reduce((t, h) => t + h.pnl, 0);
     return { value, pnl, share: s.equity ? value / s.equity : 0, percent: value - pnl ? pnl / (value - pnl) : 0 };
   }, [s.holdings, s.equity]);
-  if (!s.holdings.length) return <p className="px-6 py-4 text-soft">All {money(s.cash)} is in cash.</p>;
+  if (!s.holdings.length) return <p className="px-4 py-4 text-soft">All {money(s.cash)} is in cash.</p>;
   // Coins are held in small fractions, funds are not. One choice for the whole column.
   const digits = s.holdings.some((h) => h.symbol.includes("/")) ? 5 : 2;
   const amount = (n: number) => held(n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }));
@@ -30,8 +30,8 @@ export function Holdings({ s, onTrades }: { s: SpaceDetail; onTrades: () => void
       id: "symbol",
       label: "Symbol",
       by: (h) => h.symbol,
-      look: "font-semibold",
-      total: <span className="font-semibold">Total</span>,
+      look: "font-medium",
+      total: <span className="font-medium">Total</span>,
       cell: (h) => (
         <Link href={chart(h)} className="hover:underline">
           {h.symbol}
@@ -41,7 +41,7 @@ export function Holdings({ s, onTrades }: { s: SpaceDetail; onTrades: () => void
     { id: "amount", label: "Amount", number: true, by: (h) => h.quantity, cell: (h) => amount(h.quantity) },
     { id: "paid", label: "Paid", title: "Average price paid", number: true, by: (h) => h.average_price, className: wide, cell: (h) => price(h.average_price) },
     { id: "now", label: "Now", title: "Latest price", number: true, by: (h) => h.price, className: wide, cell: (h) => <Flash value={h.price}>{price(h.price)}</Flash> },
-    { id: "value", label: "Value", number: true, by: (h) => h.value, look: "font-semibold", cell: (h) => money(h.value, 2), total: <span className="font-semibold">{money(sum.value, 2)}</span> },
+    { id: "value", label: "Value", number: true, by: (h) => h.value, look: "font-medium", cell: (h) => money(h.value, 2), total: <span className="font-medium">{money(sum.value, 2)}</span> },
     { id: "share", label: "Share", title: "Share of the space", number: true, by: (h) => h.weight, look: "text-soft", cell: (h) => pct(h.weight), total: <span className="text-soft">{pct(sum.share)}</span> },
     { id: "gain", label: "Gain", number: true, by: (h) => h.pnl, cell: (h) => profit(h.pnl), total: profit(sum.pnl) },
     { id: "percent", label: "Gain %", number: true, by: gain, cell: (h) => percent(gain(h)), total: percent(sum.percent) },

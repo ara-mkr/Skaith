@@ -24,9 +24,9 @@ function Waiting({ s }: { s: SpaceDetail }) {
   return (
     <ul>
             {s.orders.map((o) => (
-              <li key={o.id} className="flex flex-wrap justify-between gap-x-6 border-b border-line px-6 py-2">
+              <li key={o.id} className="flex flex-wrap justify-between gap-x-6 border-b border-line px-4 py-2">
                 <span>
-                  <b className="font-semibold">
+                  <b className="font-medium">
                     {o.side === "buy" ? "Buy" : "Sell"} {o.symbol}
                   </b>
                   , about {money(o.quantity * o.decision_price)}. <span className="text-soft">{o.reason.charAt(0).toUpperCase() + o.reason.slice(1)}</span>
@@ -40,7 +40,7 @@ function Waiting({ s }: { s: SpaceDetail }) {
 
 /** Each trade shows the price when it was decided and the price it got. */
 function Trades({ s }: { s: SpaceDetail }) {
-  if (!s.fills.length) return <p className="px-6 py-4 text-soft">No trades yet.</p>;
+  if (!s.fills.length) return <p className="px-4 py-4 text-soft">No trades yet.</p>;
   return (
             <table className={table.root}>
               <thead className={table.head}>
@@ -59,14 +59,14 @@ function Trades({ s }: { s: SpaceDetail }) {
                 {s.fills.slice(0, 60).map((f) => (
                   <tr key={f.id} className={table.row}>
                     <td className="whitespace-nowrap text-muted">{moment(f.filled_at)}</td>
-                    <td className="font-semibold">
+                    <td className="font-medium">
                       {f.side === "buy" ? "Bought" : "Sold"} {f.symbol}
                     </td>
                     <td className="text-right">{held(quantity(f.quantity))}</td>
                     <td className="text-right text-soft">{price(f.decision_price)}</td>
                     <td className="text-right">{price(f.price)}</td>
                     <td className="text-right text-soft">{money(f.cost, 2)}</td>
-                    <td className={cn("text-right font-semibold", f.realized_pnl !== null && tone(f.realized_pnl))}>
+                    <td className={cn("text-right font-medium", f.realized_pnl !== null && tone(f.realized_pnl))}>
                       {f.realized_pnl === null ? "" : moneyChange(f.realized_pnl)}
                     </td>
                     <td className="max-w-72 truncate text-soft" title={f.reason}>
@@ -229,7 +229,7 @@ function Inner() {
             {tab === "log" && (
               <ul>
                 {s.events.map((e, i) => (
-                  <li key={i} className="flex min-h-8 items-center gap-4 border-b border-line px-6 py-1">
+                  <li key={i} className="flex min-h-8 items-center gap-4 border-b border-line px-4 py-1">
                     <span className="w-24 shrink-0 text-muted">{moment(e.at)}</span>
                     <span className={e.kind === "halt" ? "text-down" : e.kind === "warning" ? "text-warn" : "text-soft"}>{veiled(e.text)}</span>
                   </li>
@@ -244,7 +244,7 @@ function Inner() {
     >
       <ErrorNote>{problem}</ErrorNote>
       <div className="shrink-0">
-        <p className="type-wide text-figure font-medium"><CopyNumber value={then ? then.equity : s.equity}>{money(then ? then.equity : s.equity)}</CopyNumber></p>
+        <p className="text-figure font-medium"><CopyNumber value={then ? then.equity : s.equity}>{money(then ? then.equity : s.equity)}</CopyNumber></p>
         <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
           {then ? (
             <>

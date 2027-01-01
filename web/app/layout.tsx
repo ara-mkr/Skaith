@@ -1,16 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
-
-const archivo = Archivo({ subsets: ["latin"], variable: "--font-archivo", axes: ["wdth"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Skaith",
   description: "AI trading strategies, tested on real prices.",
 };
 
-export const viewport: Viewport = { themeColor: "#0b0e0d", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0d1117", colorScheme: "dark" };
 
 /**
  * Runs before anything is drawn. The Mac window has its buttons inside the page, so the page leaves room for them, and
@@ -26,7 +23,7 @@ const START = `(function () {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={archivo.variable} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: START }} />
       </head>

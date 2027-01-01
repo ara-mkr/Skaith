@@ -357,7 +357,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       layout: {
         background: { type: ColorType.Solid, color: c.ground },
         textColor: c.soft,
-        fontFamily: "Archivo, system-ui, sans-serif",
+        fontFamily: "-apple-system, system-ui, sans-serif",
         fontSize: 11,
         panes: { separatorColor: c.line, separatorHoverColor: c.lineStrong },
       },
@@ -402,15 +402,14 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     let mainSeries: ISeriesApi<"Candlestick"> | ISeriesApi<"Line"> | ISeriesApi<"Area">;
     if (chartStyle === "candles") {
       const candles = chart.addSeries(CandlestickSeries, {
-        // Hollow means up, solid means down, so candles read without telling red from green.
-        upColor: "transparent",
+        upColor: UP,
         downColor: DOWN,
         borderVisible: true,
         borderUpColor: UP,
         borderDownColor: DOWN,
         wickUpColor: UP,
         wickDownColor: DOWN,
-        // The library colours its price tag like the candle, which is hollow on the way up. Ours is drawn below.
+        // Our own tag is drawn below, so that it can follow the live price.
         lastValueVisible: false,
         priceLineVisible: false,
       });
@@ -728,7 +727,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       {/* Floating OHLCV Legend */}
       <div className={cn("pointer-events-none absolute top-2 z-10 flex flex-col gap-0.5", compareBars.length ? "left-20 max-w-[calc(100%-154px)]" : "left-3 max-w-[calc(100%-86px)]")}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-section font-semibold text-ink">{symbol}</span>
+          <span className="text-section font-medium text-ink">{symbol}</span>
           <span className="text-meta text-muted">{timeframe}</span>
           {activeBar && (
             <div className="flex flex-wrap items-baseline gap-x-2 text-meta tabular-nums">

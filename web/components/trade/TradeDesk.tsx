@@ -57,7 +57,7 @@ function Start({ onOpen, again, onClose }: { onOpen: (a: HandAccount) => void; a
     );
   return (
     <div className="mx-auto max-w-xl px-6 pt-[12vh]">
-      <h2 className="type-wide text-figure font-semibold">Practice trading</h2>
+      <h2 className="text-figure font-medium">Practice trading</h2>
       <p className="mt-2 mb-6 text-soft">
         Buy and sell at real prices with simulated money. The coach warns you before a risky order, reviews each trade and can mark important price levels on
         the chart.
@@ -226,7 +226,7 @@ export function TradeDesk() {
               onChange={(e) => setTyped(e.target.value.toUpperCase())}
               placeholder={symbol}
               aria-label="Symbol"
-              className="h-7 w-28 rounded-md border border-line-strong bg-ground px-2.5 font-semibold placeholder:text-ink focus:border-ink focus:outline-none"
+              className="h-7 w-28 rounded-md border border-line-strong bg-ground px-2.5 font-medium placeholder:text-ink focus:border-ink focus:outline-none"
             />
             <datalist id="common-symbols">
               {COMMON.map((s) => (
@@ -237,7 +237,7 @@ export function TradeDesk() {
           <Tabs label="Bar size" value={frame} onChange={setFrame} options={FRAMES.map((f) => ({ id: f, label: f }))} />
           <div className="ml-auto flex items-baseline gap-3 text-body">
             <span>
-              <span className="font-semibold">{money(account.value, 2)}</span> <span className={tone(account.total_return)}>{pctChange(account.total_return, 2)}</span>
+              <span className="font-medium">{money(account.value, 2)}</span> <span className={tone(account.total_return)}>{pctChange(account.total_return, 2)}</span>
             </span>
             <span className={cn("hidden sm:inline", tone(account.day_pnl))}>{moneyChange(account.day_pnl)} today</span>
             <button type="button" onClick={() => setRestart(true)} className="text-muted underline underline-offset-2 hover:text-ink">

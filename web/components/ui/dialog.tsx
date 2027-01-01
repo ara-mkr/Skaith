@@ -52,7 +52,7 @@ export function Dialog({
     >
       <div className="p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 className="type-wide text-section font-semibold">{title}</h2>
+          <h2 className="text-section font-medium">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Close" className="-m-1 rounded p-1 text-muted hover:text-ink">
             <X className="size-5" />
           </button>

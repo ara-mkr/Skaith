@@ -69,6 +69,9 @@ class Settings(BaseSettings):
     finnhub_api_key: SecretStr = SecretStr("")
     polygon_api_key: SecretStr = SecretStr("")
 
+    # Folders of live paper tests (see trials/forward.sh) to show on the phone page, with commas.
+    helix_live_tests: str = ""
+
     # Alerts (optional)
     telegram_bot_token: SecretStr = SecretStr("")
     telegram_chat_id: str = ""

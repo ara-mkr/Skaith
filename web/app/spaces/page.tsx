@@ -39,7 +39,7 @@ export default function SpacesPage() {
       }
     >
       {error && (
-        <div className="px-6 py-3">
+        <div className="px-4 py-3">
           <ErrorNote
             retry={() => {
               void own.reload();
@@ -51,12 +51,12 @@ export default function SpacesPage() {
         </div>
       )}
       {!ready && !error && (
-        <div className="px-6">
+        <div className="px-4">
           <Loading />
         </div>
       )}
       {empty && (
-        <div className="px-6">
+        <div className="px-4">
           <Empty
             title="No spaces yet"
             action={
@@ -71,7 +71,7 @@ export default function SpacesPage() {
       )}
       {ready && !empty && <SpaceTable rows={own.data?.spaces ?? []} aiRows={ai.data?.missions ?? []} />}
       {!!lessons.data?.lessons.length && (
-        <Section title="Lessons from losses" note="The copilot reads these before it suggests anything new." className="border-t border-line px-6 py-5">
+        <Section title="Lessons from losses" note="The copilot reads these before it suggests anything new." className="border-t border-line px-4 py-5">
           <ul className="border-t border-line">
             {lessons.data.lessons.map((l) => (
               <li key={l.at} className="border-b border-line py-3">

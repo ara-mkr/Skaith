@@ -98,55 +98,65 @@ Keep it, and use it wherever sealed data exists (report chart, strategy rows, re
 
 Put these in `web/app/globals.css`, replacing the current `:root`.
 
+> **The desk is a trading screen, since the evening of 31 December 2026.** The owner compared three directions and picked it. One top bar replaced the
+> sidebar. `/` and `/chart` are the same screen: candles, the watchlist beside them, and the account under them in tabs (Strategies, Holdings,
+> Latest trades, Total, Log). This replaces sections 4.1, 4.2 and 5.1 and the desk part of 5.6. Rows are 28px, table text 12px, candles are filled.
+
+> **Changed on 31 December 2026**, after measuring 52 products (`docs/UI_STUDY.md`). Sections 3.1 and 3.2 below are the new values.
+> Where an older line elsewhere in this plan disagrees (Archivo and its widths, a green primary button, green-tinted greys, a gold
+> seal), this section wins.
+
 ### 3.1 Colour
 
 | Token | Value | Used for | Contrast on `--ground` |
 |---|---|---|---|
-| `--sidebar` | `#080a09` | Sidebar and status bar, dimmer than content | |
-| `--ground` | `#0b0e0d` | Content background | |
-| `--panel` | `#111514` | Toolbar, table headers, side inspector | |
-| `--raised` | `#171c1a` | Hovered row, selected segment, input fill | |
-| `--overlay` | `#1c2220` | Menus, popovers, dialogs | |
-| `--line` | `#1f2623` | Hairlines between panes | |
-| `--line-strong` | `#313b37` | Input and secondary button borders | |
-| `--ink` | `#e8ecea` | Primary text | 16.3:1 |
-| `--soft` | `#aab3ae` | Secondary text | 9.0:1 |
-| `--muted` | `#838d88` | Labels, axis, timestamps | 5.7:1 |
-| `--brand` | `#12b374` | Logo, the one primary button, focus ring, gains | 7.1:1 |
-| `--on-brand` | `#03140d` | Text on green | 7.0:1 on brand |
-| `--down` | `#f0716c` | Losses, destructive actions | 6.7:1 |
-| `--warn` | `#e3a54a` | Needs attention, weak evidence (the website's amber) | 9.0:1 |
-| `--seal` | `#d9b45b` | Sealed data only, always with the hatch and a lock | |
-| `--series-1` | `#6aa5d8` | Chart only: first indicator line, price levels, RSI, MACD | 7.4:1 |
-| `--series-2` | `#9887ef` | Chart only: the symbol being compared | 6.5:1 |
+| `--sidebar` | `#0d1117` | Top bar and status bar |  |
+| `--ground` | `#0d1117` | Everything else: content, toolbar, table headers |  |
+| `--panel` | `#131a24` | Notes |  |
+| `--raised` | `#1b2332` | Hovered row, selected segment, input fill |  |
+| `--overlay` | `#182030` | Menus, popovers, dialogs |  |
+| `--line` | `#1f2835` | Hairlines |  |
+| `--line-strong` | `#354153` | Input and secondary button borders |  |
+| `--ink` | `#eef1f6` | Primary text, the primary button, your own line on a chart | 16.7:1 |
+| `--soft` | `#b6bfcc` | Secondary text | 10.2:1 |
+| `--muted` | `#818c9c` | Labels, axes, times, benchmarks | 5.6:1 |
+| `--brand` | `#12b374` | Logo, and the dot of something that runs | 7.0:1 |
+| `--up` | `#1ac98a` | Gains, buys, rising candles | 8.8:1 |
+| `--down` | `#f6505f` | Losses, stops, destructive actions | 5.6:1 |
+| `--warn` | `#e5ab3f` | Needs attention, real money | 9.2:1 |
+| `--seal` | `#a3aab5` | Sealed data, with the hatch and a lock | 8.1:1 |
+| `--focus` | `#7f9cf5` | Keyboard focus ring only | 7.2:1 |
 
 Rules:
 
-- **One green.** Delete `#2fae8f`. `--up` equals `--brand`, the same value the website uses.
-- Green means gain or go. Selection, the active nav item and hover are **neutral** (`--raised` plus `--ink`).
-- At most **one** green filled button on a screen.
-- Status is a 6px dot plus a word in `--soft`. Do not colour whole status words green.
-- No gradients, except a chart's optional flat-to-transparent area fill under a single line.
-- `--line-strong` is about 1.7:1 on the ground. Where a border is the only thing that shows a control exists, use `--muted`.
-- Offer a colour-blind setting that swaps `--up`/`--down` to `#4c9ffe`/`#f59e42`. Signs (`+`, `−`) stay in every mode.
+- **Greys are slate**, a cool dark blue-grey. The owner chose this over pure grey and over two other directions on 31 December 2026.
+- **Green and red are about money**, and red also about harm. A grade, a passed check or a saved setting is grey or ink.
+- The primary button is ink on ground. At most one on a screen.
+- Panes share one background and are split by hairlines. A toolbar or table header is not a band of its own.
+- Status is a 6px dot plus a word in `--soft`.
+- No gradients. `--line-strong` is not enough where a border is the only sign of a control; use `--muted`.
+- The blue and orange palette in Settings swaps `--up` and `--down`. Signs stay in every mode.
 
 ### 3.2 Type
 
-Keep **Archivo** (the website's face, with a width axis). Do not add a second family or a monospace.
+The system's own face: San Francisco on a Mac and iPhone, Segoe UI on Windows. One width. Two weights: 400 and 500.
 
-| Token | Size / line | Weight | Width | Used for |
-|---|---|---|---|---|
-| `t-axis` | 11 / 14 | 500 | 100% | Chart axes, status bar only |
-| `t-meta` | 12 / 16 | 500 | 100% | Table headers, timestamps, hints |
-| `t-body` | 13 / 20 | 400 | 100% | Everything by default |
-| `t-strong` | 13 / 20 | 600 | 100% | Names, key values |
-| `t-table` | 13 / 18 | 400 | 88% | Dense tables |
-| `t-section` | 15 / 20 | 600 | 112% | Pane titles |
-| `t-figure` | 24 / 28 | 500 | 112% | A space's value, report headline numbers |
-| `t-hero` | 40 / 44 | 500 | 112%, tracking −0.03em | Total equity on Desk. Used once in the whole app |
+| Token | Size / line | Used for |
+|---|---|---|
+| `text-axis` | 11 / 14 | Chart axes, status bar only |
+| `text-meta` | 12 / 16 | Table headers, times, hints |
+| `text-body` | 13 / 20 | Everything by default, screen titles included |
+| `text-section` | 15 / 20 | Headings inside a long screen |
+| `text-figure` | 24 / 28 | A space's value, a report's verdict |
+| `text-hero` | 32 / 40 | Total equity on Desk |
 
-Delete `12.5`, `13.5`, `14`, `26`, `28`, `30` and `34px`. `font-variant-numeric: tabular-nums` stays on everything.
-Sentence case everywhere. Never all caps.
+Weight 500 is for names and the one value a row is about. Nothing is heavier. Sentence case, never all caps. Tabular figures everywhere.
+
+### 3.2b Line charts
+
+- Placed by time, never by sample. Days without readings are dotted.
+- The scale is on the right, with the newest value of each line as a tag on it.
+- Ticks fall on round moments: midnight, the first of a month, January.
 
 ### 3.3 Space, size, shape
 

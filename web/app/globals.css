@@ -1,37 +1,38 @@
 @import "tailwindcss";
 
-/* The tokens in docs/UI_UX_PLAN.md section 3. Green means gain or go, red means loss or destroy. */
+/* The tokens in docs/UI_UX_PLAN.md section 3. Green and red are for money, and red for harm. Everything else is slate. */
 :root {
   color-scheme: dark;
-  --sidebar: #080a09;
-  --ground: #0b0e0d;
-  --panel: #111514;
-  --raised: #171c1a;
-  --overlay: #1c2220;
-  --line: #1f2623;
-  --line-strong: #313b37;
-  --ink: #e8ecea;
-  --soft: #aab3ae;
-  --muted: #838d88;
+  --sidebar: #0d1117;
+  --ground: #0d1117;
+  --panel: #131a24;
+  --raised: #1b2332;
+  --overlay: #182030;
+  --line: #1f2835;
+  --line-strong: #354153;
+  --ink: #eef1f6;
+  --soft: #b6bfcc;
+  --muted: #818c9c;
   --brand: #12b374;
   --on-brand: #03140d;
-  --down: #f0716c;
-  --warn: #e3a54a;
-  --seal: #d9b45b;
+  --down: #f6505f;
+  --warn: #e5ab3f;
+  --seal: #a3aab5;
   --series-1: #6aa5d8;
   --series-2: #9887ef;
-  --up: var(--brand);
+  --focus: #7f9cf5;
+  --up: #1ac98a;
   --strategy: var(--ink);
   /* Height of a table row. */
-  --row: 32px;
+  --row: 28px;
 }
 
 /* Choices made in Settings, under Appearance. */
 [data-density="compact"] {
-  --row: 28px;
+  --row: 24px;
 }
 [data-density="comfortable"] {
-  --row: 36px;
+  --row: 34px;
 }
 [data-colours="blue-orange"] {
   --up: #4c9ffe;
@@ -39,7 +40,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif;
   --color-sidebar: var(--sidebar);
   --color-ground: var(--ground);
   --color-panel: var(--panel);
@@ -72,12 +73,12 @@
   --text-section--line-height: 20px;
   --text-figure: 24px;
   --text-figure--line-height: 28px;
-  --text-hero: 40px;
-  --text-hero--line-height: 44px;
+  --text-hero: 32px;
+  --text-hero--line-height: 40px;
 }
 
 ::selection {
-  background: #08704c;
+  background: #3b4a78;
   color: #fff;
 }
 
@@ -97,17 +98,8 @@ body {
   overscroll-behavior: none;
 }
 
-/* One variable family: wide for headings, narrow for dense tables. */
-.type-wide {
-  font-stretch: 112%;
-  letter-spacing: -0.01em;
-}
-.type-narrow {
-  font-stretch: 88%;
-}
-
 :is(a, button, input, select, textarea, summary, svg, [tabindex]):focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 /* The page itself takes the focus after a dialog or the skip link. A ring around all of it says nothing. */
@@ -138,17 +130,9 @@ summary {
   cursor: default;
 }
 
-/* The Mac window's own buttons sit in the top left corner, over the sidebar, or over sidebar and toolbar when it is a rail. */
-[data-window="mac"] .window-brand {
-  display: none;
-}
-[data-window="mac"] .window-toolbar {
-  padding-left: 32px;
-}
-[data-window="mac"] .window-corner-small {
-  margin-right: -1px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
+/* The Mac window's own buttons sit in the top left corner, over the bar. */
+[data-window="mac"] .window-bar {
+  padding-left: 84px;
 }
 
 /* Status is a small dot and a word. Set the dot's colour with [--dot:…]. */

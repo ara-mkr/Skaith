@@ -132,7 +132,7 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
                     <td className="text-muted">
                       {day(s.start)} to {day(s.end)}
                     </td>
-                    <td className={cn("text-right font-semibold", tone(s.strategy))}>{pctChange(s.strategy)}</td>
+                    <td className={cn("text-right font-medium", tone(s.strategy))}>{pctChange(s.strategy)}</td>
                     <td className={cn("text-right", tone(s.benchmark))}>{pctChange(s.benchmark)}</td>
                   </tr>
                 ))}
@@ -142,16 +142,16 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
         </Section>
       )}
 
-      <div className="grid gap-x-12 @3xl:grid-cols-2">
-        <Section title="Higher costs and later orders" note="Sharpe with higher costs, or orders a day late.">
+      <div className="mt-8 grid gap-x-12 gap-y-8 @3xl:grid-cols-2">
+        <Section className="min-w-0" title="Higher costs and later orders" note="Sharpe with higher costs, or orders a day late.">
           <BarList format={(v) => ratio(v)} rows={report.cost_stress.map((c) => ({ label: c.scenario, value: c.sharpe, base: c.scenario === "Normal costs" }))} />
         </Section>
         {nudges.length > 0 && (
-          <Section title="Sensitivity to settings" note="Sharpe after moving one setting by 20%.">
-            <BarList format={(v) => ratio(v)} rows={[{ label: "As tested", value: report.strategy.sharpe, base: true }, ...nudges.map((n) => ({ label: n.change, value: n.sharpe }))].slice(0, 11)} />
+          <Section className="min-w-0" title="Sensitivity to settings" note="Sharpe after moving one setting by 20%.">
+            <BarList format={(v) => ratio(v)} rows={[{ label: "As tested", value: report.strategy.sharpe, base: true }, ...nudges.map((n) => ({ label: n.change.replace(" -> ", " to "), value: n.sharpe }))].slice(0, 11)} />
           </Section>
         )}
-        <Section title="Reshuffled histories" note="500 simulated histories built from this one. The bar spans 9 in 10 of them.">
+        <Section className="min-w-0" title="Reshuffled histories" note="500 simulated histories built from this one. The bar spans 9 in 10 of them.">
           <div className="space-y-5">
             <div>
               <p className="text-soft">Sharpe</p>
@@ -164,7 +164,7 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
           </div>
         </Section>
         {report.contributions.length > 1 && (
-          <Section title="Profit by symbol" note={`On a start of ${money(100_000)}.`}>
+          <Section className="min-w-0" title="Profit by symbol" note={`On a start of ${money(100_000)}.`}>
             <BarList format={(v) => moneyChange(Math.round(v / 1000), 0) + "k"} rows={report.contributions.map((c) => ({ label: `${c.symbol}, ${c.trades} trades`, value: c.pnl }))} />
           </Section>
         )}
@@ -195,14 +195,14 @@ export function ReportView({ report, onChange, asked = false }: { report: Report
             <tbody>
               {shownTrades.map((t, i) => (
                 <tr key={i} className={table.row}>
-                  <td className="font-semibold">{t.symbol}</td>
+                  <td className="font-medium">{t.symbol}</td>
                   <td className="text-soft">{day(t.entry_date)}</td>
                   <td className="text-soft">{day(t.exit_date)}</td>
                   <td className="text-right text-soft">{t.days}</td>
                   <td className="text-right">{price(t.entry_price)}</td>
                   <td className="text-right">{price(t.exit_price)}</td>
                   <td className={cn("text-right", tone(t.return))}>{pctChange(t.return)}</td>
-                  <td className={cn("text-right font-semibold", tone(t.net_pnl))}>{moneyChange(t.net_pnl, 0)}</td>
+                  <td className={cn("text-right font-medium", tone(t.net_pnl))}>{moneyChange(t.net_pnl, 0)}</td>
                 </tr>
               ))}
             </tbody>

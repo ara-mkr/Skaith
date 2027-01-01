@@ -26,7 +26,11 @@ if windows:  # what Explorer shows under Properties, Details
         ],
     )
 
-datas = [(str(here / "build" / "web"), "web")] + collect_data_files("lightgbm")
+datas = (
+    [(str(here / "build" / "web"), "web")]
+    + collect_data_files("lightgbm")
+    + [(str(here.parent / "core" / "helix" / "phone" / n), "helix/phone") for n in ("page.html", "icon.png")]
+)
 hidden = (
     collect_submodules("helix")
     + collect_submodules("uvicorn")

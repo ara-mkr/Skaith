@@ -4,7 +4,7 @@ import { Fragment, type ReactNode } from "react";
 function inline(text: string): ReactNode[] {
   return text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((part, i) =>
     part.startsWith("**") ? (
-      <strong key={i} className="font-semibold text-ink">
+      <strong key={i} className="font-medium text-ink">
         {part.slice(2, -2)}
       </strong>
     ) : part.startsWith("`") ? (

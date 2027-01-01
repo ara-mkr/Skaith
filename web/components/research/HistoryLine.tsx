@@ -48,7 +48,7 @@ export function HistoryLine({ run, span }: { run: RunRow; span: Span }) {
         <path d={path(run.benchmark_spark)} fill="none" stroke="var(--muted)" strokeOpacity={0.6} strokeWidth={1} />
         <path d={path(run.spark)} fill="none" stroke="var(--strategy)" strokeWidth={1.5} strokeLinejoin="round" />
       </svg>
-      {run.holdout === null && <span aria-hidden className="seal-hatch absolute inset-y-0 border-l border-seal" style={{ left: to, right: 0 }} />}
+      {run.holdout === null && <span aria-hidden className="seal-hatch absolute inset-y-0 border-l border-line-strong" style={{ left: to, right: 0 }} />}
     </span>
   );
 }

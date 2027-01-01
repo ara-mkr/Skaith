@@ -108,7 +108,7 @@ export default function ResearchPage() {
         chosen && <StrategyDetails item={chosen} busy={active} onTest={() => void test({ strategy_id: chosen.id })} onEdit={() => copy?.()} />
       }
     >
-      <div className="space-y-3 px-6 py-3 empty:hidden">
+      <div className="space-y-3 px-4 py-3 empty:hidden">
         {error && <ErrorNote>{error}</ErrorNote>}
         {list.error && <ErrorNote retry={list.reload}>{list.error}</ErrorNote>}
         {job && (active || job.status === "failed") && <JobBar job={job} onCancel={() => void post(`/jobs/${job.id}/cancel`)} />}
@@ -116,7 +116,7 @@ export default function ResearchPage() {
 
       {!list.data ? (
         !list.error && (
-          <div className="px-6">
+          <div className="px-4">
             <Loading />
           </div>
         )
@@ -153,7 +153,7 @@ export default function ResearchPage() {
           />
           </>
         ) : (
-          <div className="px-6">
+          <div className="px-4">
             <Empty title="No reports yet" action={<Button onClick={() => setView("strategies")}>Choose a strategy to test</Button>}>
               Every test you run is kept here.
             </Empty>
@@ -162,7 +162,7 @@ export default function ResearchPage() {
       ) : searches.data?.searches.length ? (
         <SearchesTable searches={searches.data.searches} />
       ) : (
-        <div className="px-6">
+        <div className="px-4">
           <Empty title="No searches yet" action={search("Search for a strategy…")}>
             A search tries many ideas and keeps the best one, if any is good enough.
           </Empty>

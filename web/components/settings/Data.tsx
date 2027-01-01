@@ -41,7 +41,7 @@ export function About() {
       />
       {data && CHANGES[data.version] && (
         <>
-          <h3 className="mt-6 mb-2 font-semibold">What changed in this version</h3>
+          <h3 className="mt-6 mb-2 font-medium">What changed in this version</h3>
           <ul className="list-disc space-y-1 pl-4 text-soft">
             {CHANGES[data.version].map((line) => (
               <li key={line}>{line}</li>

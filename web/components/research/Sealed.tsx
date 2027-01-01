@@ -6,7 +6,7 @@ export function Sealed({ holdout }: { holdout: RunRow["holdout"] }) {
   if (holdout === null)
     return (
       <span className="inline-flex items-center gap-1.5 text-soft">
-        <Lock className="size-3 text-seal" aria-hidden />
+        <Lock className="size-3 text-muted" aria-hidden />
         Sealed
       </span>
     );

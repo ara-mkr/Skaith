@@ -44,6 +44,16 @@ export const post = <T>(path: string, body: unknown = {}) => api<T>(path, { meth
 export const put = <T>(path: string, body: unknown) => api<T>(path, { method: "PUT", body });
 export const del = <T>(path: string) => api<T>(path, { method: "DELETE" });
 
+/** The read-only page for a phone. `qr` is a drawing of `link` made by the engine. */
+export interface PhonePage {
+  on: boolean;
+  running: boolean;
+  problem: string;
+  link: string;
+  by_address: string;
+  qr: string;
+}
+
 export type Grade = "fail" | "weak" | "promising" | "strong";
 export type Timeframe = "1m" | "5m" | "15m" | "1h" | "4h" | "1D" | "1W";
 

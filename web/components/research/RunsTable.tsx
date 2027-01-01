@@ -16,7 +16,7 @@ const COLUMNS: DataColumn<RunRow>[] = [
     label: "Strategy",
     by: (r) => r.name,
     className: "w-full",
-    look: "max-w-0 truncate font-semibold",
+    look: "max-w-0 truncate font-medium",
     tip: (r) => r.name,
     cell: (r) => (
       <Link href={`/report?id=${r.id}`} onClick={(e) => e.stopPropagation()} className="cursor-default">
@@ -26,7 +26,7 @@ const COLUMNS: DataColumn<RunRow>[] = [
   },
   { id: "evidence", label: "Evidence", by: (r) => gradeRank(r.grade), cell: (r) => <GradeMark grade={r.grade} /> },
   { id: "checks", label: "Checks", title: "Checks passed", number: true, by: (r) => r.checks_passed / (r.checks_total || 1), className: wide, cell: (r) => `${r.checks_passed}/${r.checks_total}` },
-  { id: "sharpe", label: "Sharpe", number: true, by: (r) => r.sharpe, look: "font-semibold", cell: (r) => ratio(r.sharpe) },
+  { id: "sharpe", label: "Sharpe", number: true, by: (r) => r.sharpe, look: "font-medium", cell: (r) => ratio(r.sharpe) },
   { id: "benchmark", label: "Benchmark", title: "Sharpe of the benchmark", number: true, by: (r) => r.benchmark_sharpe, className: wide, look: "text-muted", cell: (r) => ratio(r.benchmark_sharpe) },
   { id: "return", label: "A year", title: "Return a year", number: true, by: (r) => r.cagr, cell: (r) => pct(r.cagr) },
   { id: "fall", label: "Worst fall", number: true, by: (r) => r.max_drawdown, cell: (r) => pct(r.max_drawdown, 0) },

@@ -41,7 +41,7 @@ export function SymbolSearch({ symbol, known, onPick }: { symbol: string; known:
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Change symbol  /"
-        className={cn("flex h-7 shrink-0 items-center gap-1 rounded-md px-2 font-semibold hover:bg-raised", open && "bg-raised")}
+        className={cn("flex h-7 shrink-0 items-center gap-1 rounded-md px-2 font-medium hover:bg-raised", open && "bg-raised")}
       >
         {symbol}
         <ChevronDown className="size-3 text-muted" aria-hidden />
@@ -101,7 +101,7 @@ export function SymbolSearch({ symbol, known, onPick }: { symbol: string; known:
               onClick={() => pick(o.symbol)}
               className={cn("flex h-7 items-center gap-3 rounded px-2", i === at && "bg-line-strong")}
             >
-              <span className="w-16 shrink-0 font-semibold">{o.symbol}</span>
+              <span className="w-16 shrink-0 font-medium">{o.symbol}</span>
               <span className="truncate text-muted">{o.name}</span>
             </li>
           ))}

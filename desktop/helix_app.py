@@ -524,7 +524,7 @@ def look_at_window(window: Any) -> str:
     """Used by the build: prove that a real window opens and draws the interface."""
     ask = (
         "fetch('/window-test?text=' + encodeURIComponent("
-        "(document.querySelector('main')?.innerText || '').slice(0, 400)))"
+        "(document.querySelector('main')?.innerText || '').slice(0, 4000)))"
     )
     said = "the page stayed empty"
     try:

@@ -13,7 +13,7 @@ const COLUMNS: DataColumn<SearchRow>[] = [
     id: "result",
     label: "Result",
     by: (s) => (s.met_goal ? 0 : 1),
-    look: "font-semibold whitespace-nowrap",
+    look: "font-medium whitespace-nowrap",
     cell: (s) => (
       <Link href={`/search?id=${s.id}`} onClick={(e) => e.stopPropagation()} className="cursor-default">
         {result(s)}

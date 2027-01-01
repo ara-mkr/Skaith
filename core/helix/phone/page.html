@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skaith">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>Skaith</title>
+<style nonce="__NONCE__">
+  :root { color-scheme: dark; --ground: #0d1117; --raised: #1b2332; --line: #1f2835; --ink: #eef1f6; --soft: #b6bfcc; --muted: #818c9c; --up: #1ac98a; --down: #f6505f; --warn: #e5ab3f; }
+  @media (prefers-color-scheme: light) { :root { color-scheme: light; --ground: #fff; --raised: #f1f1f3; --line: #e6e6ea; --ink: #17171a; --soft: #4c4c54; --muted: #6c6c75; --up: #087a4d; --down: #c9303a; --warn: #8f5a0c; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--ground); color: var(--ink); font: 400 16px/22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 32px); }
+  [hidden] { display: none !important; }
+  .top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; color: var(--muted); }
+  .note { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--raised); font-size: 15px; line-height: 20px; }
+  .value { margin-top: 20px; font-size: 40px; line-height: 46px; font-weight: 500; letter-spacing: -0.02em; }
+  .under { min-height: 22px; color: var(--soft); }
+  .up { color: var(--up); } .down { color: var(--down); } .warn { color: var(--warn); } .muted { color: var(--muted); }
+  svg { display: block; width: 100%; height: 200px; margin-top: 16px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .ranges { display: flex; margin-top: 8px; }
+  .ranges button { flex: 1; height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; }
+  .ranges button[aria-pressed=true] { color: var(--ink); font-weight: 500; }
+  .ranges span { display: inline-block; padding: 4px 14px; border-radius: 6px; }
+  .ranges button[aria-pressed=true] span { background: var(--raised); }
+  button:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  h2 { margin-top: 32px; font-size: 16px; line-height: 22px; font-weight: 500; display: flex; justify-content: space-between; gap: 12px; }
+  h2 small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  ul { list-style: none; }
+  li { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  li:last-child { border-bottom: 0; }
+  li.thin { min-height: 40px; }
+  li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  li > span:last-child { text-align: right; flex-shrink: 0; }
+  li small { display: block; font-size: 13px; line-height: 18px; color: var(--muted); }
+  details { border-bottom: 1px solid var(--line); }
+  details:last-child { border-bottom: 0; }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 8px 0; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary small { display: block; font-size: 13px; line-height: 18px; color: var(--muted); }
+  details ul { padding: 0 0 8px 16px; }
+  footer { margin-top: 32px; font-size: 13px; line-height: 18px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><span id="mode"></span><span id="seen" role="status"></span></div>
+  <p class="note" id="note" hidden></p>
+  <div id="all" hidden>
+    <p class="value" id="value"></p>
+    <p class="under" id="under"></p>
+    <svg id="chart" role="img" aria-label="Value over time"></svg>
+    <div class="ranges" id="ranges" role="group" aria-label="Time shown"></div>
+    <section id="spaces"></section>
+    <section id="tests"></section>
+    <section id="trades"></section>
+    <footer id="foot"></footer>
+  </div>
+</main>
+<script nonce="__NONCE__">
+"use strict";
+const $ = (id) => document.getElementById(id);
+// Kept in the address on purpose: a page added to the home screen starts from it. It is never sent in a request line.
+const secret = location.hash.slice(1);
+const DAY = 864e5, RANGES = [["1D", 1], ["1W", 7], ["1M", 31], ["All", 1e5]];
+let data = null, range = 3, failed = "", at = null, open = new Set();
+
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const draw = (tag, attrs) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const sign = (v, t) => (v > 0 ? "+" : v < 0 ? "\u2212" : "") + t;
+const dollars = (v) => { const d = Math.abs(v) >= 1e4 ? 0 : 2; return "$" + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); };
+const round = (v) => Number((v * 100).toFixed(2));
+const pct = (v) => sign(round(v), Math.abs(round(v)).toFixed(2) + "%");
+const tone = (v) => (round(v) > 0 ? "up" : round(v) < 0 ? "down" : "muted");
+const when = (iso) => new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const span = (ms) => { const m = Math.max(0, Math.floor(ms / 6e4)); return m < 60 ? m + " min" : m < 1440 ? Math.floor(m / 60) + " h" : Math.floor(m / 1440) + (m < 2880 ? " day" : " days"); };
+const row = (left, under, right, below, cls) => el("li", cls || "", el("span", "", left, ...(under ? [el("small", "", under)] : [])), el("span", "", right, ...(below ? [below] : [])));
+const STATE = { running: "Trading", paused: "Paused", halted: "Stopped at its limit" };
+
+function points() {
+  const from = Date.now() - RANGES[range][1] * DAY;
+  const some = data.curve.filter((p) => Date.parse(p[0]) >= from);
+  return some.length > 1 ? some : data.curve;
+}
+
+function chart() {
+  const svg = $("chart"), all = points(), w = svg.clientWidth, h = svg.clientHeight;
+  svg.replaceChildren();
+  svg.style.display = all.length > 1 ? "" : "none";
+  if (all.length < 2 || !w) return;
+  const t = all.map((p) => Date.parse(p[0])), a = t[0], b = t[t.length - 1];
+  const every = all.flatMap((p) => [p[1], p[2]]), lo = Math.min(...every), hi = Math.max(...every);
+  const x = (i) => ((t[i] - a) / (b - a || 1)) * w, y = (v) => 8 + (1 - (v - lo) / (hi - lo || 1)) * (h - 16);
+  // Days without readings are dotted: the line there is a guess.
+  const steps = t.slice(1).map((v, i) => v - t[i]), usual = [...steps].sort((p, q) => p - q)[steps.length >> 1];
+  const gap = steps.map((s) => s > Math.max(26 * 36e5, usual * 8));
+  const spot = (i, k) => x(i).toFixed(1) + "," + y(all[i][k]).toFixed(1);
+  const line = (k) => all.map((_, i) => (i && !gap[i - 1] ? "L" : "M") + spot(i, k)).join("");
+  const guess = (k) => gap.map((g, i) => (g ? `M${spot(i, k)}L${spot(i + 1, k)}` : "")).join("");
+  svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.append(draw("path", { d: line(2), fill: "none", stroke: "var(--muted)", "stroke-width": 1, opacity: 0.7 }), draw("path", { d: line(1), fill: "none", stroke: "var(--ink)", "stroke-width": 1.75, "stroke-linejoin": "round" }));
+  if (gap.includes(true)) for (const [k, c] of [[2, "var(--muted)"], [1, "var(--ink)"]]) svg.append(draw("path", { d: guess(k), fill: "none", stroke: c, "stroke-width": 1, "stroke-dasharray": "2 4", opacity: 0.6 }));
+  if (at !== null) {
+    let i = 0;
+    while (i < t.length - 1 && x(i + 1) <= at) i++;
+    if (i < t.length - 1 && at - x(i) > x(i + 1) - at) i++;
+    svg.append(draw("line", { x1: x(i), x2: x(i), y1: 0, y2: h, stroke: "var(--muted)", "stroke-dasharray": "3 3" }), draw("circle", { cx: x(i), cy: y(all[i][1]), r: 4, fill: "var(--ink)" }));
+    head(all[i]);
+  } else head(null);
+}
+
+function head(p) {
+  $("value").textContent = dollars(p ? p[1] : data.value);
+  if (p) return $("under").replaceChildren(`${when(p[0])}, benchmark ${dollars(p[2])}`);
+  const before = data.value - data.day;
+  $("under").replaceChildren(el("span", tone(before ? data.day / before : 0), `${sign(data.day, dollars(data.day))} (${pct(before ? data.day / before : 0)})`), " today");
+}
+
+function section(id, title, aside, body) {
+  $(id).replaceChildren(...(body ? [el("h2", "", title, el("small", "", aside)), body] : []));
+}
+
+function show() {
+  const real = data.spaces.some((s) => s.real);
+  $("mode").textContent = real ? "Real money" : "Simulated money";
+  $("mode").className = real ? "warn" : "";
+  $("all").hidden = false;
+  const wasHalted = data.halted ? `All trading is stopped. ${data.halted}` : "";
+  const quiet = data.looked && Date.now() - Date.parse(data.looked) > 3 * 6e4 ? `Skaith last looked at prices ${span(Date.now() - Date.parse(data.looked))} ago.` : "";
+  const note = failed || wasHalted || quiet;
+  $("note").textContent = note;
+  $("note").hidden = !note;
+  chart();
+  section("spaces", "Spaces", "Today", data.spaces.length && el("ul", "", ...data.spaces.map((s) =>
+    row(s.name, `${STATE[s.state] || "Closed"}, ${pct(s.total)} since start`, dollars(s.value), el("small", tone(s.day), pct(s.day))))));
+  section("tests", "Live paper tests", "Average against SPY", data.tests.length && el("div", "", ...data.tests.map((t) => {
+    // The average, never the best: picking a winner afterwards makes luck look like skill.
+    const spy = t.rows.find((r) => r.name === "hold-spy"), ours = t.rows.filter((r) => !r.holds);
+    const gap = ours.length && spy ? ours.reduce((sum, r) => sum + r.total, 0) / ours.length - spy.total : null;
+    const d = el("details", "", el("summary", "", el("span", "", name(t.name), el("small", t.running ? "" : "warn", t.running ? `Running, ${t.rows.length} accounts` : `Stopped ${span(Date.now() - Date.parse(t.seen))} ago`)), el("span", gap === null ? "muted" : tone(gap), gap === null ? "No SPY account" : pct(gap))),
+      el("ul", "", ...t.rows.map((r) => row(name(r.name), "", el("span", tone(r.total), pct(r.total)), null, r.holds ? "thin muted" : "thin"))));
+    d.open = open.has(t.name);
+    d.addEventListener("toggle", () => (d.open ? open.add(t.name) : open.delete(t.name)));
+    return d;
+  })));
+  section("trades", "Latest trades", "", data.trades.length && el("ul", "", ...data.trades.map((t) =>
+    row(`${t.side === "buy" ? "Bought" : "Sold"} ${t.symbol}`, t.space, dollars(t.value), el("small", "", when(t.at))))));
+  $("foot").textContent = `US market ${data.market.open ? "closes" : "opens"} in ${span(Date.parse(data.market.changes_at) - Date.now())}. The grey line is the same money in each space's benchmark. This page can only look: nothing can be bought, sold or changed from it.`;
+}
+
+const name = (s) => { const t = s.replace(/^hold-/, "Holding ").replace(/-/g, " ").replace(/\b(ai|spy|btc)\b/g, (m) => m.toUpperCase()).replace("chatgpt", "ChatGPT"); return t[0].toUpperCase() + t.slice(1); };
+
+function clock() {
+  if (data) $("seen").textContent = Date.now() - Date.parse(data.at) < 6e4 ? "Up to date" : `${span(Date.now() - Date.parse(data.at))} old`;
+}
+
+async function load() {
+  try {
+    const r = await fetch("/data", { headers: { Authorization: "Bearer " + secret }, signal: AbortSignal.timeout(10000) });
+    if (r.status === 401 || r.status === 429) { data = null; failed = "This link no longer works. Open Settings, Phone in Skaith on your computer and scan the code again."; }
+    else if (!r.ok) throw new Error();
+    else { data = await r.json(); failed = ""; }
+  } catch { failed = data ? `Your computer is not answering. These figures are from ${when(data.at)}.` : "Your computer is not answering. It may be asleep, or this phone is on another network."; }
+  if (data) show();
+  else { $("all").hidden = true; $("note").textContent = failed; $("note").hidden = false; $("seen").textContent = ""; }
+  clock();
+}
+
+RANGES.forEach(([label], i) => {
+  const b = el("button", "", el("span", "", label));
+  b.type = "button";
+  b.setAttribute("aria-pressed", i === range);
+  b.addEventListener("click", () => { range = i; [...$("ranges").children].forEach((c, k) => c.setAttribute("aria-pressed", k === i)); chart(); });
+  $("ranges").append(b);
+});
+const point = (e) => { at = Math.max(0, e.clientX - $("chart").getBoundingClientRect().left); chart(); };
+const leave = () => { at = null; if (data) chart(); };
+$("chart").addEventListener("pointerdown", point);
+$("chart").addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.pressure > 0) point(e); });
+for (const n of ["pointerup", "pointercancel", "pointerleave"]) $("chart").addEventListener(n, leave);
+addEventListener("resize", () => data && chart());
+document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && load());
+load();
+setInterval(() => document.visibilityState === "visible" && load(), 15000);
+setInterval(clock, 5000);
+</script>
+</body>
+</html>

@@ -77,6 +77,22 @@ Tested target: Ubuntu 24.04 VPS ($5–10/mo Hetzner / DigitalOcean) with Docker 
 
 ---
 
+## (d) On a Mac, day and night
+
+Paper money only. These survive a crash, a restart and signing out and in. A closed lid still stops them.
+
+```bash
+cd core
+uv run helix always-on engine --data-dir ../data/dev   # the engine, on port 47615
+uv run helix phone on                                  # prints a QR code for your phone
+uv run helix always-on status
+uv run helix always-on remove engine
+```
+
+`--live-tests` takes the folders of live paper tests, with commas, to show them on the phone page. To keep such a test itself
+running, use `FORWARD_SET=stocks trials/forward.sh keep`, and `stop` to end it. Only one engine trades a data folder: open the app on the same
+folder and it says "Watching only".
+
 ## Uptime Monitoring & Key Rotation
 
 - **Uptime:** point Uptime Kuma / Better Stack / Healthchecks.io at `GET https://<domain>/health` (1-minute interval) and alert to Telegram/Slack.
