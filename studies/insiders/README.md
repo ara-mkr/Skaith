@@ -1,5 +1,7 @@
 # Do insiders who buy their own stock show the way?
 
+**Result: no, not well enough.** It looked strong from 2006 to 2016 and did not hold from 2017 to 2026. It is not traded, also not with simulated money.
+
 Written on 1 January 2027, before any return was computed. Officers and directors must report a purchase to the SEC within two business days, for everyone to
 read. The question is whether somebody who buys after reading the report does better than an index fund, after costs.
 
@@ -38,3 +40,22 @@ What is left are mostly companies that survived, and those beat an index on any 
 6. **Survivors in the same trouble.** The same again, but each random company must also have moved about as much in the 120 trading days before, within 10
    percentage points. Insiders buy after falls, and fallen companies that survived came back strongly, whoever bought. The same two bars apply.
 7. **The cleaner years.** The share of purchases without prices falls from 69% in 2006 to 29% in 2022 and 3% in 2026. The sum from 2022 on must be above zero over IWM too.
+
+## What came out
+Best of twelve in the early years: the chief executive or finance chief bought, held for 60 trading days.
+
+| | 2006 to 2016 | 2017 to September 2026 |
+|---|---|---|
+| Purchases followed | 1,716 | 3,222 |
+| Over IWM, a year | +8.2% (t 3.1) | +1.9% (t 0.7) |
+| Over SPY, a year | +8.9% | -1.9% |
+| Each purchase over IWM, average | +2.0% | +0.5% |
+| Each purchase over IWM, middle one | +0.4% | -0.7% |
+| Better than random survivors, a year | +7.4% (t 3.2) | +2.4% (t 0.9) |
+| Better than survivors in the same trouble, a year | +6.7% (t 3.4) | +3.1% (t 1.5) |
+
+- Four of the seven conditions failed in the locked years. All seven were needed.
+- What is left points the right way and is too small to tell from luck. It lost to simply holding SPY.
+- The early years were flattered: 59% of those purchases have no price history. Everybody can also read these filings within minutes now.
+- The other eleven versions were **not** tried on the locked years. Those years are used up for this idea. Only new filings can test it again.
+- All numbers are in `chosen.json`, `luck.json` and `opened.json`.

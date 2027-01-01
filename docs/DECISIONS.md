@@ -505,3 +505,8 @@ Not used, and why:
 | Bloomberg, J.P. Morgan, Motley Fool and Marketplace podcasts | Their terms forbid automated reading or use with AI. |
 | CNBC and FT podcasts | CNBC's terms do not say clearly that it is allowed, and the FT's could not be read. |
 | Shows hosted at Megaphone, such as Chat With Traders | The host turns AI readers away by name. |
+
+## 2027-01-01 — Following insiders is not traded
+- **Tested:** 20 years of purchases by officers and directors (`studies/insiders/`), rules written first, 2017 to 2026 locked away and opened once.
+- **Result:** the best version made 8.2% a year over small companies until 2016, and 1.9% (t 0.7) after that, which was less than holding SPY.
+- **So:** the watcher goes on reading these filings as one kind of news among others. They get no account and no extra weight.
