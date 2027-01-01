@@ -460,3 +460,9 @@
   none of them offers live speech to other apps.
 - It is off until switched on, because it uses the person's AI plan about once an hour.
 - SEC filings are not read yet. The SEC asks automated readers for a contact address, which is the owner's to give.
+
+## 2026-12-31 — The watcher trades simulated money by itself
+- The owner wanted it to trade now, before it has a record. It may, with $10,000 of simulated money and no way to a broker.
+- The model only predicts. Fixed code buys 1% of the account for each point of strength, at most 10% in one thing and 60% in all, sells at the end of the
+  call or 8% down, and stops buying when it is 10% behind SPY. Unused money holds SPY, so any difference from SPY comes from the calls. Nothing is sold short.
+- It reads 118 sources. Headlines become clues, kept two weeks, and clues that share a ticker or a theme become a pattern.

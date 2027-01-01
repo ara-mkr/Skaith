@@ -669,7 +669,10 @@ def _tickers(raw: list[str]) -> list[str]:
     out: list[str] = []
     for symbol in raw:
         try:
-            out.append(normalize_symbol(symbol.lstrip("$")))
+            plain = symbol.strip().upper().lstrip("$")
+            out.append(
+                normalize_symbol(f"{plain}/USD" if plain in {"BTC", "ETH", "SOL"} else plain)
+            )
         except ValueError:
             continue
     return list(dict.fromkeys(out))
