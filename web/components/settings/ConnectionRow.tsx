@@ -17,7 +17,7 @@ export function Row({ name, note, state, on, doubt, actions, children }: { name:
     <li className="border-b border-line py-2">
       <div className="flex min-h-8 items-center gap-4">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{name}</p>
+          <p className="font-medium">{name}</p>
           {note && <p className="text-muted">{note}</p>}
         </div>
         <span className={cn("shrink-0", on ? cn("dot text-soft", doubt ? "[--dot:var(--warn)]" : "[--dot:var(--brand)]") : "text-muted")}>{state}</span>

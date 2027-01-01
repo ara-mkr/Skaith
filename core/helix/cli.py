@@ -11,7 +11,11 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import httpx
+import segno
+
 from helix import __version__
+from helix.always_on import AlwaysOn, AlwaysOnError, Job, engine
 from helix.audit import AuditLog
 from helix.config import get_settings
 from helix.data.quality import check_bars_quality
@@ -26,6 +30,8 @@ from helix.data.store import DataStore
 from helix.data.universe import BUILTIN_UNIVERSES, seed_builtin_universe
 from helix.domain.types import AssetClass, Timeframe
 from helix.risk import KillSwitch
+
+ENGINE_PORT = 47615  # the desktop app's own, so the two never trade side by side
 
 
 def _parse_iso_datetime(value: str) -> datetime:
@@ -108,7 +114,74 @@ def build_parser() -> argparse.ArgumentParser:
     )
     open_parser.add_argument("--url", default="http://localhost:3000")
 
+    always = subparsers.add_parser(
+        "always-on", help="Keep paper trading running day and night on a Mac."
+    ).add_subparsers(dest="always_command", required=True)
+    own = always.add_parser("engine", help="Skaith's own engine, without its window.")
+    own.add_argument("--data-dir", type=Path, default=None)
+    own.add_argument("--port", type=int, default=ENGINE_PORT)
+    own.add_argument("--live-tests", default="", help="Folders for the phone page, with commas.")
+    other = always.add_parser("add", help="Any other program: NAME --folder DIR -- COMMAND")
+    other.add_argument("name")
+    other.add_argument("--folder", type=Path, required=True)
+    other.add_argument("--log", type=Path, default=None)
+    other.add_argument("--env", action="append", default=[], metavar="NAME=VALUE")
+    other.add_argument("program", nargs="+")
+    always.add_parser("remove", help="Stop one for good.").add_argument("name")
+    always.add_parser("status", help="What is kept running.")
+
+    phone = subparsers.add_parser("phone", help="The read-only page for your phone.")
+    phone.add_argument("action", choices=["on", "off", "link", "renew"])
+    phone.add_argument("--port", type=int, default=ENGINE_PORT, help="Port of the running engine.")
+
     return parser
+
+
+def _handle_always_on(args: argparse.Namespace) -> int:
+    keeper = AlwaysOn()
+    try:
+        if args.always_command == "engine":
+            job = engine(args.data_dir or get_settings().helix_data_dir, args.port, args.live_tests)
+        elif args.always_command == "add":
+            log = args.log or args.folder / "always-on.log"
+            env = dict(pair.split("=", 1) for pair in args.env if "=" in pair)
+            job = Job(args.name, args.program, args.folder.resolve(), log.resolve(), env)
+        elif args.always_command == "remove":
+            found = keeper.remove(args.name)
+            print(f"Stopped {args.name}" if found else f"{args.name} was not being kept running")
+            return 0 if found else 1
+        else:
+            for name, pid in keeper.status().items():
+                print(f"{name:24} {f'running, process {pid}' if pid else 'not running'}")
+            return 0
+        keeper.add(job)
+    except AlwaysOnError as exc:
+        print(exc)
+        return 1
+    print(f"{job.name} is running, and starts again by itself. Its log is {job.log}")
+    return 0
+
+
+def _handle_phone(args: argparse.Namespace) -> int:
+    base = f"http://127.0.0.1:{args.port}/api/v1/settings/phone"
+    try:
+        if args.action == "renew":
+            answer = httpx.post(f"{base}/renew", timeout=20)
+        elif args.action == "link":
+            answer = httpx.get(base, timeout=20)
+        else:
+            answer = httpx.put(base, json={"on": args.action == "on"}, timeout=20)
+        answer.raise_for_status()
+    except httpx.HTTPError as exc:
+        print(f"Skaith's engine did not do that on port {args.port}: {exc}")
+        return 1
+    view = answer.json()
+    if view["link"]:
+        segno.make(view["link"], error="m").terminal(compact=True)
+        print(view["link"])
+    else:
+        print(view["problem"] or "The phone page is off")
+    return 0
 
 
 def _handle_data(args: argparse.Namespace) -> int:
@@ -255,6 +328,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         webbrowser.open(url)
         print(json.dumps({"opened": url, "browser": "default"}))
         return 0
+
+    if args.command == "always-on":
+        return _handle_always_on(args)
+
+    if args.command == "phone":
+        return _handle_phone(args)
 
     parser.error(f"Unknown command: {args.command}")
 

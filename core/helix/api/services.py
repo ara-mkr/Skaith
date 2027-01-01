@@ -51,6 +51,7 @@ from helix.hand.models import Ticket, Warning
 from helix.missions.keeper import MissionKeeper
 from helix.missions.models import ModelRef, Team
 from helix.notify import Notice, NotificationCenter, NotifyPreferences
+from helix.phone import PhoneServer, snapshot
 from helix.research.evidence import EvidenceLab
 from helix.research.jobs import JobRunner
 from helix.research.search import StrategySearch
@@ -236,6 +237,7 @@ class Services:
         )
         self.voice = VoiceStudio(data_dir)
         self.hand.on_closed = lambda symbol: self.coach.after_trade(lambda: self.scene(symbol))
+        self.phone = PhoneServer(data_dir, lambda: snapshot(self))
         self.lock = DeskLock(data_dir)
         self.is_primary = False
         self.is_spectator = False  # another process trades this folder; look, do not touch
@@ -251,10 +253,12 @@ class Services:
             self.missions.start()
             self.desk.start()
             self.hand.start()
+            self.phone.start()
         else:
             logger.warning("Another process owns this data directory; the desk stays idle")
 
     def stop(self) -> None:
+        self.phone.stop()
         self.desk.stop()
         self.hand.stop()
         self.coach.shutdown()

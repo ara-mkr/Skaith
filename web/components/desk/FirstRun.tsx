@@ -38,7 +38,7 @@ export function FirstRun({ tested }: { tested: boolean }) {
   const next = steps.findIndex((s) => !s.done);
   return (
     <section aria-label="Set up" className="max-w-3xl">
-      <h2 className="type-wide mb-3 text-section font-semibold">Set up</h2>
+      <h2 className="mb-3 text-section font-medium">Set up</h2>
       <ol className="border-t border-line">
         {steps.map((s, i) => {
           const look = i === next ? "primary" : "plain";
@@ -48,7 +48,7 @@ export function FirstRun({ tested }: { tested: boolean }) {
                 {s.done ? <Check className="size-4" aria-label="Done" strokeWidth={2.5} /> : i + 1}
               </span>
               <span className="min-w-0 flex-1">
-                <span className={cn("block font-semibold", s.done && "text-soft")}>{s.title}</span>
+                <span className={cn("block font-medium", s.done && "text-soft")}>{s.title}</span>
                 <span className="block text-soft">{s.body}</span>
               </span>
               {s.href ? (

@@ -15,12 +15,12 @@ export function ReportCard({ id, open, onOpen }: { id: string; open: boolean; on
     <button type="button" aria-pressed={open} onClick={onOpen} className={cn("block w-full rounded-md border px-4 py-3 text-left hover:bg-raised", open ? "border-soft bg-raised" : "border-line-strong")}>
       <span className="flex items-start justify-between gap-4">
         <span className="min-w-0">
-          <span className="block truncate font-semibold">{data.spec.name}</span>
+          <span className="block truncate font-medium">{data.spec.name}</span>
           <GradeMark grade={data.verdict.grade} />
         </span>
         <Spark values={data.curve.filter((_, i) => i % step === 0).map((p) => p.strategy)} className="h-8 w-28 shrink-0" />
       </span>
-      <span className="type-narrow mt-2 flex flex-wrap gap-x-5 text-soft">
+      <span className="mt-2 flex flex-wrap gap-x-5 text-soft">
         <span>
           Sharpe {ratio(data.strategy.sharpe)}, {data.spec.benchmark} {ratio(data.benchmark.sharpe)}
         </span>

@@ -191,7 +191,7 @@ function Inner() {
             <LifeLine space={s} />
             <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
               <div>
-                <p className="type-wide text-figure font-medium"><CopyNumber value={then ? then.equity : s.value}>{money(then ? then.equity : s.value)}</CopyNumber></p>
+                <p className="text-figure font-medium"><CopyNumber value={then ? then.equity : s.value}>{money(then ? then.equity : s.value)}</CopyNumber></p>
                 <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
                   {then ? (
                     <>

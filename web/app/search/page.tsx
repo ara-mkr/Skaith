@@ -50,7 +50,7 @@ function Inner() {
                 <tr key={a.fingerprint} className={cn(table.row, a.sharpe <= data.luck_sharpe && "text-muted")}>
                   <td className="text-right">{a.rank}</td>
                   <td>{a.name}</td>
-                  <td className="text-right font-semibold">{ratio(a.sharpe)}</td>
+                  <td className="text-right font-medium">{ratio(a.sharpe)}</td>
                   <td className="text-right">{pct(a.cagr)}</td>
                   <td className={cn("text-right", !a.in_bounds && "text-down")}>{pct(a.max_drawdown)}</td>
                 </tr>

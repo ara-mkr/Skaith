@@ -12,7 +12,7 @@ export function BarList({ rows, format }: { rows: { label: string; value: number
             {r.label}
           </span>
           <span className="h-2 rounded-[2px]" style={{ width: `${(Math.abs(r.value) / top) * 100}%`, background: r.value < 0 ? "var(--down)" : r.base ? "var(--strategy)" : "var(--line-strong)" }} />
-          <span className="text-right font-semibold">{format(r.value)}</span>
+          <span className="text-right font-medium">{format(r.value)}</span>
         </li>
       ))}
     </ul>

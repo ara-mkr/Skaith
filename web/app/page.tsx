@@ -18,11 +18,11 @@ function Allocation({ data }: { data: Overview }) {
     { symbol: "Cash", value: data.cash, weight: data.equity ? data.cash / data.equity : 0, href: "" },
   ];
   return (
-    <ul className="type-narrow space-y-1">
+    <ul className="space-y-1">
       {rows.map((a) => (
         <li key={a.symbol} className="grid grid-cols-[4.5rem_1fr_4rem_2.25rem] items-center gap-2">
           {a.href ? (
-            <Link href={a.href} className="font-semibold hover:underline">
+            <Link href={a.href} className="font-medium hover:underline">
               {a.symbol}
             </Link>
           ) : (
@@ -91,7 +91,7 @@ export default function DeskPage() {
       {halted}
       <div className="shrink-0">
         {/* Pointing at the chart turns the figure into that moment's. */}
-        <p className="type-wide text-hero font-medium tracking-[-0.03em]"><CopyNumber value={then ? then.equity : data.equity}>{money(then ? then.equity : data.equity)}</CopyNumber></p>
+        <p className="text-hero font-medium tracking-[-0.03em]"><CopyNumber value={then ? then.equity : data.equity}>{money(then ? then.equity : data.equity)}</CopyNumber></p>
         <p className="mt-1 flex flex-wrap gap-x-5 text-soft">
           {then ? (
             <>

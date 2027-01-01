@@ -59,7 +59,7 @@ export function GrowthChart({
   return (
     <div className={h ? "unseal" : ""} key={h ? "open" : "sealed"}>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className={small ? "font-semibold" : "type-wide text-section font-semibold"}>What {money(STAKE)} became</h2>
+        <h2 className={small ? "font-medium" : "text-section font-medium"}>What {money(STAKE)} became</h2>
         <Button small look="quiet" aria-pressed={log} title="Equal steps for equal percentages" onClick={() => setLog(!log)} className={cn(log && "bg-raised text-ink")}>
           Log
         </Button>
@@ -98,7 +98,7 @@ export function GrowthChart({
       />
       {!small && (
         <>
-          <h3 className="mt-4 mb-1 font-semibold">Below its peak</h3>
+          <h3 className="mt-4 mb-1 font-medium">Below its peak</h3>
       <TimeChart
         title="How far the strategy and its benchmark were below their peaks"
         times={times}

@@ -32,11 +32,11 @@ export function Recent({ data }: { data: Overview }) {
       {trades.map((g) => (
         <li key={g.key}>
           <Head space={g.space} id={g.id} at={g.at} />
-          <ul className="type-narrow">
+          <ul className="">
             {g.fills.map((f) => (
               <li key={f.id} className="flex justify-between gap-3">
                 <span>
-                  {f.side === "buy" ? "Bought" : "Sold"} <span className="font-semibold">{f.symbol}</span>
+                  {f.side === "buy" ? "Bought" : "Sold"} <span className="font-medium">{f.symbol}</span>
                 </span>
                 <span className="text-soft">
                   {held(f.quantity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} at {price(f.price)}

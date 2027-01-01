@@ -102,7 +102,7 @@ export function Page({
             <div className="-m-1 flex min-w-0 items-center gap-1.5 overflow-hidden p-1">
               {back && (
                 <>
-                  <Link href={back.href} className="cursor-default rounded-md px-1 text-section text-muted hover:text-ink">
+                  <Link href={back.href} className="cursor-default rounded-md px-1 text-body text-muted hover:text-ink">
                     {back.label}
                   </Link>
                   <span aria-hidden className="text-muted">
@@ -110,7 +110,7 @@ export function Page({
                   </span>
                 </>
               )}
-              <h1 className="type-wide truncate text-section font-semibold" title={title}>
+              <h1 className="truncate text-body font-medium" title={title}>
                 {title}
               </h1>
               {help && (
@@ -138,7 +138,7 @@ export function Page({
           </>,
           toolbar,
         )}
-      <h1 className="mb-4 hidden text-figure font-semibold print:block">{title}</h1>
+      <h1 className="mb-4 hidden text-figure font-medium print:block">{title}</h1>
       <div className="relative flex h-full min-h-0 print:block print:h-auto">
         <div className="flex min-w-0 flex-1 flex-col print:block">
           <div className={cn("@container min-h-0 flex-1 overflow-y-auto print:overflow-visible", fill && "flex flex-col", !flush && "px-6 py-5")}>{children}</div>
@@ -168,7 +168,7 @@ export function Page({
           >
             {!roomy && (
               <div className="flex h-9 items-center justify-between border-b border-line pr-1 pl-4">
-                <span className="font-semibold">{inspectorLabel}</span>
+                <span className="font-medium">{inspectorLabel}</span>
                 <button type="button" autoFocus aria-label="Close" onClick={() => setDrawer(false)} className="flex size-7 items-center justify-center rounded-md text-muted hover:text-ink">
                   <X className="size-4" aria-hidden />
                 </button>
@@ -199,7 +199,7 @@ export function Section({
     <section className={className ?? "mt-8 first:mt-0"}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="type-wide text-section font-semibold">{title}</h2>
+          <h2 className="text-section font-medium">{title}</h2>
           {note && <p className="max-w-[70ch] text-body text-muted">{note}</p>}
         </div>
         {actions}
@@ -215,7 +215,7 @@ export function Block({ title, actions, children }: { title?: string; actions?: 
     <section className="border-b border-line px-4 py-3 last:border-0">
       {title && (
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="font-semibold">{title}</h2>
+          <h2 className="font-medium">{title}</h2>
           {actions}
         </div>
       )}
@@ -240,5 +240,5 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
 
 /** The strip at the top of a pane, for its tabs or its title. */
 export function PaneBar({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-9 shrink-0 items-center gap-3 border-b py-1 border-line bg-panel px-6 select-none">{children}</div>;
+  return <div className="flex min-h-9 shrink-0 items-center gap-3 border-b py-1 border-line bg-ground px-6 select-none">{children}</div>;
 }

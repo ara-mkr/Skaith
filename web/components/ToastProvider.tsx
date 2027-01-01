@@ -58,7 +58,7 @@ function Message({ t, onDrop }: { t: Toast; onDrop: (id: number) => void }) {
             onDrop(t.id);
             t.action?.run();
           }}
-          className="font-semibold hover:underline"
+          className="font-medium hover:underline"
         >
           {t.action.label}
         </button>

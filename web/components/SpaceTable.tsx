@@ -118,7 +118,7 @@ const columns = (cents: number): DataColumn<Row>[] => [
     id: "name",
     label: "Space",
     by: (s) => s.name,
-    look: "max-w-60 truncate font-semibold",
+    look: "max-w-60 truncate font-medium",
     cell: (s) => (
       <Link href={s.href} onClick={(e) => e.stopPropagation()} className="cursor-default">
         {s.name}
@@ -128,7 +128,7 @@ const columns = (cents: number): DataColumn<Row>[] => [
   { id: "status", label: "Status", by: (s) => s.status, look: "whitespace-nowrap", cell: (s) => <span className={s.cls}>{s.status}</span> },
   { id: "by", label: "Run by", by: (s) => s.by, className: wider, look: "max-w-48 truncate text-soft", tip: (s) => s.by, cell: (s) => s.by },
   { id: "money", label: "Money", by: (s) => s.money, className: wide, look: (s) => cn("whitespace-nowrap", s.real ? "font-medium text-warn" : "text-soft"), cell: (s) => s.money },
-  { id: "value", label: "Value", number: true, by: (s) => s.value, look: "font-semibold", cell: (s) => <Flash value={s.value}>{money(s.value, cents)}</Flash> },
+  { id: "value", label: "Value", number: true, by: (s) => s.value, look: "font-medium", cell: (s) => <Flash value={s.value}>{money(s.value, cents)}</Flash> },
   { id: "day", label: "Today", number: true, by: (s) => s.day, cell: (s) => <span className={toneOfPct(s.day)}>{pctChange(s.day, 2)}</span> },
   { id: "total", label: "Since start", number: true, by: (s) => s.total, cell: (s) => <span className={toneOfPct(s.total)}>{pctChange(s.total, 2)}</span> },
   { id: "limit", label: "Loss limit used", number: true, by: (s) => s.used, className: wide, cell: (s) => <Limit used={s.used} title={s.limit} /> },

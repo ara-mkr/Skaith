@@ -836,12 +836,9 @@ class PaperDesk:
             if space.last_bar is None
             else [i for i, t in enumerate(times) if t > space.last_bar]
         )
-        if len(unseen) > 1:
-            space.log(
-                now,
-                "warning",
-                f"The app was off for {len(unseen) - 1} session(s). Those days were not traded",
-            )
+        if (missed := len(unseen) - 1) > 0:
+            days = "1 trading day" if missed == 1 else f"{missed} trading days"
+            space.log(now, "warning", f"Skaith was closed for {days}, so nothing was traded then")
         idle = SpecStrategy(space.idle) if space.idle else None
         if idle and space.idle_state:
             idle.state = StrategyState.from_dict(space.idle_state)

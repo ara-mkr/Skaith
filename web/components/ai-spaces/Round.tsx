@@ -106,7 +106,7 @@ function Contest({ cycle, live }: { cycle: Cycle; live: boolean }) {
                 <td className="whitespace-nowrap text-soft">{i.status === "rejected" ? "" : MARKET_NAMES[i.market]}</td>
                 <td className={cn("text-right", i.cagr !== null && tone(i.cagr))}>{i.cagr === null ? "" : pct(i.cagr)}</td>
                 <td className="text-right text-soft">{i.max_drawdown === null ? "" : pct(Math.abs(i.max_drawdown), 0)}</td>
-                <td className="text-right font-semibold">{i.sharpe === null ? "" : ratio(i.sharpe)}</td>
+                <td className="text-right font-medium">{i.sharpe === null ? "" : ratio(i.sharpe)}</td>
                 <td className="whitespace-nowrap">
                   {i.winner ? (
                     <span className="font-medium text-ink">Selected</span>

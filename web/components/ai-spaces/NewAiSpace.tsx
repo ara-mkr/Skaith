@@ -77,7 +77,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
 
         {settings && (
           <fieldset className="space-y-4">
-            <legend className="mb-2 font-semibold">Models</legend>
+            <legend className="mb-2 font-medium">Models</legend>
             <ModelPicker
               label="Lead model"
               ai={settings.ai}
@@ -104,7 +104,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
         )}
 
         <fieldset>
-          <legend className="mb-2 font-semibold">Risk level</legend>
+          <legend className="mb-2 font-medium">Risk level</legend>
           <div className="grid gap-2 sm:grid-cols-3">
             {STYLES.map((o) => (
               <label key={o.id} className={cn("rounded-md border p-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand", style === o.id ? "border-ink bg-raised" : "border-line-strong hover:bg-raised/60")}>
@@ -117,7 +117,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 font-semibold">Markets</legend>
+          <legend className="mb-2 font-medium">Markets</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             {(Object.keys(MARKET_NAMES) as Market[]).map((m) => (
               <label key={m} className="flex items-center gap-2">
@@ -135,7 +135,7 @@ export function NewAiSpace({ onClose }: { onClose: () => void }) {
 
         {markets.some((m) => m !== "crypto") && (
           <fieldset>
-            <legend className="mb-2 font-semibold">Unused money</legend>
+            <legend className="mb-2 font-medium">Unused money</legend>
             <label className="flex items-center gap-2">
               <input type="checkbox" className="size-4 accent-(--ink)" checked={holdStocks} onChange={(e) => setHoldStocks(e.target.checked)} />
               Hold US stocks with money that no strategy is using

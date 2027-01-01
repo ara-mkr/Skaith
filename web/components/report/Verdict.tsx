@@ -24,7 +24,7 @@ function CheckRow({ check: c }: { check: Check }) {
   return (
     <li className="border-b border-line">
       <details className="group">
-        <summary className="type-narrow flex min-h-8 list-none items-center gap-3 py-1 pr-2 hover:bg-raised [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-8 list-none items-center gap-3 py-1 pr-2 hover:bg-raised [&::-webkit-details-marker]:hidden">
           <PassMark passed={c.passed} critical={c.critical} />
           <span className="min-w-0 flex-1">{c.label}</span>
           <span className={cn("shrink-0 text-right", c.passed ? "text-soft" : "text-ink")}>{c.value}</span>
@@ -49,7 +49,7 @@ export function Verdict({ report }: { report: Report }) {
         <GradeMark grade={verdict.grade} large />
       </h2>
       <p className="mt-2 text-soft">{advice(report)}</p>
-      <p className="mt-6 mb-1 font-semibold">
+      <p className="mt-6 mb-1 font-medium">
         {checks.filter((c) => c.passed).length} of {checks.length} checks passed
       </p>
       {/* Two lists, so that opening a row on one side does not move the other. */}

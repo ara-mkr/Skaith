@@ -115,14 +115,14 @@ function Frame({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-0 flex-1 print:block">
           <Sidebar key={`side ${veiled}`} data={data} small={small} onBar={onBar} />
           <div className="flex min-w-0 flex-1 flex-col print:block">
-            <header onMouseDown={onBar} className={cn("@container/bar flex h-11 shrink-0 items-center gap-3 border-b border-line bg-panel pr-3 pl-2 print:hidden", small && "window-toolbar")}>
+            <header onMouseDown={onBar} className={cn("@container/bar flex h-11 shrink-0 items-center gap-3 border-b border-line bg-ground pr-3 pl-2 print:hidden", small && "window-toolbar")}>
               <button type="button" onClick={() => run("sidebar")} aria-label={small ? "Show the sidebar" : "Hide the sidebar"} title={`${small ? "Show" : "Hide"} the sidebar  ${mod}\\`} className={tool}>
                 <PanelLeft className="size-4" aria-hidden />
               </button>
               <div ref={setToolbar} className="flex min-w-0 flex-1 items-center gap-4 @max-[860px]/bar:gap-3" />
-              <div className="flex shrink-0 items-center gap-2 border-l border-line pl-3">
-                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-semibold @min-[1120px]/bar:inline">{money(data.equity)}</span>}
-                <span className={cn("rounded-full px-2 text-meta leading-5 font-medium", live ? "bg-warn/15 text-warn" : "bg-raised text-soft")}>{live ? "Real money" : "Paper"}</span>
+              <div className="flex shrink-0 items-center gap-2 pl-3">
+                {data && data.spaces > 0 && path !== "/" && <span className="hidden font-medium @min-[1120px]/bar:inline">{money(data.equity)}</span>}
+                <span className={cn("text-meta", live ? "font-medium text-warn" : "text-muted")}>{live ? "Real money" : "Paper"}</span>
                 <button
                   type="button"
                   onClick={() => run("palette")}
@@ -138,7 +138,7 @@ function Frame({ children }: { children: React.ReactNode }) {
                   {!!data?.unread && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-warn" />}
                 </button>
                 <Button small look={data?.halted ? "destroy" : "danger"} onClick={() => run("stop")} title={`Stop all trading…  ⇧${mod}.`}>
-                  <OctagonX className="size-4" aria-hidden />
+                  <OctagonX className={cn("size-4", !data?.halted && "text-down")} aria-hidden />
                   {data?.halted ? "Stopped" : "Stop"}
                   {!data?.halted && <span className="-ml-1 hidden @min-[1120px]/bar:inline">trading</span>}
                 </Button>

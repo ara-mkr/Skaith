@@ -22,7 +22,7 @@ export function ErrorNote({ children, retry }: { children: ReactNode; retry?: ()
 export function Empty({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
     <div className="py-6">
-      <p className="type-wide text-section font-semibold">{title}</p>
+      <p className="text-section font-medium">{title}</p>
       <p className="mt-1 max-w-[60ch] text-soft">{children}</p>
       {action && <div className="mt-4 flex gap-2">{action}</div>}
     </div>
@@ -78,7 +78,7 @@ export function JobBar({ job, onCancel }: { job: Job; onCancel?: () => void }) {
     <div role="status" className="rounded-md border border-line bg-panel px-4 py-3">
       <div className="flex items-center justify-between gap-4">
         <span className="truncate">
-          <span className="font-semibold">{job.title}</span>
+          <span className="font-medium">{job.title}</span>
           <span className="ml-3 text-soft">{job.message}</span>
         </span>
         <span className="flex items-center gap-3 text-muted">
@@ -92,7 +92,7 @@ export function JobBar({ job, onCancel }: { job: Job; onCancel?: () => void }) {
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
         <div
-          className="h-full bg-brand transition-[width] duration-300"
+          className="h-full bg-soft transition-[width] duration-300"
           style={{ width: `${Math.max(2, job.progress * 100)}%` }}
         />
       </div>

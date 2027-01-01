@@ -357,7 +357,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       layout: {
         background: { type: ColorType.Solid, color: c.ground },
         textColor: c.soft,
-        fontFamily: "Archivo, system-ui, sans-serif",
+        fontFamily: "-apple-system, system-ui, sans-serif",
         fontSize: 11,
         panes: { separatorColor: c.line, separatorHoverColor: c.lineStrong },
       },
@@ -728,7 +728,7 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
       {/* Floating OHLCV Legend */}
       <div className={cn("pointer-events-none absolute top-2 z-10 flex flex-col gap-0.5", compareBars.length ? "left-20 max-w-[calc(100%-154px)]" : "left-3 max-w-[calc(100%-86px)]")}>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <span className="text-section font-semibold text-ink">{symbol}</span>
+          <span className="text-section font-medium text-ink">{symbol}</span>
           <span className="text-meta text-muted">{timeframe}</span>
           {activeBar && (
             <div className="flex flex-wrap items-baseline gap-x-2 text-meta tabular-nums">

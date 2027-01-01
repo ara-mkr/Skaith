@@ -29,11 +29,51 @@ interface TimeChartProps {
   cursor?: [number | null, (at: number | null) => void];
   /** Leaves out the dates, for a chart with another right below it on the same axis. */
   noDates?: boolean;
-  /** Names each line at its end instead of in a legend. For a screen that shows the values itself. */
+  /** A legend of names alone, for a screen that shows the values itself. */
   names?: boolean;
 }
 
 const PAD = { top: 14, right: 12, bottom: 26, left: 62 };
+/** The line chart keeps its scale on the right, next to the newest value, as price charts do. */
+const SCALE = 64;
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+const STEPS = [15 * MINUTE, 30 * MINUTE, 60 * MINUTE, 180 * MINUTE, 360 * MINUTE, 720 * MINUTE, DAY, 2 * DAY, 7 * DAY, 14 * DAY];
+const MONTH_STEPS = [1, 2, 3, 6, 12, 24, 60, 120];
+
+/** Round moments in the viewer's own time, at most `count` of them, each with a short label. */
+function timeTicks(from: number, to: number, count: number): { at: number; label: string }[] {
+  if (!(to > from) || count < 1) return [];
+  const say = (at: number, o: Intl.DateTimeFormatOptions) => new Date(at).toLocaleString("en-GB", o);
+  const out: { at: number; label: string }[] = [];
+  const step = STEPS.find((s) => (to - from) / s <= count);
+  if (step) {
+    // Whole days from local midnight, so a tick is the start of a day and not some hour of it.
+    const first = new Date(from);
+    first.setHours(0, 0, 0, 0);
+    for (let i = 0; ; i++) {
+      const d = new Date(first);
+      if (step >= DAY) d.setDate(d.getDate() + (i * step) / DAY);
+      else d.setTime(first.getTime() + i * step);
+      const at = d.getTime();
+      if (at > to) break;
+      if (at < from) continue;
+      const midnight = d.getHours() === 0 && d.getMinutes() === 0;
+      out.push({ at, label: midnight ? say(at, { day: "numeric", month: "short" }) : say(at, { hour: "2-digit", minute: "2-digit" }) });
+    }
+    return out;
+  }
+  const months = MONTH_STEPS.find((m) => (to - from) / (m * 30.4 * DAY) <= count) ?? 240;
+  const d = new Date(from);
+  const index = Math.ceil((d.getFullYear() * 12 + d.getMonth()) / months) * months;
+  for (let m = index; ; m += months) {
+    const at = new Date(Math.floor(m / 12), m % 12, 1).getTime();
+    if (at > to) break;
+    if (at >= from) out.push({ at, label: m % 12 === 0 || months >= 12 ? String(Math.floor(m / 12)) : say(at, { month: "short" }) });
+  }
+  return out;
+}
 
 function niceTicks(lo: number, hi: number, count: number): number[] {
   if (!(hi > lo)) return [lo];
@@ -78,8 +118,7 @@ export function TimeChart({
   const bottom = noDates ? 6 : PAD.bottom;
   const clip = useId();
   const n = times.length;
-  const right = names ? Math.max(...series.map((s) => s.label.length)) * 6.5 + 14 : PAD.right;
-  const plotW = Math.max(0, width - PAD.left - right);
+  const plotW = Math.max(0, width - SCALE);
   const dataW = plotW * (1 - (sealed?.share ?? 0));
   const plotH = Math.max(0, height - PAD.top - bottom);
 
@@ -116,35 +155,60 @@ export function TimeChart({
     const t = useLog ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo);
     return PAD.top + plotH * (1 - t);
   };
-  const x = (i: number) => PAD.left + (n > 1 ? (i / (n - 1)) * dataW : dataW / 2);
+  const stamps = useMemo(() => times.map((t) => Date.parse(t)), [times]);
+  const from = stamps[0] ?? 0;
+  const span = (stamps[n - 1] ?? 0) - from;
+  // Placed by time, so a day the app was closed takes up a day and not one step.
+  const x = (i: number) => (span > 0 ? ((stamps[i] - from) / span) * dataW : dataW / 2);
   const path = (values: number[]) =>
     values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  // Stretches with no readings, such as days the app was closed. The line there is a guess, so it is drawn as one.
+  const gaps = useMemo(() => {
+    const steps = stamps.slice(1).map((s, i) => s - stamps[i]);
+    const usual = [...steps].sort((a, b) => a - b)[steps.length >> 1] ?? 0;
+    return steps.map((s) => s > Math.max(26 * 60 * MINUTE, usual * 8));
+  }, [stamps]);
+  const gappy = gaps.some(Boolean);
+  const solid = (values: number[]) =>
+    gappy ? values.map((v, i) => `${i && !gaps[i - 1] ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("") : path(values);
+  const guessed = (values: number[]) =>
+    gaps.map((g, i) => (g ? `M${x(i).toFixed(1)},${y(values[i]).toFixed(1)}L${x(i + 1).toFixed(1)},${y(values[i + 1]).toFixed(1)}` : "")).join("");
 
-  // Names stay a line apart when the lines end close together.
-  const ends = names && n ? series.map((s) => ({ s, y: y(s.values[n - 1]) })).sort((a, b) => a.y - b.y) : [];
-  ends.forEach((e, i) => i > 0 && e.y - ends[i - 1].y < 15 && (e.y = ends[i - 1].y + 15));
+  // The newest value of each line, as a tag on the scale. Tags that would overlap are moved a line apart.
+  const tags = n && !sealed ? series.map((s) => ({ s, v: s.values[n - 1], y: y(s.values[n - 1]) })).sort((a, b) => a.y - b.y) : [];
+  tags.forEach((e, i) => i > 0 && e.y - tags[i - 1].y < 18 && (e.y = tags[i - 1].y + 18));
+  const dates = noDates ? [] : timeTicks(from, from + span, Math.max(2, Math.floor(dataW / 90)));
 
-  const labelEvery = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(dataW / 130))));
   const at = hover ?? n - 1;
 
   function move(clientX: number, rect: DOMRect) {
-    const i = Math.round(((clientX - rect.left - PAD.left) / Math.max(dataW, 1)) * (n - 1));
-    setHover(i < 0 || i > n - 1 + n * 0.02 ? null : Math.min(i, n - 1));
+    const px = clientX - rect.left;
+    if (px < 0 || px > dataW + 8) return setHover(null);
+    // The nearest reading to the pointer.
+    const want = from + (px / Math.max(dataW, 1)) * span;
+    let lo = 0;
+    let hi = n - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (stamps[mid] < want) lo = mid;
+      else hi = mid;
+    }
+    setHover(want - stamps[lo] < stamps[hi] - want ? lo : hi);
   }
 
   return (
     <figure className={tall === "fill" ? "flex min-h-0 flex-1 flex-col" : undefined}>
-      <figcaption className={names ? "sr-only" : "mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body"}>
+      <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
         <span className="flex flex-wrap gap-x-5">
           {series.map((s) => (
             <span key={s.key} className="inline-flex items-baseline gap-2 text-soft">
               <span aria-hidden className="h-[3px] w-4 self-center rounded-full" style={{ background: s.color }} />
               {s.label}
-              <span className="min-w-14 font-semibold text-ink">{n ? format(s.values[at]) : ""}</span>
+              {!names && <span className="min-w-14 font-medium text-ink">{n ? format(s.values[at]) : ""}</span>}
             </span>
           ))}
         </span>
-        <span className="text-muted">{n ? timeLabel(times[at]) : ""}</span>
+        {!names && <span className="text-muted">{n ? timeLabel(times[at]) : ""}</span>}
       </figcaption>
       <div ref={ref} className={cn("relative", tall === "fill" && "min-h-0 flex-1 overflow-hidden")} style={tall === "fill" ? undefined : { height }}>
         {width > 0 && height > 0 && n > 0 && (
@@ -167,24 +231,27 @@ export function TimeChart({
           >
             <defs>
               <clipPath id={clip}>
-                <rect x={PAD.left} y={0} width={dataW} height={height - bottom} />
+                <rect x={0} y={0} width={dataW} height={height - bottom} />
               </clipPath>
             </defs>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={PAD.left} x2={PAD.left + dataW} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
-                <text x={PAD.left - 10} y={y(t) + 4} textAnchor="end" fontSize={11} fill="var(--muted)">
-                  {format(t)}
-                </text>
+                <line x1={0} x2={dataW} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
+                {!tags.some((e) => Math.abs(e.y - y(t)) < 15) && (
+                  <text x={plotW + 8} y={y(t) + 4} fontSize={11} fill="var(--muted)">
+                    {format(t)}
+                  </text>
+                )}
               </g>
             ))}
-            {times.map((t, i) =>
-              !noDates && i % labelEvery === 0 && x(i) < PAD.left + dataW - 40 ? (
-                <text key={t + i} x={x(i)} y={height - 8} textAnchor={i ? "middle" : "start"} fontSize={11} fill="var(--muted)">
-                  {Date.parse(times[n - 1]) - Date.parse(times[0]) > 3 * 365 * 864e5 ? t.slice(0, 4) : timeLabel(t).replace(/ \d{4}$/, "")}
+            {dates.map(({ at: when, label }) => {
+              const px = ((when - from) / span) * dataW;
+              return px > 14 && px < dataW - 14 ? (
+                <text key={when} x={px} y={height - 8} textAnchor="middle" fontSize={11} fill="var(--muted)">
+                  {label}
                 </text>
-              ) : null,
-            )}
+              ) : null;
+            })}
             {marks.map((m) => {
               const i = times.findIndex((t) => t >= m.at.slice(0, 10));
               return i > 0 ? (
@@ -206,20 +273,24 @@ export function TimeChart({
                       opacity={0.12}
                     />
                   )}
-                  <path d={path(s.values)} fill="none" stroke={s.color} strokeWidth={s.fill || s === series[0] ? 2 : 1.5} strokeLinejoin="round" />
+                  <path d={solid(s.values)} fill="none" stroke={s.color} strokeWidth={1.5} strokeLinejoin="round" />
+                  {gappy && <path d={guessed(s.values)} fill="none" stroke={s.color} strokeWidth={1} strokeDasharray="2 4" opacity={0.6} />}
                 </g>
               ))}
             </g>
-            {ends.map(({ s, y: at }) => (
-              <text key={s.key} x={PAD.left + dataW + 8} y={at + 4} fontSize={12} fontWeight={500} fill={s.color}>
-                {s.label}
-              </text>
+            {tags.map(({ s, v, y: at }) => (
+              <g key={s.key}>
+                <rect x={plotW + 4} y={at - 8} width={SCALE - 4} height={16} rx={2} fill={s === series[0] ? s.color : "var(--raised)"} />
+                <text x={plotW + 8} y={at + 4} fontSize={11} fontWeight={500} fill={s === series[0] ? "var(--ground)" : "var(--soft)"}>
+                  {format(v)}
+                </text>
+              </g>
             ))}
             {hover !== null && (
               <g pointerEvents="none">
-                <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--soft)" strokeWidth={1} />
+                <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + plotH} stroke="var(--muted)" strokeWidth={1} strokeDasharray="3 3" />
                 {series.map((s) => (
-                  <circle key={s.key} cx={x(hover)} cy={y(s.values[hover])} r={4} fill={s.color} stroke="var(--ground)" strokeWidth={2} />
+                  <circle key={s.key} cx={x(hover)} cy={y(s.values[hover])} r={3} fill={s.color} stroke="var(--ground)" strokeWidth={2} />
                 ))}
               </g>
             )}
@@ -228,7 +299,7 @@ export function TimeChart({
         {sealed && width > 0 && (
           <div
             className="seal-hatch absolute flex items-center justify-center border-l-2 border-seal"
-            style={{ left: PAD.left + dataW, width: plotW - dataW, top: PAD.top, height: plotH }}
+            style={{ left: dataW, width: plotW - dataW, top: PAD.top, height: plotH }}
           >
             {sealed.content}
           </div>
@@ -267,7 +338,7 @@ export function YearBars({
             <span key={n} className="inline-flex items-center gap-2">
               <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: i ? "var(--muted)" : "var(--strategy)" }} />
               {n}
-              {shown && <b className="font-semibold text-ink">{pct(i ? shown.benchmark : shown.strategy)}</b>}
+              {shown && <b className="font-medium text-ink">{pct(i ? shown.benchmark : shown.strategy)}</b>}
             </span>
           ))}
         </span>
@@ -324,7 +395,7 @@ export function MonthGrid({ rows }: { rows: { year: number; month: number; strat
   const scale = Math.max(0.01, ...rows.map((r) => Math.abs(r.strategy)).sort((a, b) => a - b).slice(0, Math.ceil(rows.length * 0.95)).slice(-1));
   return (
     <div className="overflow-x-auto">
-      <table className="type-narrow w-full min-w-[640px] border-separate border-spacing-[2px] text-center text-meta">
+      <table className="w-full min-w-[640px] border-separate border-spacing-[2px] text-center text-meta">
         <thead className="text-muted">
           <tr>
             <th className="w-12 text-left font-medium">Year</th>
@@ -486,17 +557,17 @@ export function FanChart({
       <figcaption className="mb-1 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-body">
         <span className="flex flex-wrap gap-x-5 text-soft">
           <span className="inline-flex items-center gap-2">
-            <span aria-hidden className="h-[3px] w-4 rounded-full bg-strategy" /> Middle <b className="font-semibold text-ink">{format(f.p50 * start)}</b>
+            <span aria-hidden className="h-[3px] w-4 rounded-full bg-strategy" /> Middle <b className="font-medium text-ink">{format(f.p50 * start)}</b>
           </span>
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="h-3 w-4 rounded-[2px] bg-strategy/40" /> Half end between{" "}
-            <b className="font-semibold text-ink">
+            <b className="font-medium text-ink">
               {format(f.p25 * start)} and {format(f.p75 * start)}
             </b>
           </span>
           <span className="inline-flex items-center gap-2">
             <span aria-hidden className="h-3 w-4 rounded-[2px] bg-strategy/15" /> Nine in ten between{" "}
-            <b className="font-semibold text-ink">
+            <b className="font-medium text-ink">
               {format(f.p05 * start)} and {format(f.p95 * start)}
             </b>
           </span>

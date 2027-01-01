@@ -199,7 +199,7 @@ export function TradeTabs({
                   {account.positions.map((p) => (
                     <tr key={p.symbol} className={table.row}>
                       <td>
-                        <button type="button" className="font-semibold hover:underline" onClick={() => onShow(p.symbol)}>
+                        <button type="button" className="font-medium hover:underline" onClick={() => onShow(p.symbol)}>
                           {p.symbol}
                         </button>
                       </td>
@@ -244,7 +244,7 @@ export function TradeTabs({
                 {account.trades.map((t) => (
                   <tr key={t.closed_at + t.symbol} className={table.row}>
                     <td className="whitespace-nowrap">{moment(t.closed_at)}</td>
-                    <td className="font-semibold">{t.symbol}</td>
+                    <td className="font-medium">{t.symbol}</td>
                     <td>{quantity(t.quantity)}</td>
                     <td>{price(t.entry)}</td>
                     <td>{price(t.exit)}</td>

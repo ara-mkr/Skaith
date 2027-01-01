@@ -22,7 +22,7 @@ export function Changes({ data }: { data: Overview | null }) {
   return (
     <aside aria-label="What changed" className="dialog-in fixed bottom-10 left-4 z-40 w-96 max-w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-overlay p-4 shadow-[0_8px_24px_rgb(0_0_0/0.45)] print:hidden">
       <div className="flex items-start justify-between gap-4">
-        <h2 className="font-semibold">What changed in {version}</h2>
+        <h2 className="font-medium">What changed in {version}</h2>
         <button type="button" aria-label="Dismiss" onClick={() => setSeen(version)} className="text-muted hover:text-ink">
           <X className="size-4" />
         </button>

@@ -38,7 +38,7 @@ export function StrategyTable({
       id: "name",
       label: "Strategy",
       by: (s) => s.spec.name,
-      look: "font-semibold whitespace-nowrap",
+      look: "font-medium whitespace-nowrap",
       cell: (s) => (
         <button
           type="button"
@@ -56,7 +56,7 @@ export function StrategyTable({
     },
     { id: "idea", label: "Idea", className: cn(wide, "w-full"), look: "max-w-0 truncate text-soft", cell: (s) => s.spec.thesis },
     { id: "evidence", label: "Evidence", by: (s) => (s.latest_run ? gradeRank(s.latest_run.grade) : null), cell: (s) => <GradeMark grade={s.latest_run?.grade ?? ""} /> },
-    { id: "sharpe", label: "Sharpe", number: true, by: (s) => s.latest_run?.sharpe ?? null, look: "font-semibold", cell: (s) => s.latest_run && ratio(s.latest_run.sharpe) },
+    { id: "sharpe", label: "Sharpe", number: true, by: (s) => s.latest_run?.sharpe ?? null, look: "font-medium", cell: (s) => s.latest_run && ratio(s.latest_run.sharpe) },
     { id: "return", label: "A year", title: "Return a year", number: true, by: (s) => s.latest_run?.cagr ?? null, cell: (s) => s.latest_run && pct(s.latest_run.cagr) },
     { id: "fall", label: "Worst fall", number: true, by: (s) => s.latest_run?.max_drawdown ?? null, cell: (s) => s.latest_run && pct(s.latest_run.max_drawdown, 0) },
     { id: "sealed", label: "Latest data", className: mid, look: "whitespace-nowrap", cell: (s) => s.latest_run && <Sealed holdout={s.latest_run.holdout} /> },

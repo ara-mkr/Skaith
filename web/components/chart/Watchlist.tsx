@@ -45,8 +45,9 @@ export function Watchlist({ watch, current, onPick }: { watch: Loaded<{ items: W
           <ErrorNote retry={watch.reload}>{watch.error}</ErrorNote>
         </div>
       )}
-      <table className="type-narrow w-full text-left leading-[18px]">
-        <thead className="text-meta text-muted select-none [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7 [&_th]:bg-panel [&_th]:px-2 [&_th]:font-medium [&_th]:shadow-[inset_0_-1px_0_var(--line)] [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+      <div className="@container">
+      <table className="w-full text-left leading-[18px]">
+        <thead className="text-meta text-muted select-none [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7 [&_th]:bg-ground [&_th]:px-2 [&_th]:font-medium [&_th]:shadow-[inset_0_-1px_0_var(--line)] [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
           <SortHead columns={COLUMNS} sort={sort} />
         </thead>
         <tbody className="[&_td]:h-8 [&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4">
@@ -96,7 +97,7 @@ export function Watchlist({ watch, current, onPick }: { watch: Loaded<{ items: W
                 dragged && over === w.symbol && dragged !== w.symbol && "outline outline-1 -outline-offset-1 outline-ink",
               )}
             >
-              <td className="font-semibold whitespace-nowrap">
+              <td className="font-medium whitespace-nowrap">
                 <button
                   type="button"
                   aria-current={w.symbol === current || undefined}
@@ -111,8 +112,9 @@ export function Watchlist({ watch, current, onPick }: { watch: Loaded<{ items: W
                   {w.symbol}
                 </button>
               </td>
-              <td className="max-w-0 truncate text-muted" title={w.name}>
-                {w.name}
+              {/* Next to the symbol only once the pane is wide enough to read it. */}
+              <td className="w-full max-w-0 truncate text-muted" title={w.name}>
+                <span className="hidden @min-[380px]:inline">{w.name}</span>
               </td>
               {w.available && w.last !== undefined ? (
                 <>
@@ -130,6 +132,7 @@ export function Watchlist({ watch, current, onPick }: { watch: Loaded<{ items: W
           ))}
         </tbody>
       </table>
+      </div>
     </>
   );
 }

@@ -24,7 +24,7 @@ export function StatRows({ mine, other, benchmark }: { mine: Stats; other: Stats
     ["Years below peak", years(mine.longest_drawdown_days).toFixed(1), years(other.longest_drawdown_days).toFixed(1), signed(ratio(under, 1), Number(under.toFixed(1)))],
   ];
   return (
-    <table className="type-narrow w-full text-body leading-[18px]">
+    <table className="w-full text-body leading-[18px]">
       <thead className="text-meta text-muted">
         <tr>
           <th className="pb-1 text-left font-medium">
@@ -41,7 +41,7 @@ export function StatRows({ mine, other, benchmark }: { mine: Stats; other: Stats
         {rows.map(([label, a, b, gap]) => (
           <tr key={label} className="border-t border-line">
             <td className="py-1.5 text-soft">{label}</td>
-            <td className="py-1.5 pl-2 text-right font-semibold">{a}</td>
+            <td className="py-1.5 pl-2 text-right font-medium">{a}</td>
             <td className="py-1.5 pl-2 text-right text-soft">{b}</td>
             <td className="py-1.5 pl-2 text-right">{gap}</td>
           </tr>

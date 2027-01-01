@@ -170,7 +170,7 @@ export default function ActivityPage() {
                 <Fragment key={`${id} ${i}`}>
                   {(i === 0 || dayOf(shown[i - 1].raw.timestamp) !== here) && (
                     <tr className="border-b border-line">
-                      <th colSpan={7} scope="colgroup" className="px-6 pt-4 pb-1 text-left text-meta font-semibold text-soft">
+                      <th colSpan={7} scope="colgroup" className="px-6 pt-4 pb-1 text-left text-meta font-medium text-soft">
                         {here}
                       </th>
                     </tr>
@@ -188,7 +188,7 @@ export default function ActivityPage() {
                         {timeOf(at)}
                       </button>
                     </td>
-                    <td className={cn("font-semibold whitespace-nowrap", row.mark === "warn" && "text-warn", row.mark === "down" && "text-down")}>
+                    <td className={cn("font-medium whitespace-nowrap", row.mark === "warn" && "text-warn", row.mark === "down" && "text-down")}>
                       {row.event}
                       {row.approvedAt && (
                         <span title={`Passed the risk check at ${timeOf(row.approvedAt)}`}>

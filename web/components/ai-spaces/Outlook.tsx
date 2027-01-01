@@ -30,7 +30,7 @@ export function Outlook({ cycle, space }: { cycle: Cycle; space: AiSpace }) {
         {facts.map((f) => (
           <div key={f.label}>
             <dt className="text-body text-muted">{f.label}</dt>
-            <dd className="type-wide mt-1 text-section font-semibold">{f.value}</dd>
+            <dd className="mt-1 text-section font-medium">{f.value}</dd>
           </div>
         ))}
       </dl>

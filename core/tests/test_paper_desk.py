@@ -271,7 +271,7 @@ def test_missed_sessions_are_reported_and_not_backdated(world: World) -> None:
     world.fetch = _extended(5)
     world.tick(MONDAY + timedelta(days=5))
     space = world.desk.get(sid)
-    assert any("app was off" in e.text for e in space.events)
+    assert any("Skaith was closed for" in e.text for e in space.events)
     assert all(f.filled_at >= MONDAY for f in space.fills)
 
 

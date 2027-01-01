@@ -1,25 +1,26 @@
 @import "tailwindcss";
 
-/* The tokens in docs/UI_UX_PLAN.md section 3. Green means gain or go, red means loss or destroy. */
+/* The tokens in docs/UI_UX_PLAN.md section 3. Green and red are for money, and red for harm. Everything else is grey. */
 :root {
   color-scheme: dark;
-  --sidebar: #080a09;
-  --ground: #0b0e0d;
-  --panel: #111514;
-  --raised: #171c1a;
-  --overlay: #1c2220;
-  --line: #1f2623;
-  --line-strong: #313b37;
-  --ink: #e8ecea;
-  --soft: #aab3ae;
-  --muted: #838d88;
+  --sidebar: #0c0c0d;
+  --ground: #111113;
+  --panel: #151517;
+  --raised: #1e1e21;
+  --overlay: #1c1c1f;
+  --line: #222225;
+  --line-strong: #38383d;
+  --ink: #ededef;
+  --soft: #aeaeb5;
+  --muted: #85858d;
   --brand: #12b374;
   --on-brand: #03140d;
-  --down: #f0716c;
-  --warn: #e3a54a;
-  --seal: #d9b45b;
+  --down: #f2555f;
+  --warn: #dd9d45;
+  --seal: #a8a29a;
   --series-1: #6aa5d8;
   --series-2: #9887ef;
+  --focus: #7f9cf5;
   --up: var(--brand);
   --strategy: var(--ink);
   /* Height of a table row. */
@@ -39,7 +40,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", sans-serif;
   --color-sidebar: var(--sidebar);
   --color-ground: var(--ground);
   --color-panel: var(--panel);
@@ -72,12 +73,12 @@
   --text-section--line-height: 20px;
   --text-figure: 24px;
   --text-figure--line-height: 28px;
-  --text-hero: 40px;
-  --text-hero--line-height: 44px;
+  --text-hero: 32px;
+  --text-hero--line-height: 40px;
 }
 
 ::selection {
-  background: #08704c;
+  background: #3b4a78;
   color: #fff;
 }
 
@@ -97,17 +98,8 @@ body {
   overscroll-behavior: none;
 }
 
-/* One variable family: wide for headings, narrow for dense tables. */
-.type-wide {
-  font-stretch: 112%;
-  letter-spacing: -0.01em;
-}
-.type-narrow {
-  font-stretch: 88%;
-}
-
 :is(a, button, input, select, textarea, summary, svg, [tabindex]):focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 /* The page itself takes the focus after a dialog or the skip link. A ring around all of it says nothing. */
