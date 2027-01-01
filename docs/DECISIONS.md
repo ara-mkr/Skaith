@@ -448,3 +448,9 @@
   picked the last. The sidebar is gone, the chart is the home screen, and the account sits in tabs under it. Slate greys replace the neutral ones
   from earlier the same day, with a brighter green and red for prices only.
 - Candles are filled now. People who cannot tell red from green have the blue and orange palette in Settings, and every change keeps its sign.
+
+## 2026-12-31 — Nothing is taken from other bots' strategies
+- **Question:** the owner asked to look at other open-source bots and reuse what works.
+- **Result:** 17 fixed rules from three projects with licences that allow it, on nine funds and two coins. None grew more than holding and none had an
+  edge that passes a bar fixed beforehand (`studies/open_bots/README.md`). The other projects are tools, or ask a language model, which was tested before.
+- So no code or rule is copied.
