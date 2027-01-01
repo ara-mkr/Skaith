@@ -419,3 +419,25 @@
 - **Keys stay:** they work without Alpaca's review, and Alpaca's prices and news still use them.
 - **No deposits in the app.** Settings links to Alpaca. Taking money for others would make Skaith a money business, and a trading app that cannot move
   money out is much safer to connect.
+
+## 2026-12-31 — Neutral greys and the system's own typeface
+- **Problem:** The app still read as generated after its redesign. Measured against 52 products (`docs/UI_STUDY.md`), three things stood out: greys
+  tinted green under a green brand, one typeface stretched to three widths, and heavier type than any trading screen uses.
+- **Fix:** Neutral greys, the system typeface at one width, weights 400 and 500 only, an ink primary button, and green kept for money. The website
+  keeps Archivo and its green button. `docs/UI_UX_PLAN.md` section 3 holds the new values.
+
+## 2026-12-31 — A phone page with its own server
+- **Problem:** The person wants to see how things go on a phone, and the engine's API can trade, sell and hold keys.
+- **Fix:** The API stays on 127.0.0.1. A second server (`core/helix/phone/`, port 47616) has three GET routes and nothing that changes anything. It is off
+  until switched on in Settings. Figures need a 192-bit secret that sits after `#` in the link, so it is never in a request line or a log. Wrong tries are
+  limited to 20 a minute for each address, without locking out the owner.
+- **Known limit:** It is plain HTTP, so someone on the same Wi-Fi could read the figures or the secret in transit. All they gain is a look. Use a
+  private network such as Tailscale on Wi-Fi that others share, and away from home.
+- A live test is summed up by the average of its accounts against SPY, never by its best one.
+
+## 2026-12-31 — Running day and night belongs to macOS
+- **Problem:** All live paper tests stopped twice: when the Mac restarted on 25 December, and on 31 December at 16:20 when the chat session that had
+  started them ended. `nohup` did not survive that.
+- **Fix:** `helix always-on` writes a launchd agent that starts at sign-in and again after any end, with `caffeinate` against idle sleep. It forces
+  `HELIX_MODE=paper`. `trials/forward.sh keep` does the same for a live test, with the models it was started with.
+- **Known limit:** A closed lid still puts the Mac to sleep. A computer that is always on is the only full answer (`docs/RUNBOOK.md`, VPS).

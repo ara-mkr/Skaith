@@ -112,7 +112,7 @@ def read_test(home: Path, now: datetime) -> dict[str, Any] | None:
         for name, row in latest.items()
     ]
     return {
-        "name": home.name.removeprefix("skaith-forward-trial").strip("-") or "first",
+        "name": home.name.removeprefix("skaith-forward-trial").strip("-") or "first test",
         "running": now - beat < SILENT,
         "seen": beat.isoformat(),
         "rows": sorted(rows, key=lambda r: -float(str(r["total"]))),

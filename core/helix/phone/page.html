@@ -98,9 +98,15 @@ function chart() {
   const t = all.map((p) => Date.parse(p[0])), a = t[0], b = t[t.length - 1];
   const every = all.flatMap((p) => [p[1], p[2]]), lo = Math.min(...every), hi = Math.max(...every);
   const x = (i) => ((t[i] - a) / (b - a || 1)) * w, y = (v) => 8 + (1 - (v - lo) / (hi - lo || 1)) * (h - 16);
-  const line = (k) => all.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(p[k]).toFixed(1)).join("");
+  // Days without readings are dotted: the line there is a guess.
+  const steps = t.slice(1).map((v, i) => v - t[i]), usual = [...steps].sort((p, q) => p - q)[steps.length >> 1];
+  const gap = steps.map((s) => s > Math.max(26 * 36e5, usual * 8));
+  const spot = (i, k) => x(i).toFixed(1) + "," + y(all[i][k]).toFixed(1);
+  const line = (k) => all.map((_, i) => (i && !gap[i - 1] ? "L" : "M") + spot(i, k)).join("");
+  const guess = (k) => gap.map((g, i) => (g ? `M${spot(i, k)}L${spot(i + 1, k)}` : "")).join("");
   svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
   svg.append(draw("path", { d: line(2), fill: "none", stroke: "var(--muted)", "stroke-width": 1, opacity: 0.7 }), draw("path", { d: line(1), fill: "none", stroke: "var(--ink)", "stroke-width": 1.75, "stroke-linejoin": "round" }));
+  if (gap.includes(true)) for (const [k, c] of [[2, "var(--muted)"], [1, "var(--ink)"]]) svg.append(draw("path", { d: guess(k), fill: "none", stroke: c, "stroke-width": 1, "stroke-dasharray": "2 4", opacity: 0.6 }));
   if (at !== null) {
     let i = 0;
     while (i < t.length - 1 && x(i + 1) <= at) i++;
@@ -134,9 +140,10 @@ function show() {
   chart();
   section("spaces", "Spaces", "Today", data.spaces.length && el("ul", "", ...data.spaces.map((s) =>
     row(s.name, `${STATE[s.state] || "Closed"}, ${pct(s.total)} since start`, dollars(s.value), el("small", tone(s.day), pct(s.day))))));
-  section("tests", "Live paper tests", "Best against SPY", data.tests.length && el("div", "", ...data.tests.map((t) => {
-    const spy = t.rows.find((r) => r.name === "hold-spy"), best = t.rows.find((r) => !r.holds);
-    const gap = best && spy ? best.total - spy.total : null;
+  section("tests", "Live paper tests", "Average against SPY", data.tests.length && el("div", "", ...data.tests.map((t) => {
+    // The average, never the best: picking a winner afterwards makes luck look like skill.
+    const spy = t.rows.find((r) => r.name === "hold-spy"), ours = t.rows.filter((r) => !r.holds);
+    const gap = ours.length && spy ? ours.reduce((sum, r) => sum + r.total, 0) / ours.length - spy.total : null;
     const d = el("details", "", el("summary", "", el("span", "", name(t.name), el("small", t.running ? "" : "warn", t.running ? `Running, ${t.rows.length} accounts` : `Stopped ${span(Date.now() - Date.parse(t.seen))} ago`)), el("span", gap === null ? "muted" : tone(gap), gap === null ? "No SPY account" : pct(gap))),
       el("ul", "", ...t.rows.map((r) => row(name(r.name), "", el("span", tone(r.total), pct(r.total)), null, r.holds ? "thin muted" : "thin"))));
     d.open = open.has(t.name);

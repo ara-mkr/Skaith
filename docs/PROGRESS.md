@@ -194,3 +194,10 @@ Settings, Broker can sign in at Alpaca and shows what is in the account. See `do
   `-claude` because Claude Code is signed out, and the first test because `qwen3.5:4b` and `qwen3.5:2b` are no longer in Ollama.
 - Nothing restarts a live test after the computer restarts.
 - The arena (`~/skaith-arena`) stopped on 24 December, 12 minutes after it started, for a reason that is not known.
+
+## The look, the phone page and always-on (`ui/quiet-instrument`)
+- Colour and type follow `docs/UI_STUDY.md`; the values are in `docs/UI_UX_PLAN.md` section 3.
+- Settings, Phone switches on a read-only page for a phone. Checked in Chrome at a phone's size, not yet on a real phone.
+- `helix always-on` and `trials/forward.sh keep` hand paper trading to macOS. Checked with a dummy job that was killed and came back. No live test has
+  been handed over yet: that is the user's decision, and the gap since 31 December 16:20 has to be counted in their reviews.
+- On Linux and Windows the phone page works, but always-on is for the Mac only.

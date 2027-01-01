@@ -10,6 +10,7 @@ import { About, Data } from "@/components/settings/Data";
 import { Limits } from "@/components/settings/Limits";
 import { Models } from "@/components/settings/Models";
 import { Notifications } from "@/components/settings/Notifications";
+import { Phone } from "@/components/settings/Phone";
 import { Security } from "@/components/settings/Security";
 import type { Save } from "@/components/settings/save";
 import { useToast } from "@/components/ToastProvider";
@@ -24,6 +25,7 @@ const PANES = [
   { id: "broker", label: "Broker" },
   { id: "limits", label: "Limits" },
   { id: "notifications", label: "Notifications" },
+  { id: "phone", label: "Phone" },
   { id: "appearance", label: "Appearance" },
   { id: "security", label: "Security" },
   { id: "data", label: "Data" },
@@ -84,6 +86,8 @@ function Settings() {
             )}
             {pane === "appearance" ? (
               <Appearance />
+            ) : pane === "phone" ? (
+              <Phone />
             ) : pane === "about" ? (
               <About />
             ) : !data ? (

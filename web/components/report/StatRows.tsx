@@ -31,9 +31,9 @@ export function StatRows({ mine, other, benchmark }: { mine: Stats; other: Stats
             <span className="sr-only">Figure</span>
           </th>
           <th className="pb-1 text-right font-medium">Strategy</th>
-          <th className="pb-1 text-right font-medium">{benchmark}</th>
-          <th className="pb-1 text-right font-medium" title="Strategy minus benchmark. Percentages differ by points.">
-            Difference
+          <th className="max-w-20 truncate pb-1 pl-2 text-right font-medium" title={benchmark}>{benchmark}</th>
+          <th className="pb-1 pl-2 text-right font-medium" title="Strategy minus benchmark. Percentages differ by points.">
+            Gap
           </th>
         </tr>
       </thead>
