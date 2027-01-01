@@ -19,7 +19,8 @@ The owner's idea: a strong model should trade well if it is fast. Written on 1 J
 1. **The start** is the opening of the US market on Monday 4 January 2027. Until then it is a rehearsal, and faults may be repaired. After that nothing is changed.
 2. **The verdict** is given on 2 July 2027, together with the race's. Looks before that are looks.
 3. **Speed pays** if, over calls made while the market is open, fast did better than late on the same call by more than zero on average, with t of 2 or more. Calls of
-   one day count as one observation. Calls made outside market hours are shown apart, since both wait for the opening.
+   one day count as one observation. Calls made outside market hours are left out, since both wait for the opening, and so are calls in the last hour, whose twin
+   has to wait for the next day.
 4. **The lane works** if fast has 100 or more scored calls, an average result above zero after a **further** 0.2% for the wide spreads of small companies, with t of 2.6
    or more by days; its account is ahead of holding SPY; and its average result is better than blind's.
 5. Speed can pay without the lane working. Then it loses more slowly, which is no reason to trade.

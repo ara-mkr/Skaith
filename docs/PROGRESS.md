@@ -216,3 +216,5 @@ turns a shared browser tab into text. `docs/DECISIONS.md` says which sources may
 - The Watcher screen has no link to `/listen` yet. It is reached from Settings.
 - **Running:** five models and a coin race on the same news with simulated money (`trials/watch_race.sh`, rules in `studies/watch_race/README.md`). It counts from
   4 January 2027 and is judged on 2 July 2027. `trials/watch_race.sh status` shows where it stands.
+- **Running:** the fast lane (`trials/fast_lane.sh`, rules in `studies/fast_lane/README.md`). It reads company filings a minute or so after the SEC shows them, and the
+  same calls are made again an hour later, to see whether being quick pays. Same start and same day of judgement as the race.
