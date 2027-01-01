@@ -29,7 +29,7 @@ keep)
     -- "$py" -m trials.watch_race run "$home/data") ;;
 stop)
   (cd "$home/code/core" && .venv/bin/helix always-on remove watch-race) ||
-    { pkill -TERM -P "$(cat "$home/PID")"; echo "stopping"; } ;;
+    { kill "$(cat "$home/PID")" && echo "stopping"; } ;;
 address)
   cd "$home/code" && PYTHONPATH="$home/code" "$py" -m trials.watch_race address "$home/data" ;;
 status)
