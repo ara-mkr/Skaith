@@ -35,7 +35,17 @@ from helix.data.history import (
     normalize_symbol,
 )
 from helix.eye.book import HOME, STOP, Book, Trade
-from helix.eye.models import Call, Clue, Proof, Reading, Sifted, SourceState, State
+from helix.eye.models import (
+    Call,
+    Clue,
+    Guess,
+    Proof,
+    Reading,
+    Sifted,
+    SourceState,
+    Spotted,
+    State,
+)
 from helix.eye.sources import MAX_BYTES, SOURCES, Found, Item, Source, clean
 from helix.fsio import atomic_write_text
 
@@ -302,7 +312,7 @@ class Watcher:
                 [Message("system", rules), Message("user", text)], shape, model=name
             )
             raw = json.JSONDecoder().raw_decode(resp.text[resp.text.index("{") :])[0]
-            answer = shape.model_validate(raw)
+            answer = shape.model_validate(_usable(raw, shape))
         except Exception as exc:
             logger.warning("Watcher could not judge: %s", type(exc).__name__)
             self.problem = "The AI model did not give a usable answer. It is asked again in an hour"
@@ -639,6 +649,20 @@ class Watcher:
         out = c.model_dump(mode="json")
         out["proof"] = [{**p, "source_name": self._name(p["source"])} for p in out["proof"]]
         return out
+
+
+def _usable(raw: dict[str, Any], shape: type[BaseModel]) -> dict[str, list[Any]]:
+    """Each row on its own, with long texts cut. One bad row must not cost the other thirty-nine."""
+    key, row = ("clues", Spotted) if shape is Sifted else ("calls", Guess)
+    longest = {"note": 160, "theme": 40, "pattern": 80, "why": 300}
+    good: list[Any] = []
+    for entry in raw[key]:
+        try:
+            cut = {k: clean(v, longest[k]) if k in longest else v for k, v in entry.items()}
+            good.append(row.model_validate(cut))
+        except (ValidationError, AttributeError, TypeError):
+            continue
+    return {key: good[:40] if shape is Sifted else good[:8]}
 
 
 def _tickers(raw: list[str]) -> list[str]:

@@ -113,3 +113,11 @@ def test_size_is_limited_whatever_the_model_says(tmp_path: Path) -> None:
     assert book.active() <= 0.6 * 10_000 + 1 and len(book.positions) >= 6
     assert book.buy(call.model_copy(update={"symbol": "SPY"}), 1.0, START, trusted=True) is None
     assert Book().equity() == 10_000
+
+
+def test_one_bad_row_does_not_cost_the_rest(tmp_path: Path) -> None:
+    messy = notes({"note": "x" * 500}, {"lean": 9}, {"item": 2, "theme": "y" * 90})
+    w = World(tmp_path, ScriptedModel(messy, says({"days": 99}, {"why": "z" * 900})))
+    w.eye.round(force=True)
+    assert [len(c.note) for c in w.eye.clues] == [160, 7] and len(w.eye.clues[1].theme) == 40
+    assert [len(c.why) for c in w.eye.calls] == [300]
