@@ -205,5 +205,12 @@ Settings, Broker can sign in at Alpaca and shows what is in the account. See `do
   replaced the sidebar, and `⌘\` no longer does anything. The Mac window's buttons now sit over the top bar, which has not been seen in the built app yet.
 
 ## The watcher (`feat/watcher`)
-`core/helix/eye/` reads, judges and scores; `web/app/watcher` shows it. It runs in a thread of its own on the computer that trades. Not yet done: SEC filings,
-job postings, patents, court cases, YouTube titles, and an account that trades on proven sources.
+`core/helix/eye/` reads, judges and scores; `web/app/watcher` shows it. It runs in a thread of its own on the computer that trades. Not yet done: an
+account that trades on proven sources.
+
+## More sources for the watcher (`claude/watcher-more-sources-c4d040`, built on `feat/watcher`)
+`core/helix/eye/more.py` holds them and joins them to the watcher. Settings, News sources has the SEC's contact address and the podcasts switch, and `/listen`
+turns a shared browser tab into text. `docs/DECISIONS.md` says which sources may not be used and why.
+- SEC filings are built on real answers seen in a browser. The engine itself has not asked the SEC yet, because that needs the person's address.
+- Listening to a tab was tested in Chrome with a page that speaks known sentences, not yet with a live stream.
+- The Watcher screen has no link to `/listen` yet. It is reached from Settings.

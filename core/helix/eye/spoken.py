@@ -24,6 +24,7 @@ KEEP = timedelta(days=14)
 MOST = 3000
 _SHORTEST, _LONGEST = 18 * RATE, 28 * RATE  # samples in a piece; the model hears up to 30 seconds
 _HUSH = RATE // 10
+_SCRAP = 4 * RATE  # from less than this the speech model makes up a sentence
 _MARKET = re.compile(
     r"\b(stocks?|shares?|equit(?:y|ies)|earnings|revenues?|margins?|guidance|profits?|sales|"
     r"demand|supply|orders?|tariffs?|inflation|recession|rates?|yields?|bonds?|treasur(?:y|ies)|"
@@ -82,7 +83,7 @@ def pieces_of_sound(blocks: Iterable[Samples]) -> Iterator[tuple[int, Samples]]:
             at = _SHORTEST + int(tail.mean(axis=1).argmin()) * _HUSH + _HUSH // 2
             yield start // RATE, sound[:at]
             kept, have, start = [sound[at:]], have - at, start + at
-    if have:
+    if have >= _SCRAP:
         yield start // RATE, np.concatenate(kept)
 
 

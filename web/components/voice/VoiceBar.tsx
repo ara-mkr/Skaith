@@ -12,7 +12,8 @@ import { VoiceSession, type VoiceView } from "@/lib/voice/session";
 const REST: VoiceView = { mode: "off", live: false, always: false, heard: "", problem: "" };
 const megabytes = (bytes: number) => `${Math.round(bytes / 1e6)} MB`;
 
-function Setup({ state, onClose, reload }: { state: VoiceState; onClose: () => void; reload: () => Promise<void> }) {
+/** Offers the one-time download. The coach, podcasts and listening to a tab all use the same files. */
+export function VoiceSetup({ state, onClose, reload }: { state: VoiceState; onClose: () => void; reload: () => Promise<void> }) {
   const [error, setError] = useState("");
   const busy = state.status === "downloading";
   return (
@@ -157,7 +158,7 @@ export function VoiceBar({ name, ask }: { name: string; ask: (text: string) => P
         {view.problem ? <span className="text-warn">{view.problem}</span> : words}
         {view.heard && mode !== "off" && mode !== "waiting" && <span className="text-soft"> &ldquo;{view.heard}&rdquo;</span>}
       </p>
-      {setup && !ready && <Setup state={state.data} onClose={() => setSetup(false)} reload={state.reload} />}
+      {setup && !ready && <VoiceSetup state={state.data} onClose={() => setSetup(false)} reload={state.reload} />}
     </div>
   );
 }

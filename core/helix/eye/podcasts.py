@@ -40,6 +40,7 @@ MOST_EPISODE = 60 * 60  # seconds of one episode that are listened to
 MOST_DAY = 3 * 60 * 60  # seconds of sound in one day
 MOST_PIECES = 12  # from one episode, or one long talk would drown everything else
 TRIES = 3
+_OLD = re.compile(r"\b(replay|encore|re-?run|re-?release|archives?|best of)\b", re.I)
 _PODCAST = "{https://podcastindex.org/namespace/1.0}"
 
 
@@ -54,7 +55,6 @@ SHOWS: tuple[Show, ...] = (
     Show("morgan_stanley", "Thoughts on the Market, Morgan Stanley",
          "https://rss.art19.com/thoughts-on-the-market"),
     Show("schwab", "Schwab Market Update", "https://feeds.schwab.com/schwabmarketupdate"),
-    Show("jpmorgan", "At Any Rate, J.P. Morgan", "https://atanyrate.podbean.com/feed.xml"),
     Show("trading_nut", "Trading Nut", "https://tradingnut.com/feed/tradingnut/"),
     Show("options_insider", "Options Insider Radio", "https://radionetwork.libsyn.com/rss"),
     Show("macro_voices", "Macro Voices", "https://feed.podbean.com/macrovoices/feed.xml"),
@@ -123,19 +123,38 @@ def _transcript(item: ET.Element) -> str:
 
 
 _CUE = re.compile(r"(?:(\d+):)?(\d{1,2}):(\d{2})[.,]\d+\s*-->")
+_STAMP = re.compile(r"\[(\d+):(\d{2}):(\d{2})\]")
+
+
+def _seconds(m: re.Match[str]) -> int:
+    return int(m[1] or 0) * 3600 + int(m[2]) * 60 + int(m[3])
 
 
 def read_cues(text: str) -> list[tuple[int, str]]:
-    """SRT and WebVTT, joined into pieces as long as the ones heard here."""
-    out: list[tuple[int, str]] = []
-    start, words = 0, ""
+    """SRT and WebVTT, joined into pieces as long as the ones heard here.
+
+    Times written into the words win, because some files have wrong ones around them. A file whose
+    times run backwards is not used at all.
+    """
+    cues: list[tuple[int, str]] = []
+    stamped = bool(_STAMP.search(text))
+    now = 0
     for block in re.split(r"\r?\n\s*\r?\n", text):
         m = _CUE.search(block)
         if m is None:
             continue
         said = clean(block[m.end() :].partition("\n")[2], 900)
-        if not words:
-            start = int(m[1] or 0) * 3600 + int(m[2]) * 60 + int(m[3])
+        if not stamped:
+            now = _seconds(m)
+        elif stamp := _STAMP.search(said):
+            now = _seconds(stamp)
+        cues.append((now, _STAMP.sub("", said).strip()))
+    if [at for at, _ in cues] != sorted(at for at, _ in cues):
+        return []
+    out: list[tuple[int, str]] = []
+    start, words = 0, ""
+    for at, said in cues:
+        start = start if words else at
         words = f"{words} {said}".strip()
         if len(words) >= 350:
             out.append((start, words))
@@ -223,6 +242,7 @@ class Podcasts:
             self.state = State.model_validate_json(self._path.read_text("utf-8"))
         except (OSError, ValidationError):
             self.state = State()
+        self.state.looked_at = None  # what was waiting is not written down, so look again at once
 
     @property
     def possible(self) -> bool:
@@ -275,6 +295,7 @@ class Podcasts:
                 (show, e)
                 for e in episodes
                 if timedelta(0) <= now - e.published <= NEWEST
+                and not _OLD.search(e.title)  # old talk published again is no news
                 and e.id not in self.state.done
                 and self.state.tries.get(e.id, 0) < TRIES
             ][:2]

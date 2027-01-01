@@ -319,6 +319,7 @@ def test_sound_is_cut_where_it_is_quiet_and_none_is_lost() -> None:
     assert sum(len(p) for _, p in parts) == len(talk)
     assert all(len(p) <= 28 * rate for _, p in parts)
     assert [at for at, _ in parts][:2] == [0, 22]
+    assert list(pieces_of_sound([talk[: rate * 3]])) == []  # a scrap would be made into words
 
 
 def test_only_talk_about_markets_is_passed_on(tmp_path: Path) -> None:
@@ -414,7 +415,9 @@ def test_podcasts_are_off_until_switched_on_and_each_is_heard_once(tmp_path: Pat
     s.ready = False
     assert s.pods.tick() is False  # the speech files are not there
     s.ready = True
-    s.feeds["f0"] = rss(("new", NOW), ("ancient", NOW - timedelta(days=5)))
+    s.feeds["f0"] = rss(
+        ("Encore: an old talk", NOW), ("new", NOW), ("ancient", NOW - timedelta(days=5))
+    )
     assert s.pods.tick() is True and s.pods.tick() is False
     assert s.played == ["https://s.example/new.mp3"]
     [first, *_] = s.spoken.rows("podcast")
@@ -426,7 +429,12 @@ def test_podcasts_are_off_until_switched_on_and_each_is_heard_once(tmp_path: Pat
     seen = s.pods.view()["shows"][0]
     assert seen["title"] == "new" and seen["problem"] == "" and s.pods.view()["minutes_today"] == 1
     again = Studio(tmp_path)
+    again.feeds["f0"] = rss(("new", NOW))
     assert again.pods.state.on and again.pods.tick() is False and again.played == []
+    again.feeds["f0"] = rss(("newer", NOW))
+    later = Studio(tmp_path)
+    later.feeds = again.feeds
+    assert later.pods.tick() is True  # a restart does not wait for the next half hour
 
 
 def test_a_broken_show_does_not_stop_the_others_and_is_not_tried_forever(tmp_path: Path) -> None:
@@ -492,6 +500,11 @@ and that is the show
 def test_a_shows_own_transcript_is_used_first(tmp_path: Path) -> None:
     assert read_cues(SRT.decode()) == [(1, "Oil rose 4% overnight and that is the show")]
     assert read_cues("nothing here") == []
+    stamped = (
+        "1\n00:44:00,000 --> 00:45:00,000\n[00:00:05] Oil\n\n2\n00:05:00,000 --> 00:06:00,000\nup"
+    )
+    assert read_cues(stamped) == [(5, "Oil up")]
+    assert read_cues(stamped.replace("[00:00:05] ", "")) == []  # times that run backwards
     long = "\n\n".join(f"{i}\n00:0{i}:00.000 --> 00:0{i}:09.000\n{'word ' * 60}" for i in range(4))
     assert [at for at, _ in read_cues(long)] == [0, 120]
     tag = '<podcast:transcript url="https://t.example/a.srt" type="application/srt"/>'

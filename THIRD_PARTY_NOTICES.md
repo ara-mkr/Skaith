@@ -19,3 +19,4 @@ List every third-party project whose code is copied or adapted here, with its li
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), [ONNX version](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | Apache-2.0 | The spoken voice. Downloaded on first use, not shipped. |
 | [Moonshine base](https://huggingface.co/onnx-community/moonshine-base-ONNX) | MIT | Speech recognition. Downloaded on first use, not shipped. |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | MIT | Runs both voice models; bundled with the desktop app. |
+| [miniaudio for Python](https://github.com/irmen/pyminiaudio) | MIT | Reads the MP3 sound of podcasts; bundled with the desktop app. |
