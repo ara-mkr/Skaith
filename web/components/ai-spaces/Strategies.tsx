@@ -12,7 +12,7 @@ const wide = "hidden @4xl:table-cell";
 /** The strategies it runs now, each with its own share of the money and its own loss limit. */
 export function Strategies({ s }: { s: AiSpace }) {
   const router = useRouter();
-  if (!s.sleeves.length && !s.plan.length) return <p className="px-6 py-4 text-soft">No active strategies. All {money(s.cash)} is in cash.</p>;
+  if (!s.sleeves.length && !s.plan.length) return <p className="px-4 py-4 text-soft">No active strategies. All {money(s.cash)} is in cash.</p>;
   return (
     <table className={table.root}>
       <thead className={table.head}>

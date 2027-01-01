@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "AI trading strategies, tested on real prices.",
     start_url: "/",
     display: "standalone",
-    background_color: "#111113",
-    theme_color: "#111113",
+    background_color: "#0d1117",
+    theme_color: "#0d1117",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: "AI trading strategies, tested on real prices.",
 };
 
-export const viewport: Viewport = { themeColor: "#111113", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#0d1117", colorScheme: "dark" };
 
 /**
  * Runs before anything is drawn. The Mac window has its buttons inside the page, so the page leaves room for them, and

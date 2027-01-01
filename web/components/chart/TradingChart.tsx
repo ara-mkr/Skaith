@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Columns2, Download, Trash2 } from "lucide-react";
+import { Columns2, Download, PanelRight, Trash2 } from "lucide-react";
 import {
   ChartPane,
   type ChartFill,
@@ -14,11 +14,12 @@ import {
 } from "@/components/chart/ChartPane";
 import { SymbolSearch } from "@/components/chart/SymbolSearch";
 import { Watchlist } from "@/components/chart/Watchlist";
+import { DeskPanel } from "@/components/desk/DeskPanel";
 import { Button, Menu, Page, Tabs, buttonClass, showMenu } from "@/components/ui";
 import type { Overview, SpaceDetail, Timeframe, WatchRow } from "@/lib/api";
 import { api } from "@/lib/api";
 import { run } from "@/lib/commands";
-import { cn, price } from "@/lib/format";
+import { cn, pctChange, price, tone } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout } from "@/lib/layout";
 import { typing } from "@/lib/shortcuts";
@@ -54,8 +55,7 @@ interface Pane {
 const newPane = (symbol: string): Pane => ({ symbol, timeframe: "1D", style: "candles", indicators: { ...NONE }, compare: null, levels: [] });
 
 /** Every fill the user's spaces made in one symbol, shaped for chart markers. */
-function useFills(symbol: string): ChartFill[] {
-  const { data } = useApi<Overview>("/overview", 60_000);
+function useFills(symbol: string, data: Overview | null): ChartFill[] {
   const [fills, setFills] = useState<ChartFill[]>([]);
   const ids = useMemo(() => (data?.space_rows ?? []).filter((s) => s.universe.includes(symbol)).map((s) => s.id).join(), [data, symbol]);
   useEffect(() => {
@@ -79,8 +79,8 @@ function useFills(symbol: string): ChartFill[] {
   return fills;
 }
 
-function PaneView({ pane, active, ring, onActivate, onPatch, onMenu, onDrawn, drawing, magnet, log, handle }: { pane: Pane; active: boolean; ring: boolean; onActivate: () => void; onPatch: (p: Partial<Pane>) => void; onMenu: (e: React.MouseEvent<HTMLElement>, price: number | null) => void; onDrawn: () => void; drawing: boolean; magnet: boolean; log: boolean; handle: (h: ChartPaneHandle | null) => void }) {
-  const fills = useFills(pane.symbol);
+function PaneView({ pane, data, active, ring, onActivate, onPatch, onMenu, onDrawn, drawing, magnet, log, handle }: { pane: Pane; data: Overview | null; active: boolean; ring: boolean; onActivate: () => void; onPatch: (p: Partial<Pane>) => void; onMenu: (e: React.MouseEvent<HTMLElement>, price: number | null) => void; onDrawn: () => void; drawing: boolean; magnet: boolean; log: boolean; handle: (h: ChartPaneHandle | null) => void }) {
+  const fills = useFills(pane.symbol, data);
   return (
     <ChartPane
       ref={handle}
@@ -88,6 +88,7 @@ function PaneView({ pane, active, ring, onActivate, onPatch, onMenu, onDrawn, dr
       symbol={pane.symbol}
       timeframe={pane.timeframe}
       count={5000}
+      firstBars={130}
       chartStyle={pane.style}
       indicators={pane.indicators}
       compareSymbol={pane.compare}
@@ -126,7 +127,7 @@ function Tool({ label, on, onClick, children }: { label: string; on?: boolean; o
   );
 }
 
-/** Drawn on the same 16px grid as the places in the sidebar. */
+/** Drawn on a 16px grid with square ends. */
 const Shape = ({ d }: { d: string }) => (
   <svg viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden>
     <path d={d} />
@@ -144,6 +145,7 @@ export function TradingChart() {
   const [magnet, setMagnet] = useLayout<boolean>("chart.magnet", false);
   const handles = useRef<(ChartPaneHandle | null)[]>([]);
   const watch = useApi<{ items: WatchRow[] }>("/watchlist", 60_000);
+  const overview = useApi<Overview>("/overview", 15_000);
   const pane = panes[Math.min(active, panes.length - 1)];
 
   const patch = useCallback((i: number, p: Partial<Pane>) => setPanes((all) => all.map((x, k) => (k === i ? { ...x, ...p } : x))), []);
@@ -180,22 +182,28 @@ export function TradingChart() {
 
   const compares = [...new Set(["SPY", "QQQ", "TLT", "GLD", "BTC/USD", ...(watch.data?.items ?? []).map((w) => w.symbol)])].filter((s) => s !== pane.symbol);
   const two = panes.length > 1;
+  const quote = watch.data?.items.find((w) => w.symbol === pane.symbol);
 
   return (
     <Page
-      title={`${pane.symbol} chart`}
+      title={`${pane.symbol}${quote?.last !== undefined ? ` ${price(quote.last)}` : ""}`}
+      name="desk"
+      lowerSize={208}
+      bare
       flush
-      actions={
-        <Link href={`/trade?symbol=${encodeURIComponent(pane.symbol)}`} className={buttonClass("plain", true)}>
-          Trade it by hand
-        </Link>
-      }
+      lower={<DeskPanel overview={overview} onPick={show} />}
       inspector={<Watchlist watch={watch} current={pane.symbol} onPick={show} />}
       inspectorLabel="Watchlist"
     >
-      <div className="flex h-full flex-col">
+      <div className="@container/chart flex h-full flex-col">
         <div role="toolbar" aria-label="Chart" className="flex h-10 shrink-0 items-center gap-1 border-b border-line px-2">
           <SymbolSearch symbol={pane.symbol} known={watch.data?.items ?? []} onPick={show} />
+          {quote?.last !== undefined && (
+            <span className="mr-3 flex items-baseline gap-2 @max-[760px]/chart:hidden">
+              <span className={cn("text-section font-medium", tone(quote.change_pct ?? 0))}>{price(quote.last)}</span>
+              <span className={tone(quote.change_pct ?? 0)}>{pctChange((quote.change_pct ?? 0) / 100, 2)}</span>
+            </span>
+          )}
           <Tabs label="Bar size, 1 to 6" value={pane.timeframe} onChange={(timeframe) => patch(active, { timeframe })} options={FRAMES.map((f) => ({ id: f, label: f }))} />
           <Menu
             label="Chart type"
@@ -235,6 +243,12 @@ export function TradingChart() {
             >
               <Columns2 className="size-4" aria-hidden />
             </Tool>
+            <Tool label="Show or hide the watchlist" onClick={() => run("inspector")}>
+              <PanelRight className="size-4" aria-hidden />
+            </Tool>
+            <Link href={`/trade?symbol=${encodeURIComponent(pane.symbol)}`} className={cn(buttonClass("plain", true), "ml-1")}>
+              Trade
+            </Link>
           </div>
         </div>
         <div className="flex min-h-0 flex-1">
@@ -259,6 +273,7 @@ export function TradingChart() {
               <PaneView
                 key={i}
                 pane={p}
+                data={overview.data}
                 active={i === active}
                 ring={two}
                 onActivate={() => setActive(i)}

@@ -441,3 +441,10 @@
 - **Fix:** `helix always-on` writes a launchd agent that starts at sign-in and again after any end, with `caffeinate` against idle sleep. It forces
   `HELIX_MODE=paper`. `trials/forward.sh keep` does the same for a live test, with the models it was started with.
 - **Known limit:** A closed lid still puts the Mac to sleep. A computer that is always on is the only full answer (`docs/RUNBOOK.md`, VPS).
+
+## 2026-12-31 — The desk becomes a trading screen
+- **Problem:** The neutral look was correct but lifeless, and the owner did not like it without being able to say why.
+- **Fix:** Three different home screens were drawn with real figures: one in sentences, one around a single number, one a full trading screen. The owner
+  picked the last. The sidebar is gone, the chart is the home screen, and the account sits in tabs under it. Slate greys replace the neutral ones
+  from earlier the same day, with a brighter green and red for prices only.
+- Candles are filled now. People who cannot tell red from green have the blue and orange palette in Settings, and every change keeps its sign.

@@ -116,17 +116,17 @@ export default function ActivityPage() {
       </PaneBar>
       <div className="min-h-0 flex-1 overflow-auto">
       {error && (
-        <div className="px-6 py-3">
+        <div className="px-4 py-3">
           <ErrorNote retry={reload}>{error}</ErrorNote>
         </div>
       )}
       {!data && !error && (
-        <div className="px-6">
+        <div className="px-4">
           <Loading />
         </div>
       )}
       {data && !rows.length && (
-        <div className="px-6">
+        <div className="px-4">
           {filtered ? (
             <Empty
               title="No match"
@@ -170,7 +170,7 @@ export default function ActivityPage() {
                 <Fragment key={`${id} ${i}`}>
                   {(i === 0 || dayOf(shown[i - 1].raw.timestamp) !== here) && (
                     <tr className="border-b border-line">
-                      <th colSpan={7} scope="colgroup" className="px-6 pt-4 pb-1 text-left text-meta font-medium text-soft">
+                      <th colSpan={7} scope="colgroup" className="px-4 pt-4 pb-1 text-left text-meta font-medium text-soft">
                         {here}
                       </th>
                     </tr>
@@ -213,14 +213,14 @@ export default function ActivityPage() {
         </table>
       )}
       {rows.length > shown.length && (
-        <div className="px-6 py-3">
+        <div className="px-4 py-3">
           <Button small onClick={() => setCount(count + PAGE)}>
             Show {Math.min(PAGE, rows.length - shown.length)} more
           </Button>
         </div>
       )}
       {data && !filtered && data.total > LATEST && shown.length === rows.length && (
-        <p className="px-6 py-3 text-muted">
+        <p className="px-4 py-3 text-muted">
           The latest {LATEST.toLocaleString("en-US")} of {data.total.toLocaleString("en-US")} entries. The rest are in the data folder.
         </p>
       )}

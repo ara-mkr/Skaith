@@ -16,7 +16,6 @@ export function ShortcutSheet({ onClose }: { onClose: () => void }) {
         [`${mod}F`, "Filter the table"],
         [`${mod}R`, "Refresh"],
         ...(PRINTS ? ([[`${mod}P`, "Print or save as PDF"]] as [string, string][]) : []),
-        [`${mod}\\`, "Show or hide the sidebar"],
         [`${mod}I`, "Show or hide the details"],
         [`${mod}[  ${mod}]`, "Back and forward"],
         [`⇧${mod}.`, "Stop all trading"],

@@ -59,6 +59,9 @@ They have to sell before they can show. An app that is already open has nothing 
 
 Kept because nobody else has it: the sealed part of a chart, the evidence bars, and the word "simulated".
 
+**Later.** The same evening the owner picked a full trading screen as the home screen, so the greys became slate and the chart moved to the front. The
+rules above still hold. See `docs/UI_UX_PLAN.md` section 3.
+
 ## Every product measured
 
 ### Charts and data

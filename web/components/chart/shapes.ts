@@ -21,7 +21,7 @@ export interface PlanLine {
 }
 
 /** The tokens --up, --down, --series-1, --ink and --overlay. A canvas cannot read them by name. */
-const COLOR = { up: "#12b374", down: "#f2555f", line: "#6aa5d8", ink: "#ededef", chip: "#1c1c1f" };
+const COLOR = { up: "#1ac98a", down: "#f6505f", line: "#6aa5d8", ink: "#eef1f6", chip: "#182030" };
 const FONT = "500 11px -apple-system, system-ui, sans-serif";
 
 /** Position of a moment on the chart, also between and beyond bars. */
@@ -135,9 +135,9 @@ export class ShapeLayer implements ISeriesPrimitive<Time> {
       if (entry === null || stop === null || target === null) return;
       const right = width - 8;
       const left = Math.min(Math.max(0, last ?? 0), right - 130);
-      ctx.fillStyle = "rgba(18, 179, 116, 0.20)";
+      ctx.fillStyle = "rgba(26, 201, 138, 0.20)";
       ctx.fillRect(left, target, right - left, entry - target);
-      ctx.fillStyle = "rgba(242, 85, 95, 0.20)";
+      ctx.fillStyle = "rgba(246, 80, 95, 0.20)";
       ctx.fillRect(left, entry, right - left, stop - entry);
       line(ctx, left, entry, right, entry, COLOR.ink, 1);
       chip(ctx, `Target ${fmtPrice(s.target)}`, left + 4, target + 10, COLOR.up, "left");

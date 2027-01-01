@@ -133,7 +133,7 @@ export function calcMacd(bars: BarItem[], fast = 12, slow = 26, signal = 9) {
     hist.push({
       time: t,
       value: h,
-      color: h >= 0 ? "rgba(18, 179, 116, 0.55)" : "rgba(242, 85, 95, 0.55)",
+      color: h >= 0 ? "rgba(26, 201, 138, 0.55)" : "rgba(246, 80, 95, 0.55)",
     });
   }
   return { macd, signal: sig, hist };

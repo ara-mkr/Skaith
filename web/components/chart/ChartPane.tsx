@@ -402,15 +402,14 @@ export const ChartPane = forwardRef<ChartPaneHandle, ChartPaneProps>(function Ch
     let mainSeries: ISeriesApi<"Candlestick"> | ISeriesApi<"Line"> | ISeriesApi<"Area">;
     if (chartStyle === "candles") {
       const candles = chart.addSeries(CandlestickSeries, {
-        // Hollow means up, solid means down, so candles read without telling red from green.
-        upColor: "transparent",
+        upColor: UP,
         downColor: DOWN,
         borderVisible: true,
         borderUpColor: UP,
         borderDownColor: DOWN,
         wickUpColor: UP,
         wickDownColor: DOWN,
-        // The library colours its price tag like the candle, which is hollow on the way up. Ours is drawn below.
+        // Our own tag is drawn below, so that it can follow the live price.
         lastValueVisible: false,
         priceLineVisible: false,
       });

@@ -201,3 +201,5 @@ Settings, Broker can sign in at Alpaca and shows what is in the account. See `do
 - `helix always-on` and `trials/forward.sh keep` hand paper trading to macOS. Checked with a dummy job that was killed and came back. No live test has
   been handed over yet: that is the user's decision, and the gap since 31 December 16:20 has to be counted in their reviews.
 - On Linux and Windows the phone page works, but always-on is for the Mac only.
+- The desk and the chart are one screen (`components/chart/TradingChart.tsx` with `components/desk/DeskPanel.tsx` under it). `components/shell/TopBar.tsx`
+  replaced the sidebar, and `⌘\` no longer does anything. The Mac window's buttons now sit over the top bar, which has not been seen in the built app yet.

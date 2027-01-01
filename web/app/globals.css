@@ -1,38 +1,38 @@
 @import "tailwindcss";
 
-/* The tokens in docs/UI_UX_PLAN.md section 3. Green and red are for money, and red for harm. Everything else is grey. */
+/* The tokens in docs/UI_UX_PLAN.md section 3. Green and red are for money, and red for harm. Everything else is slate. */
 :root {
   color-scheme: dark;
-  --sidebar: #0c0c0d;
-  --ground: #111113;
-  --panel: #151517;
-  --raised: #1e1e21;
-  --overlay: #1c1c1f;
-  --line: #222225;
-  --line-strong: #38383d;
-  --ink: #ededef;
-  --soft: #aeaeb5;
-  --muted: #85858d;
+  --sidebar: #0d1117;
+  --ground: #0d1117;
+  --panel: #131a24;
+  --raised: #1b2332;
+  --overlay: #182030;
+  --line: #1f2835;
+  --line-strong: #354153;
+  --ink: #eef1f6;
+  --soft: #b6bfcc;
+  --muted: #818c9c;
   --brand: #12b374;
   --on-brand: #03140d;
-  --down: #f2555f;
-  --warn: #dd9d45;
-  --seal: #a8a29a;
+  --down: #f6505f;
+  --warn: #e5ab3f;
+  --seal: #a3aab5;
   --series-1: #6aa5d8;
   --series-2: #9887ef;
   --focus: #7f9cf5;
-  --up: var(--brand);
+  --up: #1ac98a;
   --strategy: var(--ink);
   /* Height of a table row. */
-  --row: 32px;
+  --row: 28px;
 }
 
 /* Choices made in Settings, under Appearance. */
 [data-density="compact"] {
-  --row: 28px;
+  --row: 24px;
 }
 [data-density="comfortable"] {
-  --row: 36px;
+  --row: 34px;
 }
 [data-colours="blue-orange"] {
   --up: #4c9ffe;
@@ -130,17 +130,9 @@ summary {
   cursor: default;
 }
 
-/* The Mac window's own buttons sit in the top left corner, over the sidebar, or over sidebar and toolbar when it is a rail. */
-[data-window="mac"] .window-brand {
-  display: none;
-}
-[data-window="mac"] .window-toolbar {
-  padding-left: 32px;
-}
-[data-window="mac"] .window-corner-small {
-  margin-right: -1px;
-  border-bottom: 1px solid var(--line);
-  background: var(--panel);
+/* The Mac window's own buttons sit in the top left corner, over the bar. */
+[data-window="mac"] .window-bar {
+  padding-left: 84px;
 }
 
 /* Status is a small dot and a word. Set the dot's colour with [--dot:…]. */

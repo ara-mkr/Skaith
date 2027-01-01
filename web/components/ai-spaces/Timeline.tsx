@@ -39,7 +39,7 @@ export function Timeline({ s, onRound }: { s: AiSpace; onRound: (id: string) => 
   return (
     <ol>
       {entries(s).map((e, i) => (
-        <li key={i} className="flex min-h-8 items-center gap-4 border-b border-line px-6 py-1 last:border-0">
+        <li key={i} className="flex min-h-8 items-center gap-4 border-b border-line px-4 py-1 last:border-0">
           <time dateTime={e.at} className="w-24 shrink-0 text-muted">
             {moment(e.at)}
           </time>

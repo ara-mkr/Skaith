@@ -4,7 +4,7 @@ import { Select } from "./select";
 import { Tabs } from "./tabs";
 
 /*
- * The toolbar shares its row with the sidebar, so its room is not the window's width. These two follow the header itself,
+ * These two follow the width of the bar they are in,
  * which is the container named `bar` in AppShell.
  */
 

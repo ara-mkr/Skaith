@@ -18,7 +18,7 @@ export function Holdings({ s, onTrades }: { s: SpaceDetail; onTrades: () => void
     const pnl = s.holdings.reduce((t, h) => t + h.pnl, 0);
     return { value, pnl, share: s.equity ? value / s.equity : 0, percent: value - pnl ? pnl / (value - pnl) : 0 };
   }, [s.holdings, s.equity]);
-  if (!s.holdings.length) return <p className="px-6 py-4 text-soft">All {money(s.cash)} is in cash.</p>;
+  if (!s.holdings.length) return <p className="px-4 py-4 text-soft">All {money(s.cash)} is in cash.</p>;
   // Coins are held in small fractions, funds are not. One choice for the whole column.
   const digits = s.holdings.some((h) => h.symbol.includes("/")) ? 5 : 2;
   const amount = (n: number) => held(n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits }));

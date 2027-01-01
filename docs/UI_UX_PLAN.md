@@ -98,6 +98,10 @@ Keep it, and use it wherever sealed data exists (report chart, strategy rows, re
 
 Put these in `web/app/globals.css`, replacing the current `:root`.
 
+> **The desk is a trading screen, since the evening of 31 December 2026.** The owner compared three directions and picked it. One top bar replaced the
+> sidebar. `/` and `/chart` are the same screen: candles, the watchlist beside them, and the account under them in tabs (Strategies, Holdings,
+> Latest trades, Total, Log). This replaces sections 4.1, 4.2 and 5.1 and the desk part of 5.6. Rows are 28px, table text 12px, candles are filled.
+
 > **Changed on 31 December 2026**, after measuring 52 products (`docs/UI_STUDY.md`). Sections 3.1 and 3.2 below are the new values.
 > Where an older line elsewhere in this plan disagrees (Archivo and its widths, a green primary button, green-tinted greys, a gold
 > seal), this section wins.
@@ -106,25 +110,26 @@ Put these in `web/app/globals.css`, replacing the current `:root`.
 
 | Token | Value | Used for | Contrast on `--ground` |
 |---|---|---|---|
-| `--sidebar` | `#0c0c0d` | Sidebar and status bar |  |
-| `--ground` | `#111113` | Everything else: content, toolbar, table headers |  |
-| `--panel` | `#151517` | Hovered item in the sidebar, notes |  |
-| `--raised` | `#1e1e21` | Hovered row, selected segment, input fill |  |
-| `--overlay` | `#1c1c1f` | Menus, popovers, dialogs |  |
-| `--line` | `#222225` | Hairlines |  |
-| `--line-strong` | `#38383d` | Input and secondary button borders |  |
-| `--ink` | `#ededef` | Primary text, the primary button, your own line on a chart | 16.1:1 |
-| `--soft` | `#aeaeb5` | Secondary text | 8.6:1 |
-| `--muted` | `#85858d` | Labels, axes, times, benchmarks | 5.2:1 |
-| `--brand` | `#12b374` | Logo, gains, and the dot of something that runs | 6.9:1 |
-| `--down` | `#f2555f` | Losses, stops, destructive actions | 5.6:1 |
-| `--warn` | `#dd9d45` | Needs attention, real money | 8.1:1 |
-| `--seal` | `#a8a29a` | Sealed data, with the hatch and a lock | 7.5:1 |
+| `--sidebar` | `#0d1117` | Top bar and status bar |  |
+| `--ground` | `#0d1117` | Everything else: content, toolbar, table headers |  |
+| `--panel` | `#131a24` | Notes |  |
+| `--raised` | `#1b2332` | Hovered row, selected segment, input fill |  |
+| `--overlay` | `#182030` | Menus, popovers, dialogs |  |
+| `--line` | `#1f2835` | Hairlines |  |
+| `--line-strong` | `#354153` | Input and secondary button borders |  |
+| `--ink` | `#eef1f6` | Primary text, the primary button, your own line on a chart | 16.7:1 |
+| `--soft` | `#b6bfcc` | Secondary text | 10.2:1 |
+| `--muted` | `#818c9c` | Labels, axes, times, benchmarks | 5.6:1 |
+| `--brand` | `#12b374` | Logo, and the dot of something that runs | 7.0:1 |
+| `--up` | `#1ac98a` | Gains, buys, rising candles | 8.8:1 |
+| `--down` | `#f6505f` | Losses, stops, destructive actions | 5.6:1 |
+| `--warn` | `#e5ab3f` | Needs attention, real money | 9.2:1 |
+| `--seal` | `#a3aab5` | Sealed data, with the hatch and a lock | 8.1:1 |
 | `--focus` | `#7f9cf5` | Keyboard focus ring only | 7.2:1 |
 
 Rules:
 
-- **Greys are neutral.** No tint of the brand in any of them.
+- **Greys are slate**, a cool dark blue-grey. The owner chose this over pure grey and over two other directions on 31 December 2026.
 - **Green and red are about money**, and red also about harm. A grade, a passed check or a saved setting is grey or ink.
 - The primary button is ink on ground. At most one on a screen.
 - Panes share one background and are split by hairlines. A toolbar or table header is not a band of its own.

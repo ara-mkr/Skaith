@@ -24,7 +24,7 @@ function Waiting({ s }: { s: SpaceDetail }) {
   return (
     <ul>
             {s.orders.map((o) => (
-              <li key={o.id} className="flex flex-wrap justify-between gap-x-6 border-b border-line px-6 py-2">
+              <li key={o.id} className="flex flex-wrap justify-between gap-x-6 border-b border-line px-4 py-2">
                 <span>
                   <b className="font-medium">
                     {o.side === "buy" ? "Buy" : "Sell"} {o.symbol}
@@ -40,7 +40,7 @@ function Waiting({ s }: { s: SpaceDetail }) {
 
 /** Each trade shows the price when it was decided and the price it got. */
 function Trades({ s }: { s: SpaceDetail }) {
-  if (!s.fills.length) return <p className="px-6 py-4 text-soft">No trades yet.</p>;
+  if (!s.fills.length) return <p className="px-4 py-4 text-soft">No trades yet.</p>;
   return (
             <table className={table.root}>
               <thead className={table.head}>
@@ -229,7 +229,7 @@ function Inner() {
             {tab === "log" && (
               <ul>
                 {s.events.map((e, i) => (
-                  <li key={i} className="flex min-h-8 items-center gap-4 border-b border-line px-6 py-1">
+                  <li key={i} className="flex min-h-8 items-center gap-4 border-b border-line px-4 py-1">
                     <span className="w-24 shrink-0 text-muted">{moment(e.at)}</span>
                     <span className={e.kind === "halt" ? "text-down" : e.kind === "warning" ? "text-warn" : "text-soft"}>{veiled(e.text)}</span>
                   </li>

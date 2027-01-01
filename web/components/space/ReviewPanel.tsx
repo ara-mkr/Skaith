@@ -9,7 +9,7 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
   const r = space.review;
   if (!r)
     return (
-      <div className="px-6 py-4">
+      <div className="px-4 py-4">
         <p className="font-medium">Stopped at its limit. {space.status_reason}</p>
         <p className="mt-1 text-soft">The losses are being reviewed and possible fixes tested.</p>
         <Button small look="quiet" className="mt-3" onClick={onReview}>
@@ -19,7 +19,7 @@ export function ReviewPanel({ space, onRestart, onReview }: { space: SpaceDetail
     );
   const waiting = r.restart_after && Date.parse(r.restart_after) > Date.now();
   return (
-    <div className="px-6 py-4">
+    <div className="px-4 py-4">
       {space.status === "halted" && <p className="text-soft">Stopped at its limit. {space.status_reason}</p>}
       <h2 className="mt-1 text-section font-medium">{r.headline}</h2>
       <p className="mt-1 max-w-[70ch] text-soft">{r.explanation}</p>
