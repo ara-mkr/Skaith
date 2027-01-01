@@ -13,7 +13,7 @@ read. The question is whether somebody who buys after reading the report does be
 ## Rules, fixed now
 - **Event:** a Form 4, not an amendment, with open-market purchases (code P) by an officer or a director of at least $50,000 in all for one company on one
   filing day. Owners of 10% who are neither do not count.
-- **Left out:** funds, a price under $5, or less than $1 million traded on a middle day of the 60 before. All known before the purchase.
+- **Left out:** funds (by name, which also drops companies with "trust" in theirs), a price under $5, or less than $1 million traded on a middle day of the 60 before. All known before the purchase.
 - **Bought** at the opening of the first trading day after the filing date. **Sold** at a close, 5, 20 or 60 trading days later. One position for a company at a time.
 - **Costs:** 0.25% each way, since many of these companies are small.
 - **Four versions:** all events; the chief executive or finance chief bought; two or more different insiders within 30 days; $500,000 or more.
