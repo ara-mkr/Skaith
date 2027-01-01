@@ -214,3 +214,5 @@ turns a shared browser tab into text. `docs/DECISIONS.md` says which sources may
 - SEC filings were read for real on 1 January 2027. They start once an address is saved in Settings, News sources.
 - Listening to a tab was tested in Chrome with a page that speaks known sentences, not yet with a live stream.
 - The Watcher screen has no link to `/listen` yet. It is reached from Settings.
+- **Running:** six models and a coin race on the same news with simulated money (`trials/watch_race.sh`, rules in `studies/watch_race/README.md`). It counts from
+  4 January 2027 and is judged on 2 July 2027. `trials/watch_race.sh status` shows where it stands.
