@@ -10,7 +10,7 @@ from pathlib import Path
 from helix.voice.hear import Listener, from_pcm
 from helix.voice.pack import VoicePack
 from helix.voice.pronounce import Pronouncer
-from helix.voice.say import Speaker, to_wav
+from helix.voice.say import Samples, Speaker, to_wav
 
 
 class VoiceNotReadyError(RuntimeError):
@@ -63,7 +63,10 @@ class VoiceStudio:
         return to_wav(self._speak().sound(text))
 
     def hear(self, pcm: bytes) -> str:
-        return self._hear().words(from_pcm(pcm))
+        return self.hear_sound(from_pcm(pcm))
+
+    def hear_sound(self, sound: Samples) -> str:
+        return self._hear().words(sound)
 
     def remove(self) -> None:
         with self._lock:

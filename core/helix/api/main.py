@@ -29,6 +29,7 @@ from helix.ai.providers.base import LLMProvider
 from helix.ai.quant_playbook import serialize_playbook
 from helix.api.auth import create_session_token, verify_password, verify_totp
 from helix.api.hand_routes import router as hand_router
+from helix.api.more_routes import router as more_router
 from helix.api.routes import require_passcode, router
 from helix.api.routes.broker import callback_address
 from helix.api.secrets_store import (
@@ -55,6 +56,7 @@ from helix.execution import (
     evaluate_live_gate,
     evaluate_promotion_gate,
 )
+from helix.eye.more import More
 from helix.risk import KillSwitch, KillSwitchState, RiskLimits
 
 logger = logging.getLogger(__name__)
@@ -152,6 +154,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     base = ensure_secret_key(settings or get_settings())
     resolved = with_stored_secrets(base, MANAGED_SECRET_KEYS)
     svc = Services(resolved)
+    more = More(
+        resolved.helix_data_dir,
+        settings=lambda: svc.settings,
+        hear_sound=svc.voice.hear_sound,
+        hear_pcm=svc.voice.hear,
+        can_hear=lambda: svc.voice.possible and svc.voice.pack.state().status == "ready",
+    )
+    more.join(svc.watcher)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -163,9 +173,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             resolved.feature_flags(),
         )
         svc.start()
+        if svc.is_primary:
+            more.start()
         try:
             yield
         finally:
+            more.stop()
             svc.stop()
         logger.info("Shutting down Skaith API")
 
@@ -190,9 +203,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.settings = resolved
     app.state.services = svc
+    app.state.more = more
     app.include_router(router)
     app.include_router(hand_router)
     app.include_router(voice_router)
+    app.include_router(more_router)
 
     def _audit(cfg: Settings) -> AuditLog:
         return AuditLog(cfg.helix_data_dir)
