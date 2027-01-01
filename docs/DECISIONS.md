@@ -448,3 +448,21 @@
   picked the last. The sidebar is gone, the chart is the home screen, and the account sits in tabs under it. Slate greys replace the neutral ones
   from earlier the same day, with a brighter green and red for prices only.
 - Candles are filled now. People who cannot tell red from green have the blue and orange palette in Settings, and every change keeps its sign.
+
+## 2026-12-31 — The watcher reads, predicts and keeps score, and trades nothing
+- **Ask:** an AI that reads news, startups, filings and small clues all day and trades on them.
+- **Built:** 25 public feeds (`core/helix/eye/sources.py`). Papers behind a paywall are read only as the headlines they publish. The chosen model makes up to
+  eight calls an hour, each with a ticker, a direction, a number of days and a reason.
+- **Kept honest:** a call starts at the first price struck after it was made, so news already in the price earns nothing. It is compared with holding SPY, or
+  Bitcoin for coins, after costs. The same bet counts once while it runs. Nothing is deleted. A source is trusted after 30 scored calls with t of 2 or more.
+  With 25 sources some will look good by luck, so this is a reason to look closer and not proof.
+- **Not built:** trading on the calls, also with simulated money. That needs a record first. Watching streams on Twitch, YouTube, TikTok or Kick is left out:
+  none of them offers live speech to other apps.
+- It is off until switched on, because it uses the person's AI plan about once an hour.
+- SEC filings are not read yet. The SEC asks automated readers for a contact address, which is the owner's to give.
+
+## 2026-12-31 — The watcher trades simulated money by itself
+- The owner wanted it to trade now, before it has a record. It may, with $10,000 of simulated money and no way to a broker.
+- The model only predicts. Fixed code buys 1% of the account for each point of strength, at most 10% in one thing and 60% in all, sells at the end of the
+  call or 8% down, and stops buying when it is 10% behind SPY. Unused money holds SPY, so any difference from SPY comes from the calls. Nothing is sold short.
+- It reads 118 sources. Headlines become clues, kept two weeks, and clues that share a ticker or a theme become a pattern.
