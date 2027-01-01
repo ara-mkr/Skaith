@@ -54,7 +54,7 @@ Best of twelve in the early years: the chief executive or finance chief bought, 
 | Better than random survivors, a year | +7.4% (t 3.2) | +2.4% (t 0.9) |
 | Better than survivors in the same trouble, a year | +6.7% (t 3.4) | +3.1% (t 1.5) |
 
-- Four of the seven conditions failed in the locked years. All seven were needed.
+- Four of the six conditions failed in the locked years. All six were needed.
 - What is left points the right way and is too small to tell from luck. It lost to simply holding SPY.
 - The early years were flattered: 59% of those purchases have no price history. Everybody can also read these filings within minutes now.
 - The other eleven versions were **not** tried on the locked years. Those years are used up for this idea. Only new filings can test it again.
