@@ -12,7 +12,7 @@ from typing import Any
 import httpx
 
 from helix import __version__
-from helix.eye.sources import MAX_BYTES, Found
+from helix.eye.sources import MAX_BYTES, Found, when
 
 AGENT = f"Skaith/{__version__}"
 
@@ -65,9 +65,9 @@ def get(
 
 
 def pack(rows: Found) -> bytes:
-    return json.dumps(rows).encode()
+    return json.dumps([(*r[:3], str((len(r) == 4 and r[3]) or "")) for r in rows]).encode()
 
 
 def read_rows(body: bytes) -> Found:
     """Rows that this app put together itself from several answers."""
-    return [(str(title), str(summary), str(url)) for title, summary, url in json.loads(body)]
+    return [(str(t), str(s), str(u), when(at)) for t, s, u, at in json.loads(body)]

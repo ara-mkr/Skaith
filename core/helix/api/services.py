@@ -240,8 +240,10 @@ class Services:
         self.hand.on_closed = lambda symbol: self.coach.after_trade(lambda: self.scene(symbol))
         self.watcher = Watcher(
             data_dir,
-            choose_model=self.choose_provider,
+            # One model, not a pair: it reads hundreds of headlines an hour.
+            choose_model=self._lead,
             quote=fetch_quote,
+            halted=self.kill_switch.is_halted,
             audit=self.audit,
             over_budget=lambda p: over_budget(self.audit, p, self.settings.llm_daily_budget_usd),
         )

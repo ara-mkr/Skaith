@@ -461,6 +461,12 @@
 - It is off until switched on, because it uses the person's AI plan about once an hour.
 - SEC filings are not read yet. The SEC asks automated readers for a contact address, which is the owner's to give.
 
+## 2026-12-31 — The watcher trades simulated money by itself
+- The owner wanted it to trade now, before it has a record. It may, with $10,000 of simulated money and no way to a broker.
+- The model only predicts. Fixed code buys 1% of the account for each point of strength, at most 10% in one thing and 60% in all, sells at the end of the
+  call or 8% down, and stops buying when it is 10% behind SPY. Unused money holds SPY, so any difference from SPY comes from the calls. Nothing is sold short.
+- It reads 118 sources. Headlines become clues, kept two weeks, and clues that share a ticker or a theme become a pattern.
+
 ## 2026-12-31 — More sources for the watcher, and the ones that may not be used
 - **Ask (by the user):** the sources left out of the first version, above all what people say in streams and podcasts.
 - **Rule:** a source is used when its owner publishes it for programs and its terms do not forbid this use. Where the terms say no, the answer is no, also when
@@ -479,7 +485,8 @@
 - **A browser tab** (`/listen`): the browser's own sharing prompt, sound in pieces of 12 to 25 seconds, text only, kept for 14 days. Chrome and Edge only.
   Safari and the Mac app's window have the prompt but give a page no sound, so the page says to open it in Chrome.
 - **The speech model makes mistakes:** names most of all ("and video" for Nvidia), and it makes up a sentence from a scrap of sound, so scraps under 4 seconds are left out.
-- **A stream can be used to talk up a stock**, and then a call can follow from it. This is why calls are scored by source and a source has to earn trust.
+- **A stream can be used to talk up a stock**, and then a call and a purchase with simulated money can follow from it. In a test one did, from a sentence made up
+  for the test. What one call may buy is capped, every call is scored by source, and this is one more reason not to let the watcher near real money.
 
 For the nine shows that are used, no term against it was found at the show, its publisher or its host. Some of the small ones publish no terms at all.
 

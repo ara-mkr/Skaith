@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Ago, Button, DataTable, ErrorNote, Loading, Page, SettingRow, Switch, Tabs, type DataColumn } from "@/components/ui";
 import { useToast } from "@/components/ToastProvider";
-import { api, post, put } from "@/lib/api";
-import { cn, moment, pctChange, price, ratio, toneOfPct } from "@/lib/format";
+import { TimeChart } from "@/components/charts";
+import { api, post, put, type MoneyPoint } from "@/lib/api";
+import { cn, moment, money, moneyChange, pctChange, price, ratio, tone, toneOfPct } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { useLayout } from "@/lib/layout";
 
@@ -19,9 +20,8 @@ interface Score {
 }
 interface Call {
   id: string;
-  source_name: string;
-  title: string;
-  url: string;
+  proof: { source_name: string; title: string; url: string }[];
+  pattern: string;
   symbol: string;
   benchmark: string;
   direction: "up" | "down";
@@ -53,8 +53,32 @@ interface Source {
   items: number;
   record: Score;
 }
+interface Position {
+  symbol: string;
+  quantity: number;
+  paid: number;
+  price: number;
+}
+interface Trade {
+  at: string;
+  side: string;
+  symbol: string;
+  value: number;
+  why: string;
+  profit: number | null;
+}
+interface Pattern {
+  name: string;
+  sources: number;
+  lean: number;
+  clues: { item_id: string; source_name: string; title: string; url: string; note: string }[];
+}
 interface View {
   on: boolean;
+  trades: boolean;
+  patterns: Pattern[];
+  read: { items: number; clues: number };
+  account: { started_at: string | null; value: number; benchmark: number; stopped: string; positions: Position[]; trades: Trade[]; curve: MoneyPoint[] };
   problem: string;
   last_thought: string | null;
   needed: number;
@@ -84,7 +108,8 @@ const CALLS: DataColumn<Call>[] = [
   { id: "days", label: "Days", title: "Trading days it has to come true", number: true, by: (c) => c.days, cell: (c) => c.days },
   { id: "state", label: "State", by: (c) => c.state, look: "whitespace-nowrap text-soft", tip: (c) => c.note || (c.due_at ? `Scored after ${moment(c.due_at)}` : ""), cell: (c) => STATE[c.state] },
   { id: "edge", label: "Result", title: "Against just holding, after costs", number: true, by: (c) => c.edge, cell: (c) => (c.edge === null ? <span className="text-muted">–</span> : <span className={toneOfPct(c.edge)}>{pctChange(c.edge, 2)}</span>) },
-  { id: "from", label: "Source", by: (c) => c.source_name, className: wide, look: "whitespace-nowrap text-soft", cell: (c) => c.source_name },
+  { id: "proof", label: "Clues", title: "How many clues it stands on", number: true, by: (c) => c.proof.length, cell: (c) => c.proof.length },
+  { id: "pattern", label: "Pattern", by: (c) => c.pattern, className: wide, look: "whitespace-nowrap text-soft", cell: (c) => c.pattern },
   { id: "why", label: "Why", className: cn(wide, "w-full"), look: "max-w-0 truncate", tip: (c) => c.why, cell: (c) => c.why },
 ];
 const SOURCES = (needed: number): DataColumn<Source>[] => [
@@ -108,16 +133,20 @@ function Details({ c }: { c: Call }) {
         </p>
         <p className="mt-1">{c.why}</p>
       </div>
-      <div>
-        <p className="text-muted">{c.source_name}</p>
-        {c.url ? (
-          <a href={c.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-            {c.title}
-          </a>
-        ) : (
-          <p>{c.title}</p>
-        )}
-      </div>
+      <ul className="space-y-2">
+        {c.proof.map((p) => (
+          <li key={p.title}>
+            <p className="text-meta text-muted">{p.source_name}</p>
+            {p.url ? (
+              <a href={p.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                {p.title}
+              </a>
+            ) : (
+              p.title
+            )}
+          </li>
+        ))}
+      </ul>
       <dl className="space-y-1">
         {(
           [
@@ -138,10 +167,88 @@ function Details({ c }: { c: Call }) {
   );
 }
 
+const line = "flex items-baseline gap-4 border-b border-line py-1";
+
+/** The simulated account, against the same money left in SPY. */
+function Account({ a }: { a: View["account"] }) {
+  const series = [
+    { key: "e", label: "Watcher", color: "var(--strategy)", values: a.curve.map((p) => p.equity) },
+    { key: "b", label: "Just holding SPY", color: "var(--muted)", values: a.curve.map((p) => p.benchmark) },
+  ];
+  const gap = a.value / a.benchmark - 1;
+  return (
+    <div className="px-4 py-3">
+      <p className="text-figure font-medium">{money(a.value, 2)}</p>
+      <p className="text-soft">
+        Simulated money. <span className={toneOfPct(gap)}>{pctChange(gap, 2)}</span> against just holding SPY.
+      </p>
+      {a.stopped && <p className="mt-1 text-warn">{a.stopped}. Switch trading off and on to start again.</p>}
+      {!a.started_at && <p className="mt-1 text-muted">It opens with $10,000 at the first live price, when the US market is open.</p>}
+      {a.curve.length > 2 && <TimeChart title="The watcher's account" height={200} names times={a.curve.map((p) => p.at)} format={(v) => money(v, 0)} timeLabel={moment} series={series} />}
+      <h2 className="mt-5 mb-1 font-medium">Holding now</h2>
+      {!a.positions.length && <p className="text-muted">{a.started_at ? "Only SPY." : "Nothing yet."}</p>}
+      <ul>
+        {a.positions.map((p) => (
+          <li key={p.symbol} className={line}>
+            <span className="flex-1 font-medium">{p.symbol}</span>
+            <span>{money(p.quantity * p.price, 2)}</span>
+            <span className={toneOfPct(p.price / p.paid - 1)}>{pctChange(p.price / p.paid - 1, 2)}</span>
+          </li>
+        ))}
+      </ul>
+      <h2 className="mt-5 mb-1 font-medium">Trades</h2>
+      {!a.trades.length && <p className="text-muted">None yet.</p>}
+      <ul>
+        {a.trades.map((x) => (
+          <li key={x.at + x.symbol + x.side} className={line}>
+            <span className="w-24 shrink-0 text-meta text-muted">{moment(x.at)}</span>
+            <span className={cn("w-8 shrink-0", x.side === "buy" ? "text-up" : "text-down")}>{x.side === "buy" ? "Buy" : "Sell"}</span>
+            <span className="w-16 shrink-0 font-medium">{x.symbol}</span>
+            <span className="min-w-0 flex-1 text-soft">{x.why}</span>
+            <span className="shrink-0">{x.profit === null ? money(x.value, 2) : <span className={tone(x.profit)}>{moneyChange(x.profit, 2)}</span>}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Patterns({ patterns }: { patterns: Pattern[] }) {
+  if (!patterns.length) return <p className="px-4 py-3 text-muted">None yet. A pattern needs clues from a few places.</p>;
+  return (
+    <div>
+      {patterns.map((p) => (
+        <details key={p.name} className="border-b border-line">
+          <summary className="flex min-h-8 list-none items-center gap-4 px-4 hover:bg-raised">
+            <span className="w-52 shrink-0 font-medium">{p.name}</span>
+            <span className="w-20 shrink-0 text-soft">{p.sources === 1 ? "1 source" : `${p.sources} sources`}</span>
+            <span className={cn("w-12 shrink-0", tone(p.lean))}>{p.lean > 0 ? "Good" : p.lean < 0 ? "Bad" : "Open"}</span>
+            <span className="min-w-0 text-soft">{p.clues[0]?.note}</span>
+          </summary>
+          <ul className="pb-2">
+            {p.clues.map((c) => (
+              <li key={c.item_id} className="flex items-baseline gap-4 px-4 py-0.5">
+                <span className="w-52 shrink-0 text-muted">{c.source_name}</span>
+                {c.url ? (
+                  <a href={c.url} target="_blank" rel="noreferrer" className="hover:underline">
+                    {c.title}
+                  </a>
+                ) : (
+                  c.title
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 export default function WatcherPage() {
   const toast = useToast();
   const { data, error, reload } = useApi<View>("/watcher", 30_000);
-  const [tab, setTab] = useLayout<string>("watcher.tab", "calls");
+  const [tab, setTab] = useLayout<string>("watcher.tab", "account");
   const [picked, setPicked] = useState("");
   const [job, setJob] = useState("");
   const call = useMemo(() => data?.calls.find((c) => c.id === picked) ?? data?.calls[0], [data, picked]);
@@ -172,14 +279,16 @@ export default function WatcherPage() {
     <Page
       title="Watcher"
       flush
-      help="Reads public news, government and startup feeds and lets your AI model say what could move. It trades nothing. Every call is timed and compared with just holding, and a source is trusted only after many good calls."
+      help="Reads public news, government and startup feeds and lets your AI model say what could move. Fixed rules then trade simulated money on what it says, never real money. Every call is timed and compared with just holding."
       views={
         <Tabs
           label="Watcher"
           value={tab}
           onChange={setTab}
           options={[
+            { id: "account", label: "Account" },
             { id: "calls", label: "Calls" },
+            { id: "patterns", label: "Patterns" },
             { id: "news", label: "News" },
             { id: "sources", label: "Sources" },
           ]}
@@ -190,7 +299,7 @@ export default function WatcherPage() {
           Look now
         </Button>
       }
-      inspector={call && <Details c={call} />}
+      inspector={tab === "calls" && call && <Details c={call} />}
       inspectorLabel="Call"
     >
       <div className="px-4">
@@ -206,7 +315,16 @@ export default function WatcherPage() {
           <Switch label="Keep watching" on={data.on} onChange={(on) => void act(put("/watcher", { on }))} />
         </SettingRow>
       </div>
-      {tab === "sources" ? (
+      <div className="px-4">
+        <SettingRow name="Trade by itself" note={`Simulated money only. Has read ${data.read.items.toLocaleString("en-US")} headlines and keeps ${data.read.clues} clues from ${data.sources.length} sources.`}>
+          <Switch label="Trade by itself" on={data.trades} onChange={(trades) => void act(put("/watcher", { trades }))} />
+        </SettingRow>
+      </div>
+      {tab === "account" ? (
+        <Account a={data.account} />
+      ) : tab === "patterns" ? (
+        <Patterns patterns={data.patterns} />
+      ) : tab === "sources" ? (
         <DataTable name="watcher.sources" rows={data.sources} columns={SOURCES(data.needed)} rowKey={(s) => s.id} title={(s) => s.name} />
       ) : tab === "news" ? (
         data.items.length ? (

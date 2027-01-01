@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from helix.eye.reach import get, read_rows
-from helix.eye.sources import Found, Source, clean
+from helix.eye.sources import Found, Row, Source, clean, when
 
 _FEED = (
     "https://www.sec.gov/cgi-bin/browse-edgar"
@@ -48,7 +48,7 @@ class Filing:
     role: str
     number: str
     link: str
-    filed: str
+    filed: str  # the date and time the SEC took it in
     items: dict[str, str] = field(default_factory=dict)
 
 
@@ -71,7 +71,7 @@ def read_current(body: bytes) -> list[Filing]:
                 role=m[4],
                 number=(entry.findtext(f"{_ATOM}id") or "").rpartition("=")[2],
                 link=link.get("href") or "",
-                filed=(entry.findtext(f"{_ATOM}updated") or "")[:10],
+                filed=entry.findtext(f"{_ATOM}updated") or "",
                 items={k: v.strip() for k, v in _ITEM.findall(said)},
             )
         )
@@ -118,7 +118,7 @@ def read_purchases(body: bytes) -> tuple[str, str, str, float] | None:
 
 def _day(iso: str) -> str:
     try:
-        return f"{date.fromisoformat(iso):%d %b}".lstrip("0")
+        return f"{date.fromisoformat(iso[:10]):%d %b}".lstrip("0")
     except ValueError:
         return iso
 
@@ -176,20 +176,27 @@ class Edgar:
 
     def news(self) -> Found:
         """What listed companies had to tell: deals, results, bankruptcies, people leaving."""
-        out: Found = []
+        out: list[Row] = []
         for f in self._current("8-K"):
             told = [v for k, v in f.items.items() if k not in _EMPTY_ITEMS]
             if told and f.cik in self.tickers():
                 title = f"{self._who(f)}, 8-K of {_day(f.filed)}: {'; '.join(told)}"
-                out.append((title, "", f.link))
+                out.append((title, "", f.link, when(f.filed)))
         return out
 
     def ipos(self) -> Found:
-        out: Found = []
+        out: list[Row] = []
         for form, words in _IPO.items():
             for f in self._current(form):
                 if not (form == "8-A12B" and _FUND.search(f.name)):  # new funds list every day
-                    out.append((words.format(who=self._who(f)), f"Filed {_day(f.filed)}", f.link))
+                    out.append(
+                        (
+                            words.format(who=self._who(f)),
+                            f"Filed {_day(f.filed)}",
+                            f.link,
+                            when(f.filed),
+                        )
+                    )
         return out
 
     def stakes(self) -> Found:
@@ -197,7 +204,7 @@ class Edgar:
         sides: dict[str, dict[str, Filing]] = {}
         for f in self._current("SCHEDULE 13D"):
             sides.setdefault(f.number, {}).setdefault(f.role, f)
-        out: Found = []
+        out: list[Row] = []
         for both in sides.values():
             company, holder = both.get("Subject"), both.get("Filed by")
             if company:
@@ -207,12 +214,13 @@ class Edgar:
                         f"{who} reported a stake above 5% in {self._who(company)}",
                         f"Schedule 13D, filed {_day(company.filed)}",
                         company.link,
+                        when(company.filed),
                     )
                 )
         return out
 
     def insiders(self) -> Found:
-        out: Found = []
+        out: list[Row] = []
         new = [
             f
             for f in self._current("4", owner="only")
@@ -230,6 +238,7 @@ class Edgar:
                         f"{self._who(f)} shares",
                         f"Form 4, filed {_day(f.filed)}",
                         f.link,
+                        when(f.filed),
                     )
                 )
         for old in list(self._opened)[:-5000]:

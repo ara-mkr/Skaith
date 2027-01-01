@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 
 from helix.eye.reach import get, read_rows
-from helix.eye.sources import Found, Source, clean, read_feed
+from helix.eye.sources import Found, Row, Source, clean, read_feed
 
 _COMPANY = re.compile(
     r"\b(Inc|Incorporated|Corp|Corporation|Co|Company|LLC|L\.?L\.?C|Ltd|Limited|LP|L\.P|PLC|N\.V|"
@@ -38,9 +38,14 @@ def read_court(court: str, *, everything: bool = False) -> Callable[[bytes], Fou
 
     def read(body: bytes) -> Found:
         return [
-            (f"{court}: {clean(title, 180)}", _without_heading(clean(summary, 900)), url)
-            for title, summary, url in read_feed(body)
-            if everything or _COMPANY.search(title)
+            (
+                f"{court}: {clean(row[0], 180)}",
+                _without_heading(clean(row[1], 900)),
+                row[2],
+                row[3] if len(row) == 4 else None,
+            )
+            for row in read_feed(body)
+            if everything or _COMPANY.search(row[0])
         ]
 
     return read
@@ -48,7 +53,7 @@ def read_court(court: str, *, everything: bool = False) -> Callable[[bytes], Fou
 
 def read_trials(body: bytes) -> Found:
     """Drug trials of companies that were stopped early or have just published results."""
-    out: Found = []
+    out: list[Row] = []
     for study in json.loads(body)["studies"]:
         s = study["protocolSection"]
         status = s["statusModule"]

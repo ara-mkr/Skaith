@@ -119,11 +119,12 @@ def test_company_news_needs_a_ticker_and_something_said() -> None:
             )
         }
     )  # fmt: skip
-    [(title, _, url)] = sec.edgar.news()
+    [(title, _, url, filed)] = sec.edgar.news()
     assert title == (
         "PATRIOT NATIONAL BANCORP INC (PNBK), 8-K of 31 Dec: Bankruptcy or Receivership"
     )
     assert url.startswith("https://www.sec.gov/Archives/edgar/data/1098146/")
+    assert filed == datetime(2026, 12, 31, 22, 28, 55, tzinfo=UTC)
     assert sec.agents == {CONTACT} and sec.waited > 0  # slowly, and under the person's address
     sec.edgar.news()
     assert sum(u.endswith("tickers.json") for u in sec.asked) == 1
@@ -143,7 +144,7 @@ def test_companies_going_public_and_no_new_funds() -> None:
             ),
         }
     )
-    assert [t for t, _, _ in sec.edgar.ipos()] == [
+    assert [t for t, *_ in sec.edgar.ipos()] == [
         "Elroy Air, Inc. filed to sell shares to the public (S-1)",
         "CITYLIFE Ltd set the final terms of a share sale (424B4)",
         "AT&T Parts registered securities to list on an exchange (8-A12B)",
@@ -165,9 +166,9 @@ def test_stakes_join_both_sides_and_insiders_count_only_purchases() -> None:
             ),
         }
     )
-    [(stake, _, _)] = sec.edgar.stakes()
+    [(stake, *_)] = sec.edgar.stakes()
     assert stake == "GLENBROOK CAPITAL reported a stake above 5% in SenesTech, Inc. (SNES)"
-    [(bought, _, _)] = sec.edgar.insiders()
+    [(bought, *_)] = sec.edgar.insiders()
     assert bought == (
         "Doe Jane (Chief Executive Officer) bought $100,000 of SenesTech, Inc. (SNES) shares"
     )
@@ -200,6 +201,7 @@ def test_courts_trials_contracts_and_jobs() -> None:
     atom = b"""<feed xmlns="http://www.w3.org/2005/Atom">
     <entry><title>Arbutus Biopharma Corporation v. Moderna, Inc.</title>
     <link href="https://www.courtlistener.com/opinion/1/a/"/>
+    <published>2026-12-29T00:00:00+00:00</published>
     <summary type="html">&lt;p&gt;Case: 26-1581 Document: 93 Page: 1 Filed: 12/29/2026
     NOTE: This order is nonprecedential. United States Court of Appeals for the Federal Circuit
     ______ ARBUTUS BIOPHARMA&lt;/p&gt;</summary></entry>
@@ -209,6 +211,7 @@ def test_courts_trials_contracts_and_jobs() -> None:
             "Patent court: Arbutus Biopharma Corporation v. Moderna, Inc.",
             "ARBUTUS BIOPHARMA",
             "https://www.courtlistener.com/opinion/1/a/",
+            datetime(2026, 12, 29, tzinfo=UTC),
         )
     ]
     assert len(official.read_court("Supreme Court", everything=True)(atom)) == 2
@@ -304,8 +307,8 @@ def test_an_address_from_a_feed_cannot_reach_this_network(
 
 
 def test_rows_survive_the_trip() -> None:
-    rows = [("a", "b", "https://c.example")]
-    assert reach.read_rows(reach.pack(rows)) == rows
+    rows = [("a", "b", "https://c.example", NOW), ("d", "", "", None)]
+    assert reach.read_rows(reach.pack([rows[0], ("d", "", "")])) == rows
 
 
 # Spoken words ----------------------------------------------------------------------------------

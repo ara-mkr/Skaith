@@ -14,7 +14,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, ValidationError
 
-from helix.eye.sources import Found, clean
+from helix.eye.sources import Found, Row, clean
 from helix.fsio import atomic_write_text
 from helix.voice.hear import RATE
 from helix.voice.say import Samples
@@ -135,7 +135,7 @@ class Spoken:
     def rows(self, kind: Kind) -> Found:
         """For the watcher. Its headline holds the beginning and its summary the rest."""
         since = self._clock() - timedelta(days=2)
-        out: Found = []
+        out: list[Row] = []
         for p in self.heard(kind):
             if p.heard_at < since or weight(p.text) < 2:
                 continue

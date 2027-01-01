@@ -8,10 +8,29 @@ from pydantic import BaseModel, Field
 CallState = Literal["waiting", "open", "scored", "dropped"]
 
 
-class Guess(BaseModel):
-    """What a model may say about one headline."""
+class Spotted(BaseModel):
+    """What a model notes about one headline worth keeping."""
 
-    item: int = Field(ge=1, description="Number of the headline it comes from")
+    item: int = Field(ge=1, description="Number of the headline")
+    symbols: list[str] = Field(
+        default_factory=list, max_length=4, description="Tickers it could touch, if sure"
+    )
+    theme: str = Field(
+        max_length=40, description="Two or three plain words, e.g. data center power"
+    )
+    lean: int = Field(ge=-2, le=2, description="Bad to good for those tickers, 0 if unclear")
+    note: str = Field(max_length=160)
+
+
+class Sifted(BaseModel):
+    clues: list[Spotted] = Field(default_factory=list, max_length=40)
+
+
+class Guess(BaseModel):
+    """One prediction, and the clues it stands on."""
+
+    clues: list[int] = Field(min_length=1, max_length=8, description="Numbers of the clues used")
+    pattern: str = Field(max_length=80, description="What the clues add up to, in a few words")
     symbol: str = Field(max_length=12, description="US stock or fund ticker, or BTC/USD")
     direction: Literal["up", "down"]
     days: int = Field(ge=1, le=20, description="Trading days until it should show")
@@ -23,14 +42,32 @@ class Reading(BaseModel):
     calls: list[Guess] = Field(default_factory=list, max_length=8)
 
 
+class Clue(BaseModel):
+    """A headline that may matter, kept for two weeks so that later ones can join it."""
+
+    item_id: str
+    source: str
+    title: str
+    url: str = ""
+    symbols: list[str]
+    theme: str
+    lean: int
+    note: str
+    seen_at: datetime
+
+
+class Proof(BaseModel):
+    source: str
+    title: str
+    url: str = ""
+
+
 class Call(BaseModel):
     """One prediction. Nothing in it is rewritten after the price it starts from is known."""
 
     id: str
-    source: str
-    item_id: str
-    title: str
-    url: str = ""
+    proof: list[Proof]
+    pattern: str
     symbol: str
     benchmark: str
     direction: Literal["up", "down"]
@@ -55,9 +92,11 @@ class SourceState(BaseModel):
     last_read: datetime | None = None
     problem: str = ""
     items: int = 0
+    clues: int = 0
 
 
 class State(BaseModel):
     on: bool = False
+    trades: bool = True  # with simulated money; there is no other kind here
     last_thought: datetime | None = None
     sources: dict[str, SourceState] = Field(default_factory=dict)
