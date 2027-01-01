@@ -17,6 +17,7 @@ from helix.fsio import atomic_write_text
 
 logger = logging.getLogger(__name__)
 LOCAL_KEY_FILENAME = ".helix_secret"
+_HIDDEN = ("SECRET", "OAUTH_TOKEN", "USER_AGENT")  # the last one holds an email address
 
 
 def _derive_fernet(secret_key: str) -> Fernet:
@@ -68,7 +69,7 @@ class EncryptedSettingsStore:
         Left out for secrets and sign-in tokens, and for anything so short that four characters
         would give it away.
         """
-        shown = [n for n in names if not any(w in n.upper() for w in ("SECRET", "OAUTH_TOKEN"))]
+        shown = [n for n in names if not any(w in n.upper() for w in _HIDDEN)]
         return {k: v[-4:] for k, v in self.load_secrets(shown).items() if len(v) >= 16}
 
     def load_secrets(self, names: list[str]) -> dict[str, str]:
@@ -104,10 +105,12 @@ def with_stored_secrets(settings: Settings, names: list[str]) -> Settings:
     store = EncryptedSettingsStore(
         settings.helix_data_dir, settings.helix_secret_key.get_secret_value()
     )
-    update: dict[str, SecretStr] = {}
+    update: dict[str, SecretStr | str] = {}
     for name, value in store.load_secrets(names).items():
         field = name.lower()
         current = getattr(settings, field, None)
         if isinstance(current, SecretStr) and not current.get_secret_value().strip():
             update[field] = SecretStr(value)
+        elif current == "":
+            update[field] = value
     return settings.model_copy(update=update) if update else settings

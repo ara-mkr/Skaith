@@ -1,0 +1,82 @@
+{
+ "best": "chief-60",
+ "passed": false,
+ "rules": {
+  "over IWM with t of 2": false,
+  "over SPY": false,
+  "ahead in 6 of 10 years": true,
+  "better than random survivors": false,
+  "better than survivors in the same trouble": false,
+  "above zero from 2022 on": true
+ },
+ "left_out": {
+  "used": 15986,
+  "no prices": 11528,
+  "too small, cheap or new": 8112,
+  "another company or a wrong price": 2102
+ },
+ "IWM": {
+  "positions": 3222,
+  "each": 0.00502,
+  "middle": -0.00731,
+  "won": 0.483,
+  "a_year": 0.0193,
+  "t": 0.71,
+  "years": {
+   "2017": 0.048,
+   "2018": -0.105,
+   "2019": 0.081,
+   "2020": 0.05,
+   "2021": 0.106,
+   "2022": -0.033,
+   "2023": 0.083,
+   "2024": 0.008,
+   "2025": 0.044,
+   "2026": -0.089
+  }
+ },
+ "SPY": {
+  "positions": 3222,
+  "each": 0.00112,
+  "middle": -0.01362,
+  "won": 0.465,
+  "a_year": -0.0194,
+  "t": -0.42,
+  "years": {
+   "2017": 0.012,
+   "2018": -0.174,
+   "2019": 0.04,
+   "2020": 0.09,
+   "2021": 0.004,
+   "2022": -0.052,
+   "2023": 0.015,
+   "2024": -0.095,
+   "2025": 0.008,
+   "2026": -0.042
+  }
+ },
+ "chance": {
+  "any": {
+   "real_a_year": 0.0193,
+   "random_a_year": -0.0042,
+   "random_each": -0.00332,
+   "real_each": 0.00502,
+   "gap_a_year": 0.0235,
+   "gap_t": 0.94,
+   "beaten": 38,
+   "draws": 40,
+   "matched": 1.43
+  },
+  "same trouble": {
+   "real_a_year": 0.0193,
+   "random_a_year": -0.0121,
+   "random_each": -0.00159,
+   "real_each": 0.00502,
+   "gap_a_year": 0.0313,
+   "gap_t": 1.51,
+   "beaten": 39,
+   "draws": 40,
+   "matched": 1.39
+  }
+ }
+}

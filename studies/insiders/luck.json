@@ -1,0 +1,24 @@
+{
+ "any": {
+  "real_a_year": 0.0821,
+  "random_a_year": 0.0082,
+  "random_each": 0.00017,
+  "real_each": 0.0196,
+  "gap_a_year": 0.0739,
+  "gap_t": 3.19,
+  "beaten": 40,
+  "draws": 40,
+  "matched": 1.66
+ },
+ "same trouble": {
+  "real_a_year": 0.0821,
+  "random_a_year": 0.0149,
+  "random_each": 0.00174,
+  "real_each": 0.0196,
+  "gap_a_year": 0.0672,
+  "gap_t": 3.43,
+  "beaten": 40,
+  "draws": 40,
+  "matched": 1.62
+ }
+}

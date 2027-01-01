@@ -12,6 +12,7 @@ import { Models } from "@/components/settings/Models";
 import { Notifications } from "@/components/settings/Notifications";
 import { Phone } from "@/components/settings/Phone";
 import { Security } from "@/components/settings/Security";
+import { Sources } from "@/components/settings/Sources";
 import type { Save } from "@/components/settings/save";
 import { useToast } from "@/components/ToastProvider";
 import { ErrorNote, Loading, Page } from "@/components/ui";
@@ -23,6 +24,7 @@ const PANES = [
   { id: "models", label: "Models" },
   { id: "coach", label: "Coach" },
   { id: "broker", label: "Broker" },
+  { id: "sources", label: "News sources" },
   { id: "limits", label: "Limits" },
   { id: "notifications", label: "Notifications" },
   { id: "phone", label: "Phone" },
@@ -88,6 +90,8 @@ function Settings() {
               <Appearance />
             ) : pane === "phone" ? (
               <Phone />
+            ) : pane === "sources" ? (
+              <Sources />
             ) : pane === "about" ? (
               <About />
             ) : !data ? (

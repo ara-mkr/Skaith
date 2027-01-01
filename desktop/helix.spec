@@ -35,7 +35,7 @@ hidden = (
     collect_submodules("helix")
     + collect_submodules("uvicorn")
     + collect_submodules("alpaca.trading")
-    + ["alpaca.common.exceptions", "onnxruntime"]
+    + ["alpaca.common.exceptions", "onnxruntime", "miniaudio", "_miniaudio", "_cffi_backend"]
 )
 # LightGBM needs an OpenMP runtime that a user's machine may not have; build.sh finds it.
 binaries = collect_dynamic_libs("lightgbm") + collect_dynamic_libs("onnxruntime") + [

@@ -36,7 +36,10 @@ helix = "helix.cli:main"
 
 [dependency-groups]
 # Speaking and listening. Left out of the server image, where voice is never used.
-voice = ["onnxruntime>=1.20,<2.0"]
+voice = [
+    "miniaudio>=1.60,<2.0",
+    "onnxruntime>=1.20,<2.0",
+]
 desktop = [
     { include-group = "voice" },
     "pyinstaller>=6.11,<7",
@@ -77,7 +80,7 @@ warn_unreachable = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["apscheduler.*", "alpaca.*", "ccxt.*", "joblib.*", "lightgbm.*", "onnxruntime.*", "sklearn.*"]
+module = ["apscheduler.*", "alpaca.*", "ccxt.*", "joblib.*", "lightgbm.*", "miniaudio.*", "onnxruntime.*", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

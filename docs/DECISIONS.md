@@ -466,3 +466,53 @@
 - The model only predicts. Fixed code buys 1% of the account for each point of strength, at most 10% in one thing and 60% in all, sells at the end of the
   call or 8% down, and stops buying when it is 10% behind SPY. Unused money holds SPY, so any difference from SPY comes from the calls. Nothing is sold short.
 - It reads 118 sources. Headlines become clues, kept two weeks, and clues that share a ticker or a theme become a pattern.
+
+## 2026-12-31 — More sources for the watcher, and the ones that may not be used
+- **Ask (by the user):** the sources left out of the first version, above all what people say in streams and podcasts.
+- **Rule:** a source is used when its owner publishes it for programs and its terms do not forbid this use. Where the terms say no, the answer is no, also when
+  the page is technically open.
+- **Read now** (`core/helix/eye/more.py`): US patent appeals court, Delaware company court and Supreme Court decisions (CourtListener's feeds), company drug
+  trials that stopped or posted results (ClinicalTrials.gov), contracts of $25 million or more (USAspending), job openings of 32 listed companies
+  (Greenhouse's public boards), a16z's newsletter, nine podcasts, and a browser tab the person shares.
+- **SEC filings wait for an address.** 8-K, S-1, F-1, 424B4, 8-A12B, Schedule 13D and Form 4. The SEC wants a contact address from every program. The person
+  types one in Settings; it is encrypted, sent to the SEC only and never shown again. The feeds' path is closed in the SEC's `robots.txt`, but the SEC's own
+  page on RSS feeds offers exactly these addresses to subscribe to, so they are read as such: at most seven requests a second, well under its limit of ten.
+  Of Form 4 only purchases in the open market of $50,000 or more are passed on. The rest is mostly grants and planned sales. It looks back through 300 entries,
+  because the newest 40 filings alone missed 7 of 7 such purchases on the first real read.
+- **No IPO calendar.** None is openly licensed. Nasdaq's is not offered to programs, and Finnhub's needs a key. The filings above say the same, earlier.
+- **Podcasts:** an episode's sound is read as it arrives, turned into text by the voice model on this computer (ten times faster than it plays) and never
+  saved. A show's own transcript is used when it has one. At most 3 hours of sound a day, one hour and twelve pieces from each episode, chosen by counting market words
+  and numbers. "Replay" and "Encore" episodes are skipped, because old talk would look new. Off until switched on.
+- **A browser tab** (`/listen`): the browser's own sharing prompt, sound in pieces of 12 to 25 seconds, text only, kept for 14 days. Chrome and Edge only.
+  Safari and the Mac app's window have the prompt but give a page no sound, so the page says to open it in Chrome.
+- **The speech model makes mistakes:** names most of all ("and video" for Nvidia), and it makes up a sentence from a scrap of sound, so scraps under 4 seconds are left out.
+- **A stream can be used to talk up a stock**, and then a call and a purchase with simulated money can follow from it. In a test one did, from a sentence made up
+  for the test. What one call may buy is capped, every call is scored by source, and this is one more reason not to let the watcher near real money.
+
+For the nine shows that are used, no term against it was found at the show, its publisher or its host. Some of the small ones publish no terms at all.
+
+Not used, and why:
+
+| Source | Why not |
+|---|---|
+| YouTube titles and descriptions | The channel feeds are closed to programs in `robots.txt`, and the terms forbid automated access. The official API forbids using its data "to create new or derived data", which a prediction is. |
+| Twitch and Kick APIs | Neither offers speech. Both agreements list what their data may be used for, and this is not on the list. |
+| TikTok | Nothing official gives live speech. A tab can be shared. |
+| Y Combinator's Requests for Startups page | YC's terms forbid "data mining, robots, scraping" on its site. Its podcast is read instead. |
+| Patents | The patent office's only interface needs a key tied to an identity check at ID.me. |
+| Pentagon contracts | The daily list refuses programs. USAspending has them 90 days later. |
+| WSJ, Barron's and IBD podcasts | Dow Jones forbids automated reading and any use with AI. |
+| Bloomberg, J.P. Morgan, Motley Fool and Marketplace podcasts | Their terms forbid automated reading or use with AI. |
+| CNBC and FT podcasts | CNBC's terms do not say clearly that it is allowed, and the FT's could not be read. |
+| Shows hosted at Megaphone, such as Chat With Traders | The host turns AI readers away by name. |
+
+## 2027-01-01 — Following insiders is not traded
+- **Tested:** 20 years of purchases by officers and directors (`studies/insiders/`), rules written first, 2017 to 2026 locked away and opened once.
+- **Result:** the best version made 8.2% a year over small companies until 2016, and 1.9% (t 0.7) after that, which was less than holding SPY.
+- **So:** the watcher goes on reading these filings as one kind of news among others. They get no account and no extra weight.
+
+## 2027-01-01 — Buying after good results is not traded
+- **Tested:** 137,879 earnings reports from 2005 to 2026 (`studies/earnings/`), rules written first, 2017 to 2026 opened once.
+- **Result:** 3.7% a year over small companies until 2016, 0.6% (t 0.4) after that, and behind SPY. Behind in every year since 2022.
+- **Together with the insider study:** two well-known patterns in public SEC data, both gone after 2016. Simple rules on news that everybody gets at the same time are
+  not where an edge is to be expected.

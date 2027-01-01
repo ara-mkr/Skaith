@@ -214,7 +214,7 @@ def test_reading_and_dates() -> None:
 def test_the_app_shows_and_switches_it(tmp_path: Path) -> None:
     client = TestClient(create_app(Settings(_env_file=None, helix_data_dir=tmp_path)))
     seen = client.get("/api/v1/watcher").json()
-    assert seen["on"] is False and len(seen["sources"]) == len(SOURCES)
+    assert seen["on"] is False and len(seen["sources"]) >= len(SOURCES)
     assert client.put("/api/v1/watcher", json={"on": True}).json()["on"] is True
     assert client.put("/api/v1/watcher", json={"trades": False}).json()["trades"] is False
     json.dumps(seen)
